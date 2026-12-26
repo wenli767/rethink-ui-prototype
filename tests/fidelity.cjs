@@ -348,7 +348,7 @@ if (output) fs.mkdirSync(output, {recursive:true});
     const lockedAppsBefore = lockedSocks.assignedApps;
     await click(lockedSocks.name);
     await p.getByRole('button',{name:/Maps/}).click();
-    await expectText('Per-app proxy assignment is disabled by Proxy Lockdown.');
+    await expectText('Proxy Lockdown is enabled. This setting cannot be changed.');
     assert.deepEqual((await state()).proxies.find(proxy=>proxy.type==='SOCKS5').assignedApps,lockedAppsBefore);
     await back(); await back(); await back();
 
