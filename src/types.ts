@@ -104,6 +104,7 @@ export interface ProxyRecord {
   assignedApps: number[];
   username?: string;
   name?: string;
+  orbotProxyType?: 'NONE' | 'SOCKS5' | 'HTTP' | 'HTTP_SOCKS5';
 }
 
 export interface NetworkPrefs {
@@ -121,6 +122,7 @@ export interface NetworkPrefs {
   defaultDns?: string;
   endpointIndependent?: boolean;
   loopback?: boolean;
+  wgGlobalLockdown?: boolean;
 }
 
 export interface MiscPrefs {
@@ -145,6 +147,7 @@ export interface MiscPrefs {
   pcapEnabled?: boolean;
   logLevel?: string;
   antiCensorshipMode?: 'none' | 'auto' | 'tcp' | 'tcptls' | 'desync' | 'hybrid' | 'split' | 'disorder' | 'sni';
+  antiCensorshipRetryStrategy?: 'never' | 'withSplit' | 'afterSplit';
   antiCensorshipValue?: number;
   remoteServiceEnabled?: boolean;
 }
