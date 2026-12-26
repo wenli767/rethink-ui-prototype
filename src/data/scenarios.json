@@ -4161,6 +4161,17 @@
   },
   "scenarios": {
     "running": {},
+    "capturedHome": {
+      "enabledProfiles": [],
+      "rpnActive": true,
+      "subscription": "valid",
+      "rpnConnections": { "us": "active", "mx": "idle" },
+      "resolver": "rdns",
+      "handshake": "none"
+    },
+    "noTunnel": { "hasTunnel": false },
+    "vpnConflict": { "service": "stopped", "hasTunnel": false, "otherAlwaysOn": true },
+    "permissionChain": { "service": "stopped", "hasTunnel": false, "localNetworkPermission": "ask", "permission": "ask" },
     "stopped": {
       "service": "stopped",
       "hasTunnel": false,
@@ -4294,3 +4305,4 @@
     }
   }
 }
+

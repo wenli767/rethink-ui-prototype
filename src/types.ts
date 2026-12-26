@@ -167,6 +167,7 @@ export interface SimulationState {
   logging: boolean;
   permission: PermissionState;
   rpnActive: boolean;
+  rpnConnections: Record<string, 'active' | 'idle' | 'failing'>;
   handshake: HandshakeState;
   apps: AppRecord[];
   profiles: WireGuardProfile[];
@@ -175,6 +176,7 @@ export interface SimulationState {
   debug: boolean;
   alpha: boolean;
   alwaysOn: boolean;
+  otherAlwaysOn?: boolean;
   lockdown: boolean;
   hasTunnel: boolean;
   subscription: SubscriptionState;
@@ -285,3 +287,4 @@ export type ToastMessage = {
   id: number;
   text: string;
 };
+

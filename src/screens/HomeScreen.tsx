@@ -38,7 +38,7 @@ const SeparateSeriesPills: React.FC<{
     <button
       type="button"
       onClick={onSelectLeft}
-      className="px-3.5 py-1.5 rounded-full text-[13px] font-medium cursor-pointer transition-colors"
+      className="px-3 h-[28px] rounded-full text-[12px] font-medium cursor-pointer transition-colors"
       style={{
         backgroundColor: !rightSelected ? 'rgba(91, 192, 248, 0.14)' : 'var(--surface-variant)',
         color: !rightSelected ? 'var(--accent)' : 'var(--text-primary)',
@@ -50,7 +50,7 @@ const SeparateSeriesPills: React.FC<{
     <button
       type="button"
       onClick={onSelectRight}
-      className="px-3.5 py-1.5 rounded-full text-[13px] font-medium cursor-pointer transition-colors"
+      className="px-3 h-[28px] rounded-full text-[12px] font-medium cursor-pointer transition-colors"
       style={{
         backgroundColor: rightSelected ? 'rgba(245, 125, 146, 0.14)' : 'var(--surface-variant)',
         color: rightSelected ? 'var(--accent-bad)' : 'var(--text-primary)',
@@ -106,6 +106,7 @@ export const HomeScreen: React.FC = () => {
     pauseVpn,
     openHomeProxyRoute,
     setDemoOpen,
+    closeTopOverlay,
     showToast,
   } = useApp();
 
@@ -210,11 +211,11 @@ export const HomeScreen: React.FC = () => {
           "Rethink's DNS settings are overridden by Android's Private DNS.\n\nTo use Rethink's DNS go to Android Settings and turn off \"Private DNS\".",
         dismissible: false,
         actions: [
-          { label: 'Dismiss', variant: 'neutral', onClick: () => {} },
+          { label: 'Dismiss', variant: 'neutral', onClick: closeTopOverlay },
           {
             label: 'Go to Settings',
             variant: 'primary',
-            onClick: () => showToast('Simulated Android Private DNS settings'),
+            onClick: () => { closeTopOverlay(); showToast('Simulated Android Private DNS settings'); },
           },
         ],
       });
@@ -301,9 +302,9 @@ export const HomeScreen: React.FC = () => {
       onClick={handleDnsCardClick}
       className="w-full text-left cursor-pointer active:opacity-90 flex flex-col justify-center"
       style={{
-        ...cardSurfaceStyle(22),
-        padding: '14px 20px',
-        minHeight: wide ? 80 : 74,
+        ...cardSurfaceStyle(20),
+        padding: '8px 14px 8px 27px',
+        minHeight: wide ? 80 : running ? 65 : 49,
         height: '100%',
       }}
     >
@@ -347,11 +348,11 @@ export const HomeScreen: React.FC = () => {
     <button
       type="button"
       onClick={() => openOverlay({ type: 'firewallAssistSheet' })}
-      className="w-full h-full flex flex-col items-center justify-center gap-1.5 p-2 cursor-pointer active:opacity-90"
+      className="w-full h-full flex flex-col items-center justify-center gap-1 p-1.5 cursor-pointer active:opacity-90"
       style={{
-        ...cardSurfaceStyle(22, true),
+        ...cardSurfaceStyle(20, true),
         opacity: running ? 1 : 0.45,
-        minHeight: wide ? 80 : 74,
+        minHeight: wide ? 80 : running ? 65 : 49,
       }}
     >
       <div className="flex items-center justify-center">
@@ -407,9 +408,9 @@ export const HomeScreen: React.FC = () => {
     <div
       className="w-full h-full flex flex-col justify-between select-none touch-pan-y"
       style={{
-        ...cardSurfaceStyle(22, true),
-        minHeight: wide ? 116 : 118,
-        padding: '14px 14px 8px 14px',
+        ...cardSurfaceStyle(20, true),
+        minHeight: wide ? 116 : running ? 108 : 92,
+        padding: '16px 6px 6px',
         opacity: firewallActive ? 1 : 0.45,
       }}
       onPointerDown={(e) => {
@@ -438,7 +439,7 @@ export const HomeScreen: React.FC = () => {
           }
           rulePages[rulesPage].onClick();
         }}
-        className="flex-1 flex items-center w-full text-left px-1.5 py-1 cursor-pointer active:opacity-80 min-w-0"
+        className="flex-1 flex items-center w-full text-left justify-center py-1 cursor-pointer active:opacity-80 min-w-0"
       >
         <span
           className="font-mono-num font-bold shrink-0"
@@ -448,7 +449,7 @@ export const HomeScreen: React.FC = () => {
         </span>
         <span
           className="ml-2 leading-snug line-clamp-2"
-          style={{ fontSize: 13.5, letterSpacing: '0.01em', color: 'var(--text-primary)' }}
+          style={{ fontSize: 10.5, letterSpacing: '0.01em', color: 'var(--text-primary)' }}
         >
           {rulePages[rulesPage].label.charAt(0).toUpperCase() + rulePages[rulesPage].label.slice(1)}
         </span>
@@ -484,16 +485,16 @@ export const HomeScreen: React.FC = () => {
       onClick={openHomeProxyRoute}
       className="w-full h-full text-left cursor-pointer active:opacity-90 flex flex-col justify-center"
       style={{
-        ...cardSurfaceStyle(22),
-        minHeight: wide ? 116 : 118,
-        padding: '14px 12px',
+        ...cardSurfaceStyle(20),
+        minHeight: wide ? 116 : running ? 108 : 92,
+        padding: '10px 14px',
       }}
     >
       {proxyHealth.showInactive ? (
         <div
           className="w-full text-center font-medium"
           style={{
-            fontSize: wide ? 24 : 12,
+            fontSize: wide ? 24 : 14,
             letterSpacing: wide ? 0 : '0.02em',
             fontFamily: wide ? 'monospace' : undefined,
             fontWeight: wide ? 700 : 500,
@@ -511,7 +512,7 @@ export const HomeScreen: React.FC = () => {
           >
             {proxyHealth.summaryLabel}
           </div>
-          <div className="h-[16px]" />
+          <div className="h-[9px]" />
           <div className="flex items-start gap-[3px] w-full">
             {proxyColumns.map((col) => (
               <div key={col.label} className="flex-1 flex flex-col items-center min-w-0">
@@ -534,7 +535,7 @@ export const HomeScreen: React.FC = () => {
                 <span
                   className="truncate w-full text-center mt-[1px]"
                   style={{
-                    fontSize: 9,
+                    fontSize: col.label === 'STOPPED' ? 'min(1.83vw, 7.6px)' : 'min(2.18vw, 9px)',
                     letterSpacing: '0.04em',
                     color: 'var(--text-secondary)',
                     opacity: 0.85,
@@ -557,9 +558,9 @@ export const HomeScreen: React.FC = () => {
       onClick={() => pushRoute({ name: 'apps' })}
       className="w-full text-left cursor-pointer active:opacity-90"
       style={{
-        ...cardSurfaceStyle(22),
-        padding: '14px 16px',
-        minHeight: 68,
+        ...cardSurfaceStyle(20),
+        padding: '10px 18px',
+        minHeight: 63,
       }}
     >
       {wide ? (
@@ -647,9 +648,9 @@ export const HomeScreen: React.FC = () => {
       <div
         className="w-full relative select-none touch-pan-y"
         style={{
-          ...cardSurfaceStyle(22),
-          padding: wide ? 20 : 18,
-          minHeight: wide ? 216 : 230,
+          ...cardSurfaceStyle(20),
+          padding: wide ? 20 : 16,
+          minHeight: wide ? 216 : 222,
         }}
         onPointerDown={(e) => {
           logsSwipeStartX.current = e.clientX;
@@ -673,7 +674,7 @@ export const HomeScreen: React.FC = () => {
       >
         <div
           className="relative flex flex-col justify-between cursor-pointer"
-          style={{ minHeight: wide ? 176 : 194 }}
+          style={{ minHeight: wide ? 176 : 190 }}
           onClick={() => {
             if (logsSwiped.current) {
               logsSwiped.current = false;
@@ -687,44 +688,23 @@ export const HomeScreen: React.FC = () => {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <div
-                    className="font-mono-num leading-none font-medium"
+                    className="leading-none font-medium tabular-nums"
                     style={{
-                      fontSize: 34,
+                      fontSize: 30,
                       color: activityBlocked ? 'var(--accent-bad)' : 'var(--text-primary)',
                     }}
                   >
                     {activityBlocked ? blockedCount : allowedCount}
                   </div>
                   <div
-                    className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-2 uppercase"
-                    style={{ fontSize: 10.5, letterSpacing: '0.08em' }}
-                  >
-                    <span
-                      className="inline-flex items-center gap-1 whitespace-nowrap"
-                      style={{
-                        color: !activityBlocked ? 'var(--accent)' : 'var(--text-secondary)',
-                        opacity: !activityBlocked ? 1 : 0.72,
-                      }}
-                    >
-                      <span
-                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: 'var(--accent)' }}
-                      />
-                      Allowed <span className="font-mono-num font-semibold">{allowedCount}</span>
-                    </span>
-                    <span
-                      className="inline-flex items-center gap-1 whitespace-nowrap"
-                      style={{
-                        color: activityBlocked ? 'var(--accent-bad)' : 'var(--text-secondary)',
-                        opacity: activityBlocked ? 1 : 0.72,
-                      }}
-                    >
-                      <span
-                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: 'var(--accent-bad)' }}
-                      />
-                      Blocked <span className="font-mono-num font-semibold">{blockedCount}</span>
-                    </span>
+                    className="grid grid-cols-2 gap-2 mt-1 uppercase text-[12px] tracking-[0.08em]">
+                    {['Allowed', 'Blocked'].map((label, i) => (
+                      <span key={label} className="inline-flex items-center gap-1 min-w-0"
+                        style={{ color: i ? 'var(--accent-bad)' : 'var(--accent)', opacity: activityBlocked === !!i ? 1 : .6 }}>
+                        <span className="size-1.5 rounded-full shrink-0 bg-current" />
+                        <span className="truncate" style={{ color: activityBlocked === !!i ? 'inherit' : 'var(--text-secondary)' }}>{label}</span>
+                      </span>
+                    ))}
                   </div>
                 </div>
                 <SeparateSeriesPills
@@ -734,13 +714,13 @@ export const HomeScreen: React.FC = () => {
                 />
               </div>
 
-              <div className="mt-3">
+              <div className="mt-1">
                 <ActivityHeatmap
                   intervals={heatmapIntervals}
                   blocked={activityBlocked}
                   light={state.theme === 'light'}
                   onCellClick={(idx) =>
-                    openOverlay({
+                    !logsSwiped.current && openOverlay({
                       type: 'logIntervalSheet',
                       intervalIndex: idx,
                       blocked: activityBlocked,
@@ -748,7 +728,7 @@ export const HomeScreen: React.FC = () => {
                   }
                 />
                 <div
-                  className="flex items-center justify-between mt-1.5 font-mono-num"
+                  className="flex items-center justify-between mt-5"
                   style={{ fontSize: 11, color: 'var(--text-secondary)', opacity: 0.75 }}
                 >
                   <span>24h</span>
@@ -840,7 +820,7 @@ export const HomeScreen: React.FC = () => {
           )}
 
           {logsPage === logsPageCount - 1 && (
-            <div className="flex-1 flex flex-col justify-between" style={{ minHeight: wide ? 176 : 194 }}>
+            <div className="flex-1 flex flex-col justify-between" style={{ minHeight: wide ? 176 : 190 }}>
               <div className="flex items-baseline justify-between gap-3 mb-1">
                 <div className="flex items-baseline gap-4">
                   <div>
@@ -873,7 +853,7 @@ export const HomeScreen: React.FC = () => {
             className={`absolute left-0 right-0 bottom-0 flex justify-center items-center transition-opacity duration-200 ${
               logsDotsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
-            style={{ transform: 'translateY(8px)' }}
+            style={{ transform: 'translateY(20px)' }}
             onClick={(e) => e.stopPropagation()}
           >
             {Array.from({ length: logsPageCount }).map((_, idx) => (
@@ -905,7 +885,7 @@ export const HomeScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full w-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <div className="flex-1 rethink-scroll pb-4">
+      <div className="flex-1 rethink-scroll pb-1">
         {/* Spaced RETHINK wordmark matching home-allowed.webp and home-stopped.webp */}
         <div
           className={state.alpha ? '' : 'small-caps'}
@@ -913,11 +893,11 @@ export const HomeScreen: React.FC = () => {
             paddingLeft: 20,
             paddingRight: 20,
             paddingTop: 22,
-            fontSize: 30,
+            fontSize: 28,
             fontWeight: 500,
-            letterSpacing: 7,
+            letterSpacing: 6,
             lineHeight: 1.1,
-            opacity: 0.68,
+            opacity: 0.55,
             color: 'var(--text-primary)',
           }}
         >
@@ -927,16 +907,17 @@ export const HomeScreen: React.FC = () => {
         {/* Protection Row */}
         <div
           className="flex items-center gap-2"
-          style={{ paddingTop: 8, paddingLeft: 20, paddingRight: 20, minHeight: 34 }}
+          style={{ paddingTop: 8, paddingLeft: 20, paddingRight: 20, minHeight: 30 }}
         >
           <button
             type="button"
             onClick={() => {
               if (state.canRethinkBlockItself) {
-                pushRoute({ name: 'appInfo', appId: state.apps[0]?.id ?? 1 });
+                const self = state.apps.find(app => app.packageName === 'com.celzero.bravedns');
+                if (self) pushRoute({ name: 'appInfo', appId: self.id });
               }
             }}
-            className="flex-1 text-left truncate uppercase font-bold cursor-pointer"
+            className="flex-1 text-left truncate uppercase font-medium cursor-pointer"
             style={{
               fontSize: 13.5,
               letterSpacing: '0.04em',
@@ -982,12 +963,12 @@ export const HomeScreen: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="px-3.5 pt-2.5 flex flex-col gap-3">
-            <div className="grid gap-2.5 items-stretch" style={{ gridTemplateColumns: '62% 1fr' }}>
+          <div className="px-[18px] pt-3 flex flex-col gap-[9px]">
+            <div className="grid gap-[9px] items-stretch" style={{ gridTemplateColumns: '1.63fr 1fr' }}>
               <div>{dnsCard}</div>
               <div>{assistCard}</div>
             </div>
-            <div className="grid grid-cols-2 gap-2.5 items-stretch">
+            <div className="grid grid-cols-2 gap-[9px] items-stretch">
               <div className="h-full">{rulesCard}</div>
               <div className="h-full">{proxyCard}</div>
             </div>
@@ -1005,9 +986,9 @@ export const HomeScreen: React.FC = () => {
             maxWidth: 720,
             paddingLeft: 18,
             paddingRight: 18,
-            paddingBottom: 18,
-            paddingTop: 10,
-            gap: 12,
+            paddingBottom: 32,
+            paddingTop: 8,
+            gap: 14,
             minHeight: 72,
           }}
         >
@@ -1017,8 +998,8 @@ export const HomeScreen: React.FC = () => {
             onClick={pauseVpn}
             className="flex items-center justify-center rounded-[20px] shrink-0 cursor-pointer active:opacity-80"
             style={{
-              width: 56,
-              height: 60,
+              width: 57,
+              height: 64,
               backgroundColor: 'var(--surface-container)',
               color: 'var(--text-primary)',
             }}
@@ -1029,17 +1010,17 @@ export const HomeScreen: React.FC = () => {
           <button
             type="button"
             onClick={startVpnFlow}
-            className="relative flex-1 flex items-center justify-center rounded-[30px] uppercase font-mono-num font-semibold cursor-pointer active:opacity-90 overflow-hidden"
+            className="relative flex-1 flex items-center justify-center rounded-full uppercase font-mono-num font-semibold cursor-pointer active:opacity-90 overflow-hidden"
             style={{
-              minHeight: 60,
-              fontSize: 17,
+              minHeight: 64,
+              fontSize: 19,
               letterSpacing: '0.12em',
               backgroundColor: running ? 'transparent' : 'var(--accent)',
               color: running ? 'var(--text-primary)' : 'var(--text-on-primary)',
               border: running
                 ? state.theme === 'light'
                   ? '1.5px solid rgba(15, 23, 42, 0.45)'
-                  : '1.5px solid rgba(255, 255, 255, 0.55)'
+                  : '1.5px solid var(--border)'
                 : 'none',
             }}
           >
@@ -1053,8 +1034,8 @@ export const HomeScreen: React.FC = () => {
             onClick={() => openOverlay({ type: 'homeModeSheet' })}
             className="flex items-center justify-center rounded-[20px] shrink-0 cursor-pointer active:opacity-80"
             style={{
-              width: 56,
-              height: 60,
+              width: 57,
+              height: 64,
               backgroundColor: 'var(--surface-container)',
               color: 'var(--text-primary)',
             }}
@@ -1066,3 +1047,4 @@ export const HomeScreen: React.FC = () => {
     </div>
   );
 };
+

@@ -85,6 +85,8 @@ const AppShell: React.FC = () => {
     state,
     rootTab,
     currentRoute,
+    scenarioEpoch,
+    routeStack,
     overlays,
     toasts,
     selectRootTab,
@@ -122,7 +124,7 @@ const AppShell: React.FC = () => {
     );
   }
 
-  const renderRoute = () => {
+  const renderRoute = (currentRoute: typeof routeStack[number] | null) => {
     if (!currentRoute) {
       if (rootTab === 'stats') return <SummaryStatsScreen />;
       if (rootTab === 'rpn') {
@@ -319,12 +321,7 @@ const AppShell: React.FC = () => {
             actions={overlay.actions.map((a) => ({
               ...a,
               onClick: () => {
-                // Ensure dialog closes when caller passed a no-op Cancel/Delete
-                const res = a.onClick();
-                if (overlays.length > 0 && a.label.toLowerCase() === 'cancel') {
-                  close();
-                }
-                return res;
+                return a.onClick();
               },
             }))}
           />
@@ -345,7 +342,15 @@ const AppShell: React.FC = () => {
       className="w-full h-screen flex flex-col overflow-hidden relative"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
     >
-      <main className="flex-1 min-h-0 flex flex-col overflow-hidden">{renderRoute()}</main>
+      <main key={scenarioEpoch} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        {/* Keep caller DOM, scroll and draft state until its stack entry is removed. */}
+        {[null, ...routeStack].map((route, depth) => (
+          <div key={depth + ':' + (route ? JSON.stringify(route) : rootTab)}
+            className={depth === routeStack.length ? 'flex flex-col min-h-0 h-full' : 'hidden'}>
+            {renderRoute(route)}
+          </div>
+        ))}
+      </main>
       {showBottomNav && <BottomNav selected={rootTab} onSelect={selectRootTab} />}
       {overlays.map((ov, i) => renderOverlay(ov, i))}
       <TourOverlay />
@@ -362,3 +367,4 @@ export default function App() {
     </AppProvider>
   );
 }
+

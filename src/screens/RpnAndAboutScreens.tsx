@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../store/useAppState';
-import { formatCountdown } from '../store/scenarios';
+import { formatCountdown, rpnLocations } from '../store/scenarios';
 import {
   AppTopBar,
   SettingsCard,
@@ -293,6 +293,17 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
           ))}
         </div>
 
+        {(state.rpnActive || state.subscription === 'valid') && (
+          <div className="grid grid-cols-2 gap-3">
+            {rpnLocations(state).map(location => (
+              <button key={location.id} className="rounded-2xl p-4 text-left bg-[var(--surface-container)]"
+                onClick={() => pushRoute({ name: 'rpnConfigDetail', serverId: location.id })}>
+                <div className="font-medium">{location.name}</div>
+                <div className="text-sm capitalize text-[var(--text-secondary)]">{location.status}</div>
+              </button>
+            ))}
+          </div>
+        )}
         {/* Half-width stacked dashed Add location card matching rpn-dashboard.webp */}
         <button
           type="button"
@@ -530,7 +541,7 @@ export const RpnConfigDetailScreen: React.FC<{ serverId: string }> = ({ serverId
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title={srv.name} subtitle={srv.city ?? 'Region'} onBack={popRoute} />
+      <AppTopBar title={srv.name} subtitle={rpnLocations(state).find(l => l.id === srv.id)?.status ?? srv.city ?? 'Region'} onBack={popRoute} />
       <div className="rethink-scroll pb-8">
         <GroupLabel>Actions</GroupLabel>
         <SettingsCard>
@@ -1272,99 +1283,67 @@ export const WelcomeScreen: React.FC = () => {
   );
 };
 
-export const PauseScreen: React.FC = () => {
-  const { state, resumeVpn, confirmStopVpn, updateState } = useApp();
-  const remaining = state.secondsRemaining ?? 900;
-
-  const adjust = (deltaSec: number) => {
-    updateState((prev) => ({
-      ...prev,
-      secondsRemaining: Math.max(60, Math.min(7200, (prev.secondsRemaining ?? 900) + deltaSec)),
-    }));
-  };
-
+// PauseActivity repeats the minute adjustment every 200ms after long press.
+function MinuteButton({ direction }: { direction: 1 | -1 }) {
+  const { updateState } = useApp();
+  const timer = React.useRef<number | undefined>(undefined);
+  const repeated = React.useRef(false);
+  const adjust = () => updateState(prev => prev.service !== 'paused' ? prev : ({
+    ...prev, secondsRemaining: Math.max(0, (prev.secondsRemaining ?? 900) + 60 * direction),
+  }));
+  const cancel = () => window.clearTimeout(timer.current);
+  React.useEffect(() => {
+    window.addEventListener('blur', cancel);
+    return () => { cancel(); window.removeEventListener('blur', cancel); };
+  }, []);
   return (
-    <div
-      className="flex flex-col h-full items-center justify-between px-6 py-12 text-center"
-      style={{ backgroundColor: 'var(--bg)' }}
-    >
-      <div className="pt-4">
-        <div
-          className="font-medium select-none"
-          style={{
-            fontSize: 28,
-            letterSpacing: 7,
-            paddingLeft: 7,
-            color: 'var(--text-primary)',
-            opacity: 0.65,
-          }}
-        >
-          RETHINK
-        </div>
-        <div className="text-[13.5px] mt-1.5" style={{ color: 'var(--text-primary)', opacity: 0.9 }}>
-          taking a nap...
-        </div>
-      </div>
+    <button type="button" aria-label={direction > 0 ? 'Add 1 minute' : 'Subtract 1 minute'}
+      className="relative rounded-full size-[54px] bg-[var(--text-primary)] touch-none select-none"
+      onPointerDown={event => {
+        if (event.button !== 0 || !event.isPrimary) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        cancel();
+        repeated.current = false;
+        const repeat = () => {
+          repeated.current = true;
+          adjust();
+          timer.current = window.setTimeout(repeat, 200);
+        };
+        timer.current = window.setTimeout(repeat, 700);
+      }}
+      onContextMenu={e => e.preventDefault()}
+      onPointerUp={cancel} onPointerCancel={cancel} onLostPointerCapture={cancel}
+      onClick={event => { if (!repeated.current || event.detail === 0) adjust(); }}>
+      <span className="absolute inset-0 m-auto rounded-sm w-[30px] h-[8px] bg-[var(--bg)]" />
+      {direction > 0 && <span className="absolute inset-0 m-auto w-[8px] h-[30px] bg-[var(--bg)]" />}
+    </button>
+  );
+}
 
-      <div className="flex flex-col items-center">
-        <div
-          className="font-bold tracking-[0.06em] uppercase mb-14"
-          style={{ fontSize: 32, color: 'var(--text-primary)' }}
-        >
-          PAUSED
+export const PauseScreen: React.FC = () => {
+  const { state, resumeVpn } = useApp();
+  const blocked = state.apps.filter(app => app.policy === 'blocked' || !app.wifi || !app.mobile).length;
+  return (
+    <div className="rethink-scroll h-full">
+      <div className="min-h-[520px] h-full grid justify-items-center items-center text-center"
+        style={{ gridTemplateRows: '25% 8% 35% 8% 24%' }}>
+        <div className="self-start mt-8">
+          <div className="font-medium text-[28px] tracking-[6px] opacity-55">RETHINK</div>
+          <div className="text-[13px]">taking a nap...</div>
         </div>
-        <div
-          className="font-mono-num font-normal leading-none select-none"
-          style={{ fontSize: 64, color: 'var(--accent)', letterSpacing: '-0.02em' }}
-        >
-          {formatCountdown(remaining)}
+        <div className="font-bold text-[38px]">PAUSED</div>
+        <div role="timer" className="text-[min(22vw,86px)] font-normal tabular-nums leading-none text-[var(--accent)]">
+          {formatCountdown(state.secondsRemaining ?? 900)}
         </div>
-
-        {/* 3 filled white circular buttons matching home-paused.webp */}
-        <div className="flex items-center justify-center gap-7 mt-16">
-          <button
-            type="button"
-            aria-label="Subtract 5 minutes"
-            onClick={() => adjust(-300)}
-            className="w-14 h-14 rounded-full flex items-center justify-center cursor-pointer active:opacity-80"
-            style={{ backgroundColor: '#ffffff', color: '#0d0f12' }}
-          >
-            <span className="block rounded-full" style={{ width: 22, height: 5, backgroundColor: '#0d0f12' }} />
+        <div className="flex items-center gap-7">
+          <MinuteButton direction={-1} />
+          <button type="button" aria-label="Resume protection" onClick={resumeVpn}
+            className="size-20 rounded-full grid place-items-center bg-[var(--text-primary)]">
+            <span className="size-[34px] rounded-md bg-[var(--bg)]" />
           </button>
-          <button
-            type="button"
-            aria-label="Stop Rethink"
-            onClick={confirmStopVpn}
-            className="w-[78px] h-[78px] rounded-full flex items-center justify-center cursor-pointer active:opacity-80"
-            style={{ backgroundColor: '#ffffff', color: '#0d0f12' }}
-          >
-            <span
-              className="block rounded-[4px]"
-              style={{ width: 24, height: 24, backgroundColor: '#0d0f12' }}
-            />
-          </button>
-          <button
-            type="button"
-            aria-label="Add 5 minutes"
-            onClick={() => adjust(300)}
-            className="w-14 h-14 rounded-full flex items-center justify-center cursor-pointer active:opacity-80 relative"
-            style={{ backgroundColor: '#ffffff', color: '#0d0f12' }}
-          >
-            <span className="block rounded-full absolute" style={{ width: 22, height: 5, backgroundColor: '#0d0f12' }} />
-            <span className="block rounded-full absolute" style={{ width: 5, height: 22, backgroundColor: '#0d0f12' }} />
-          </button>
+          <MinuteButton direction={1} />
         </div>
-      </div>
-
-      <div className="pb-2 flex flex-col items-center gap-2">
-        <button
-          type="button"
-          onClick={resumeVpn}
-          className="px-4 py-1.5 text-[13px] font-medium cursor-pointer active:opacity-75"
-          style={{ color: 'var(--accent)' }}
-        >
-          Resume protection
-        </button>
+        <p className="text-sm text-[var(--text-secondary)] px-6">Note: {blocked} blocked apps will continue to be firewalled.</p>
       </div>
     </div>
   );
@@ -1600,3 +1579,4 @@ export const TourOverlay: React.FC = () => {
     </div>
   );
 };
+

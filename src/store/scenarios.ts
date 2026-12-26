@@ -77,6 +77,18 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     ...DEFAULT_RESOLVERS_EXTRA.filter((er) => !baseResolvers.some((br) => br.id === er.id)),
   ];
 
+  // Preserve the original event IDs and decisions while concentrating activity in the last six hours.
+  const history = (merged.history as SimulationState['history']) ?? [];
+  if (scenarioName === 'capturedHome') {
+    resolvers.unshift({ id: 'rdns', name: 'RDNS Default', type: 'Rethink', address: 'https://dns.example/', latencyMs: 29 });
+    for (const event of history) event.minutesAgo = Math.floor(event.minutesAgo / 4);
+    (merged.globalPolicies as SimulationState['globalPolicies']).blockWhenUnused = true;
+  }
+  if (!apps.some(app => app.packageName === 'com.celzero.bravedns')) {
+    apps.push({ id: 100, name: 'Rethink', packageName: 'com.celzero.bravedns', wifi: true, mobile: true,
+      background: true, policy: 'normal', isSystem: false });
+  }
+
   const blocklists = ((merged.blocklists as BlocklistRecord[]) ?? []).map((b) => ({
     ...b,
     description:
@@ -121,14 +133,16 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     logging: Boolean(merged.logging),
     permission: (merged.permission as SimulationState['permission']) ?? 'granted',
     rpnActive: Boolean(merged.rpnActive),
+    rpnConnections: (merged.rpnConnections as SimulationState['rpnConnections']) ?? {},
     handshake: (merged.handshake as SimulationState['handshake']) ?? 'none',
     apps,
     profiles,
     rules: (merged.rules as SimulationState['rules']) ?? [],
-    history: (merged.history as SimulationState['history']) ?? [],
+    history,
     debug: Boolean(merged.debug),
     alpha: Boolean(merged.alpha),
     alwaysOn: Boolean(merged.alwaysOn),
+    otherAlwaysOn: Boolean(merged.otherAlwaysOn),
     lockdown: Boolean(merged.lockdown),
     hasTunnel: Boolean(merged.hasTunnel),
     subscription: (merged.subscription as SimulationState['subscription']) ?? 'none',
@@ -169,7 +183,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     screen: typeof merged.screen === 'string' ? merged.screen : undefined,
     privateDnsActive: false,
     canRethinkBlockItself: true,
-    localNetworkPermission: 'granted',
+    localNetworkPermission: (merged.localNetworkPermission as SimulationState['localNetworkPermission']) ?? 'granted',
     batteryOptimized: false,
     orbotInstalled: true,
     orbotRunning: false,
@@ -227,6 +241,19 @@ export function formatCountdown(seconds: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
 }
 
+// A legacy single-location profile follows the selected server. Catalog entries are not connections.
+export function rpnLocations(state: SimulationState) {
+  const configured = Object.keys(state.rpnConnections).length
+    ? state.rpnConnections
+    : { [state.selectedServer]: 'active' as const };
+  return Object.entries(configured).map(([id, status]) => ({
+    id,
+    name: state.servers.find(server => server.id === id)?.name ?? id,
+    status: !state.rpnActive || state.service !== 'running' || state.mode === 'dns' ? 'stopped'
+      : state.connectivity === 'offline' ? 'failing' : status,
+  }));
+}
+
 export function computeProxyHealth(state: SimulationState) {
   const wgEnabled = state.profiles.filter((p) => p.enabled);
   const otherEnabled = state.proxies.filter((p) => p.enabled);
@@ -254,8 +281,11 @@ export function computeProxyHealth(state: SimulationState) {
       else active += 1;
     });
     if (state.rpnActive) {
-      if (state.handshake === 'failed' || state.connectivity === 'offline') failing += 1;
-      else active += 1;
+      for (const location of rpnLocations(state)) {
+        if (location.status === 'active') active++;
+        if (location.status === 'idle') idle++;
+        if (location.status === 'failing') failing++;
+      }
     }
   }
 
@@ -331,3 +361,4 @@ export function resolveReasonLabel(state: SimulationState, reasonId: string | nu
   if (rule) return `${rule.scope} policy (${rule.action})`;
   return fallback;
 }
+
