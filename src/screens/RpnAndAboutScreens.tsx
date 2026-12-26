@@ -1531,19 +1531,85 @@ export const BubbleScreen: React.FC = () => {
 };
 
 export const RethinkBasicConfigScreen: React.FC = () => {
-  const { popRoute, showToast } = useApp();
+  const { state, popRoute, pushRoute, updateState, showToast } = useApp();
+  const [backend, setBackend] = useState<'sky' | 'max'>('sky');
+  const endpoints = state.resolvers.filter((resolver) => resolver.type === 'Rethink');
+
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Rethink DNS Basic" subtitle="Local blocklist selector" onBack={popRoute} />
-      <div className="rethink-scroll pb-8 pt-3 space-y-4">
+      <AppTopBar title="Rethink DNS" subtitle="Rethink DNS endpoints" onBack={popRoute} />
+      <div className="rethink-scroll pb-24 pt-3 space-y-4">
+        <div className="flex justify-center gap-3 px-4">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={backend === 'sky'}
+            onClick={() => setBackend('sky')}
+            className="flex items-center gap-2 rounded-full px-4 py-2 cursor-pointer"
+            style={{ backgroundColor: backend === 'sky' ? 'var(--chip-bg-highlight)' : 'var(--surface)', color: 'var(--text-primary)' }}
+          >
+            <span className="w-4 h-4 rounded-full flex items-center justify-center" style={{ border: '2px solid var(--accent)' }}>
+              {backend === 'sky' && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />}
+            </span>
+            Sky
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={backend === 'max'}
+            onClick={() => setBackend('max')}
+            className="flex items-center gap-2 rounded-full px-4 py-2 cursor-pointer"
+            style={{ backgroundColor: backend === 'max' ? 'var(--chip-bg-highlight)' : 'var(--surface)', color: 'var(--text-primary)' }}
+          >
+            <span className="w-4 h-4 rounded-full flex items-center justify-center" style={{ border: '2px solid var(--accent)' }}>
+              {backend === 'max' && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />}
+            </span>
+            Max
+          </button>
+        </div>
+
+        <div className="px-4 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+          Choose a Rethink DNS endpoint. Select an endpoint to use it for DNS resolution.
+        </div>
+
         <SettingsCard>
-          <SettingsRow
-            icon="ic_local_blocklist"
-            title="Apply recommended lists"
-            description="Select privacy and tracker blocklists locally"
-            onClick={() => showToast('Applied recommended local lists (sim)')}
-          />
+          {endpoints.map((endpoint, index) => (
+            <React.Fragment key={endpoint.id}>
+              {index > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
+              <SettingsRow
+                icon="ic_dns"
+                title={endpoint.name}
+                description={endpoint.address}
+                trailing={
+                  <span className="text-xs font-medium" style={{ color: state.resolver === endpoint.id ? 'var(--accent)' : 'var(--text-secondary)' }}>
+                    {state.resolver === endpoint.id ? 'Selected' : String(endpoint.latencyMs ?? '--') + ' ms'}
+                  </span>
+                }
+                onClick={() => {
+                  updateState((prev) => ({ ...prev, resolver: endpoint.id }));
+                  showToast(endpoint.name + ' selected');
+                }}
+              />
+            </React.Fragment>
+          ))}
+          {endpoints.length === 0 && (
+            <div className="px-4 py-5 text-sm" style={{ color: 'var(--text-secondary)' }}>
+              No Rethink DNS endpoints are available in this fixture.
+            </div>
+          )}
         </SettingsCard>
+
+        <div className="px-4">
+          <button
+            type="button"
+            onClick={() => pushRoute({ name: 'blocklists', source: 'remote' })}
+            className="w-full flex items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold cursor-pointer"
+            style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
+          >
+            <Icon name="ic_add" size={18} />
+            Add server
+          </button>
+        </div>
       </div>
     </div>
   );
