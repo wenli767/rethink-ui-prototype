@@ -1,0 +1,359 @@
+import React from 'react';
+import { Icon } from './Icon';
+
+export const AppTopBar: React.FC<{
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  actions?: React.ReactNode;
+}> = ({ title, subtitle, onBack, actions }) => (
+  <header
+    className="flex items-center gap-2 px-3 shrink-0"
+    style={{
+      minHeight: 56,
+      backgroundColor: 'var(--bg)',
+      borderBottom: '1px solid var(--border-subtle)',
+    }}
+  >
+    {onBack && (
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label="Back"
+        className="flex items-center justify-center rounded-full p-2 cursor-pointer active:opacity-70"
+        style={{ color: 'var(--text-primary)' }}
+      >
+        <Icon name="ic_arrow_back" size={22} />
+      </button>
+    )}
+    <div className="min-w-0 flex-1 px-1">
+      <div
+        className="truncate font-medium"
+        style={{ fontSize: 18, color: 'var(--text-primary)' }}
+      >
+        {title}
+      </div>
+      {subtitle && (
+        <div
+          className="truncate"
+          style={{ fontSize: 12, color: 'var(--text-secondary)' }}
+        >
+          {subtitle}
+        </div>
+      )}
+    </div>
+    {actions && <div className="flex items-center gap-1">{actions}</div>}
+  </header>
+);
+
+export const SettingsCard: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+}> = ({ children, className = '' }) => (
+  <div
+    className={`overflow-hidden ${className}`}
+    style={{
+      backgroundColor: 'var(--surface-container)',
+      borderRadius: 16,
+      marginLeft: 12,
+      marginRight: 12,
+      boxShadow: 'var(--card-shadow)',
+    }}
+  >
+    {children}
+  </div>
+);
+
+export const GroupLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div
+    className="font-medium"
+    style={{
+      paddingLeft: 56,
+      paddingTop: 16,
+      paddingBottom: 8,
+      fontSize: 14,
+      color: 'var(--accent)',
+    }}
+  >
+    {children}
+  </div>
+);
+
+export const SettingsSwitch: React.FC<{
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (next: boolean) => void;
+  ariaLabel?: string;
+}> = ({ checked, disabled, onChange, ariaLabel }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={ariaLabel}
+    disabled={disabled}
+    onClick={(e) => {
+      e.stopPropagation();
+      if (!disabled) onChange(!checked);
+    }}
+    className="relative inline-flex items-center shrink-0 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+    style={{
+      width: 48,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: checked ? 'var(--accent)' : 'var(--switch-track-off)',
+      border: checked ? '2px solid var(--accent)' : '2px solid var(--switch-thumb-off)',
+      padding: 2,
+    }}
+  >
+    <span
+      className="block rounded-full transition-transform"
+      style={{
+        width: checked ? 20 : 14,
+        height: checked ? 20 : 14,
+        backgroundColor: checked ? 'var(--text-on-primary)' : 'var(--switch-thumb-off)',
+        transform: checked ? 'translateX(20px)' : 'translateX(2px)',
+      }}
+    />
+  </button>
+);
+
+export const SettingsRow: React.FC<{
+  icon?: string;
+  title: string;
+  description?: string;
+  trailing?: React.ReactNode;
+  chevron?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+  badge?: string;
+}> = ({ icon, title, description, trailing, chevron, disabled, onClick, badge }) => {
+  const interactive = Boolean(onClick) && !disabled;
+  return (
+    <div
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      onClick={interactive ? onClick : undefined}
+      onKeyDown={
+        interactive
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick?.();
+              }
+            }
+          : undefined
+      }
+      className={`flex items-center gap-4 px-4 py-4 transition-opacity ${
+        interactive ? 'cursor-pointer active:opacity-75' : ''
+      } ${disabled ? 'opacity-50' : ''}`}
+      style={{ minHeight: 56 }}
+    >
+      {icon && (
+        <span style={{ color: 'var(--text-secondary)' }} className="shrink-0 flex items-center">
+          <Icon name={icon} size={24} />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span
+            className="font-normal leading-tight"
+            style={{ fontSize: 16, color: 'var(--text-primary)' }}
+          >
+            {title}
+          </span>
+          {badge && (
+            <span
+              className="text-[10px] font-medium px-1.5 py-0.5 rounded"
+              style={{
+                backgroundColor: 'var(--chip-bg-highlight)',
+                color: 'var(--accent)',
+              }}
+            >
+              {badge}
+            </span>
+          )}
+        </div>
+        {description && (
+          <div
+            className="mt-0.5 leading-snug"
+            style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}
+          >
+            {description}
+          </div>
+        )}
+      </div>
+      {trailing}
+      {chevron && (
+        <span style={{ color: 'var(--text-secondary)' }} className="shrink-0">
+          <Icon name="ic_right_arrow_white" size={24} />
+        </span>
+      )}
+    </div>
+  );
+};
+
+export const BottomSheet: React.FC<{
+  title?: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}> = ({ title, onClose, children }) => (
+  <div
+    className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in"
+    style={{ backgroundColor: 'var(--scrim)' }}
+    onClick={onClose}
+  >
+    <div
+      className="w-full max-w-[600px] max-h-[88vh] flex flex-col overflow-hidden animate-sheet-up"
+      style={{
+        backgroundColor: 'var(--surface-container)',
+        borderTopLeftRadius: 20,
+        borderTopRightRadius: 20,
+        borderTop: '1px solid var(--border-subtle)',
+      }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="flex justify-center pt-2.5 pb-1 shrink-0">
+        <div
+          className="rounded-full"
+          style={{ width: 36, height: 4, backgroundColor: 'var(--border)' }}
+        />
+      </div>
+      {title && (
+        <div
+          className="px-5 pt-2 pb-3 font-medium shrink-0"
+          style={{ fontSize: 16, color: 'var(--text-primary)' }}
+        >
+          {title}
+        </div>
+      )}
+      <div className="rethink-scroll px-4 pb-6">{children}</div>
+    </div>
+  </div>
+);
+
+export const ModalDialog: React.FC<{
+  title: string;
+  message: string;
+  dismissible?: boolean;
+  onDismiss: () => void;
+  actions: { label: string; variant?: 'primary' | 'danger' | 'neutral'; onClick: () => void }[];
+}> = ({ title, message, dismissible = true, onDismiss, actions }) => (
+  <div
+    className="fixed inset-0 z-[60] flex items-center justify-center p-6 animate-fade-in"
+    style={{ backgroundColor: 'var(--scrim)' }}
+    onClick={() => dismissible && onDismiss()}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="w-full max-w-[340px] rounded-[24px] p-5"
+      style={{
+        backgroundColor: 'var(--surface-variant)',
+        color: 'var(--text-primary)',
+        boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
+      }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="font-medium mb-2" style={{ fontSize: 18 }}>
+        {title}
+      </div>
+      <div
+        className="whitespace-pre-line mb-5 leading-relaxed"
+        style={{ fontSize: 14, color: 'var(--text-secondary)' }}
+      >
+        {message}
+      </div>
+      <div className="flex flex-wrap justify-end gap-2">
+        {actions.map((a, idx) => (
+          <button
+            key={idx}
+            type="button"
+            onClick={a.onClick}
+            className="px-4 py-2 rounded-full text-sm font-medium cursor-pointer active:opacity-80"
+            style={{
+              backgroundColor:
+                a.variant === 'primary'
+                  ? 'var(--accent)'
+                  : a.variant === 'danger'
+                  ? 'var(--chip-negative-bg)'
+                  : 'transparent',
+              color:
+                a.variant === 'primary'
+                  ? 'var(--text-on-primary)'
+                  : a.variant === 'danger'
+                  ? 'var(--accent-bad)'
+                  : 'var(--accent)',
+            }}
+          >
+            {a.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+export const SegmentedChip: React.FC<{
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}> = ({ label, selected, onClick }) => (
+  <button
+    type="button"
+    onClick={(e) => {
+      e.stopPropagation();
+      onClick();
+    }}
+    className="px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors"
+    style={{
+      backgroundColor: selected ? 'var(--chip-bg-highlight)' : 'transparent',
+      color: selected ? 'var(--accent)' : 'var(--text-secondary)',
+      border: `1px solid ${selected ? 'var(--accent)' : 'var(--border-subtle)'}`,
+    }}
+  >
+    {label}
+  </button>
+);
+
+export const ToastOverlay: React.FC<{ messages: { id: number; text: string }[] }> = ({ messages }) => {
+  if (messages.length === 0) return null;
+  const latest = messages[messages.length - 1];
+  return (
+    <div
+      className="fixed left-1/2 -translate-x-1/2 z-[80] pointer-events-none px-4 py-2.5 rounded-full text-xs font-medium shadow-lg animate-fade-in"
+      style={{
+        bottom: 92,
+        backgroundColor: 'var(--text-primary)',
+        color: 'var(--bg)',
+        maxWidth: '88vw',
+      }}
+    >
+      {latest.text}
+    </div>
+  );
+};
+
+export const AppAvatar: React.FC<{ name: string; size?: number; muted?: boolean }> = ({
+  name,
+  size = 36,
+  muted,
+}) => {
+  const palette = ['#42C8DA', '#63ADF0', '#A994DC', '#5DD49B', '#E0AD46', '#F57D92', '#6FA6D8', '#ECC062'];
+  const code = name.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const bg = muted ? 'var(--surface-variant)' : palette[code % palette.length];
+  return (
+    <div
+      className="rounded-full flex items-center justify-center shrink-0 font-semibold select-none"
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: muted ? bg : `${bg}28`,
+        color: muted ? 'var(--text-secondary)' : bg,
+        fontSize: Math.max(11, Math.round(size * 0.42)),
+        border: `1px solid ${muted ? 'var(--border-subtle)' : `${bg}55`}`,
+      }}
+    >
+      {name.charAt(0).toUpperCase()}
+    </div>
+  );
+};

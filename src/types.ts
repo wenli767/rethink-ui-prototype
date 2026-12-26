@@ -1,0 +1,286 @@
+export type ServiceState = 'running' | 'stopped' | 'paused';
+export type ConnectivityState = 'online' | 'offline';
+export type DnsHealthState = 'responding' | 'timeout' | 'unknown' | 'off';
+export type ProtectionMode = 'combined' | 'dns' | 'firewall';
+export type PermissionState = 'granted' | 'denied' | 'ask';
+export type HandshakeState = 'recent' | 'stale' | 'failed' | 'none' | 'unknown';
+export type SubscriptionState = 'none' | 'valid' | 'expired';
+export type ThemeMode = 'dark' | 'light' | 'black';
+export type AppPolicy = 'normal' | 'isolated' | 'bypass' | 'excluded' | 'blocked';
+export type RuleScope = 'wifi' | 'mobile' | 'background' | 'domain' | 'ip';
+export type RuleAction = 'allow' | 'block';
+export type WireGuardMode = 'simple' | 'advanced';
+
+export interface AppRecord {
+  id: number;
+  name: string;
+  wifi: boolean;
+  mobile: boolean;
+  background: boolean;
+  policy: AppPolicy;
+  packageName?: string;
+  isSystem?: boolean;
+}
+
+export interface WireGuardProfile {
+  id: string;
+  name: string;
+  enabled: boolean;
+  assignedApps: number[];
+  peer: string;
+  lockdown: boolean;
+  mtu?: number;
+  keepAlive?: number;
+  listenPort?: number;
+  privateKeyLabel?: string;
+  publicKeyLabel?: string;
+}
+
+export interface RuleRecord {
+  id: string;
+  app: number | null;
+  scope: RuleScope;
+  match?: string;
+  port?: number;
+  action: RuleAction;
+}
+
+export interface HistoryEvent {
+  id: string;
+  minutesAgo: number;
+  app: number;
+  host: string;
+  network: 'wifi' | 'mobile';
+  decision: 'allowed' | 'blocked';
+  reason: string;
+  reasonId: string | null;
+  bytes: number;
+  kind: 'dns' | 'connection';
+  resolver?: string;
+  background: boolean;
+  ip: string;
+  upload: number;
+  download: number;
+}
+
+export interface ResolverRecord {
+  id: string;
+  name: string;
+  type: 'DoH' | 'DoT' | 'DNSCrypt' | 'ODoH' | 'DNSProxy' | 'SmartDNS' | 'Rethink' | 'system';
+  address?: string;
+  latencyMs: number;
+  appBacked?: boolean;
+}
+
+export interface BlocklistRecord {
+  id: string;
+  name: string;
+  enabled: boolean;
+  source: 'local' | 'remote';
+  domains: string[];
+  description?: string;
+}
+
+export interface ProxyRecord {
+  id: string;
+  type: 'SOCKS5' | 'HTTP' | 'Orbot';
+  enabled: boolean;
+  host?: string;
+  port?: number;
+  assignedApps: number[];
+  username?: string;
+  name?: string;
+}
+
+export interface NetworkPrefs {
+  allNetworks: boolean;
+  excludeProxyApps: boolean;
+  excludeLAN: boolean;
+  excludeCarrierIPs: boolean;
+  allowBypass: boolean;
+  ip: 'dual' | 'v4' | 'v6';
+  metered: boolean;
+  connectivityChecks: boolean;
+  stallWhenOffline: boolean;
+  protocolTranslation?: boolean;
+  defaultDns?: string;
+  endpointIndependent?: boolean;
+  loopback?: boolean;
+}
+
+export interface MiscPrefs {
+  logRetentionDays: number;
+  notifications: boolean;
+  activitySummary: boolean;
+  autoStart: boolean;
+  automation: boolean;
+  biometrics: boolean;
+  language: string;
+  dnsCache?: boolean;
+  preventDnsLeaks?: boolean;
+  proxyDns?: boolean;
+  splitDns?: boolean;
+  blockUnknownDns?: boolean;
+  pcapEnabled?: boolean;
+  logLevel?: string;
+  antiCensorshipMode?: 'none' | 'split' | 'disorder' | 'sni';
+  antiCensorshipValue?: number;
+  remoteServiceEnabled?: boolean;
+}
+
+export interface GlobalPolicies {
+  blockNewApps: boolean;
+  blockWhenLocked: boolean;
+  blockWhenUnused: boolean;
+  blockUDP: boolean;
+  blockHTTP: boolean;
+  blockMetered: boolean;
+  blockUnknown: boolean;
+  blockDnsBypass: boolean;
+  lockdown: boolean;
+}
+
+export interface RpnServer {
+  id: string;
+  name: string;
+  city?: string;
+  latencyMs?: number;
+  ipVersion?: string;
+}
+
+export interface ConsoleLogEntry {
+  id: string;
+  ts: string;
+  level: 'INFO' | 'WARN' | 'ERROR' | 'DEBUG';
+  tag: string;
+  message: string;
+}
+
+export interface SimulationState {
+  version: number;
+  scenarioName: string;
+  service: ServiceState;
+  connectivity: ConnectivityState;
+  dns: DnsHealthState;
+  resolver: string;
+  mode: ProtectionMode;
+  logging: boolean;
+  permission: PermissionState;
+  rpnActive: boolean;
+  handshake: HandshakeState;
+  apps: AppRecord[];
+  profiles: WireGuardProfile[];
+  rules: RuleRecord[];
+  history: HistoryEvent[];
+  debug: boolean;
+  alpha: boolean;
+  alwaysOn: boolean;
+  lockdown: boolean;
+  hasTunnel: boolean;
+  subscription: SubscriptionState;
+  uptimeSeconds: number;
+  secondsRemaining?: number;
+  theme: ThemeMode;
+  fontScale: number;
+  splitDns: boolean;
+  wireguardMode: WireGuardMode;
+  resolvers: ResolverRecord[];
+  blocklists: BlocklistRecord[];
+  proxies: ProxyRecord[];
+  network: NetworkPrefs;
+  preferences: MiscPrefs;
+  globalPolicies: GlobalPolicies;
+  servers: RpnServer[];
+  selectedServer: string;
+  selectedEvent?: string;
+  screen?: string;
+  privateDnsActive: boolean;
+  canRethinkBlockItself: boolean;
+  localNetworkPermission: PermissionState;
+  batteryOptimized: boolean;
+  orbotInstalled: boolean;
+  orbotRunning: boolean;
+  dnsRecordTypes: string[];
+  remoteServiceServers: string[];
+  rpnBypassApps: number[];
+  rpnExcludedCountries: string[];
+  proxyDnsInverted: boolean;
+  preventDnsLeaks: boolean;
+  consoleLogs: ConsoleLogEntry[];
+  events: { id: string; time: string; type: string; severity: 'LOW' | 'MEDIUM' | 'HIGH'; message: string; details: string }[];
+  tourCompleted: boolean;
+  sessionExited: boolean;
+  lastLookupCounter: number;
+}
+
+export type RootTab = 'home' | 'stats' | 'rpn' | 'configure' | 'about';
+
+export type ScreenRoute =
+  | { name: 'apps'; filter?: { network?: string; policy?: string; search?: string } }
+  | { name: 'appInfo'; appId: number }
+  | { name: 'firewall' }
+  | { name: 'universalFirewall' }
+  | { name: 'customRules'; tab?: 'ip' | 'domain'; scope: 'ALL_RULES' | 'APP_SPECIFIC_RULES'; appId: number | null }
+  | { name: 'dnsDetail'; tab?: 'configure' | 'providers' | 'blocklists' | 'logs' }
+  | { name: 'dnsProviderList'; dnsType: string }
+  | { name: 'blocklists'; source?: 'local' | 'remote' }
+  | { name: 'proxySettings' }
+  | { name: 'wireguard' }
+  | { name: 'wgEditor'; profileId?: string; mode?: 'create' | 'file' | 'qr' }
+  | { name: 'wgDetail'; profileId: string }
+  | { name: 'wgIncludeApps'; profileId: string }
+  | { name: 'customProxyList'; proxyType: 'SOCKS5' | 'HTTP' }
+  | { name: 'customProxyEditor'; proxyType: 'SOCKS5' | 'HTTP'; proxyId?: string }
+  | { name: 'antiCensorship' }
+  | { name: 'tunnelSettings' }
+  | { name: 'miscSettings' }
+  | { name: 'advancedSettings' }
+  | { name: 'automation' }
+  | { name: 'pingTest' }
+  | { name: 'connectionCheck' }
+  | { name: 'networkLogs'; tab?: 'network' | 'dns' | 'rethink' | 'wireguard'; appId?: number; filterDecision?: string }
+  | { name: 'detailedStats'; metric?: string; period?: string }
+  | { name: 'consoleLogs' }
+  | { name: 'events' }
+  | { name: 'pause' }
+  | { name: 'welcome' }
+  | { name: 'appLock' }
+  | { name: 'alerts' }
+  | { name: 'support' }
+  | { name: 'rpnServerSelection' }
+  | { name: 'rpnConfigDetail'; serverId: string }
+  | { name: 'rpnBypassApps' }
+  | { name: 'rpnRemoteService' }
+  | { name: 'rpnManagePurchase' }
+  | { name: 'purchaseHistory' }
+  | { name: 'serverOrderHistory' }
+  | { name: 'checkout'; planId?: string }
+  | { name: 'tcpProxy' }
+  | { name: 'bubble' }
+  | { name: 'rethinkBasicConfig' };
+
+export type OverlaySpec =
+  | { type: 'homeModeSheet' }
+  | { type: 'firewallAssistSheet' }
+  | { type: 'logIntervalSheet'; intervalIndex: number; blocked: boolean }
+  | { type: 'connTrackerSheet'; eventId: string }
+  | { type: 'appFilterSheet' }
+  | { type: 'appRuleSheet'; appId: number; kind: 'domain' | 'ip' }
+  | { type: 'rulesImportSheet'; appId: number | null; kind: 'ip' | 'domain' }
+  | { type: 'dnsRecordTypesSheet' }
+  | { type: 'dnsBlocklistSheet'; listId: string }
+  | { type: 'orbotSheet' }
+  | { type: 'statsFilterSheet' }
+  | { type: 'backupRestoreSheet'; mode?: 'backup' | 'restore' }
+  | { type: 'serverSettingsSheet' }
+  | { type: 'rpnRecoverySheet' }
+  | { type: 'purchaseConflictSheet' }
+  | { type: 'autoExcludeCountriesSheet' }
+  | { type: 'bugReportFilesSheet' }
+  | { type: 'pcapFilesSheet' }
+  | { type: 'dialog'; title: string; message: string; dismissible?: boolean; actions: { label: string; variant?: 'primary' | 'danger' | 'neutral'; onClick: () => void }[] };
+
+export type ToastMessage = {
+  id: number;
+  text: string;
+};

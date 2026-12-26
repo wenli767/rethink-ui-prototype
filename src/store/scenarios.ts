@@ -1,0 +1,317 @@
+import rawData from '../data/scenarios.json';
+import type { SimulationState, WireGuardProfile, ProxyRecord, AppRecord, ResolverRecord, BlocklistRecord } from '../types';
+
+export const SCENARIO_NAMES = Object.keys((rawData as { scenarios: Record<string, unknown> }).scenarios);
+
+const DEFAULT_RESOLVERS_EXTRA: ResolverRecord[] = [
+  { id: 'dns4', name: 'Sky (Rethink)', type: 'Rethink', address: 'https://sky.rethinkdns.com/', latencyMs: 31 },
+  { id: 'dns5', name: 'Quad9 DoH', type: 'DoH', address: 'https://dns.quad9.net/dns-query', latencyMs: 42 },
+  { id: 'dns6', name: 'Cloudflare DoT', type: 'DoT', address: '1dot1dot1dot1.cloudflare-dns.com', latencyMs: 24 },
+  { id: 'dns7', name: 'DNSCrypt Relay', type: 'DNSCrypt', address: 'sdns://example-dnscrypt', latencyMs: 48 },
+  { id: 'dns8', name: 'ODoH Test', type: 'ODoH', address: 'https://odoh.example/dns-query', latencyMs: 63 },
+  { id: 'dns9', name: 'Orbot DNS Proxy', type: 'DNSProxy', address: '127.0.0.1:5400', latencyMs: 118, appBacked: true },
+  { id: 'dns10', name: 'Smart DNS (Privacy)', type: 'SmartDNS', address: 'smart://privacy', latencyMs: 27 },
+];
+
+const PACKAGE_NAMES: Record<number, string> = {
+  1: 'org.example.reader',
+  2: 'org.example.maps',
+  3: 'org.example.chat',
+  4: 'org.example.music',
+  5: 'org.example.scanner',
+  6: 'com.android.deskclock',
+  7: 'org.example.notes',
+  8: 'org.example.weather',
+};
+
+function deepClone<T>(v: T): T {
+  return JSON.parse(JSON.stringify(v));
+}
+
+export function buildScenarioState(scenarioName: string): SimulationState {
+  const data = rawData as {
+    base: Record<string, unknown>;
+    scenarios: Record<string, Record<string, unknown>>;
+  };
+  const base = deepClone(data.base);
+  const override = deepClone(data.scenarios[scenarioName] ?? {});
+
+  // Merge top-level fields from scenario override into base copy
+  const merged: Record<string, unknown> = { ...base, ...override };
+
+  // Extract fixture-only selectors (never keep as duplicate flags in runtime state)
+  const enabledProfiles = Array.isArray(override.enabledProfiles)
+    ? (override.enabledProfiles as string[])
+    : null;
+  const enabledProxies = Array.isArray(override.enabledProxies)
+    ? (override.enabledProxies as string[])
+    : null;
+  delete merged.enabledProfiles;
+  delete merged.enabledProxies;
+
+  const profiles = (merged.profiles as WireGuardProfile[]).map((p) => ({
+    ...p,
+    enabled: enabledProfiles !== null ? enabledProfiles.includes(p.id) : p.enabled,
+    mtu: p.mtu ?? 1280,
+    keepAlive: p.keepAlive ?? 25,
+    listenPort: p.listenPort ?? 51820,
+    privateKeyLabel: p.privateKeyLabel ?? '•••• (local fixture key)',
+    publicKeyLabel: p.publicKeyLabel ?? `wg-pub-${p.id}.example`,
+  }));
+
+  const proxies = (merged.proxies as ProxyRecord[]).map((p) => ({
+    ...p,
+    enabled: enabledProxies !== null ? enabledProxies.includes(p.id) : p.enabled,
+    name: p.name ?? `${p.type} (${p.id})`,
+  }));
+
+  const apps = (merged.apps as AppRecord[]).map((a) => ({
+    ...a,
+    packageName: a.packageName ?? PACKAGE_NAMES[a.id] ?? `org.example.app${a.id}`,
+    isSystem: a.id === 6,
+  }));
+
+  const baseResolvers = (merged.resolvers as ResolverRecord[]) ?? [];
+  const resolvers: ResolverRecord[] = [
+    ...baseResolvers,
+    ...DEFAULT_RESOLVERS_EXTRA.filter((er) => !baseResolvers.some((br) => br.id === er.id)),
+  ];
+
+  const blocklists = ((merged.blocklists as BlocklistRecord[]) ?? []).map((b) => ({
+    ...b,
+    description:
+      b.id === 'list1'
+        ? 'Local curated tracker and advertising domains'
+        : 'Remote malware and phishing protection list',
+  }));
+
+  const servers = (merged.servers as { id: string; name: string }[]).map((s) => ({
+    ...s,
+    city: s.id === 'us' ? 'New York' : 'Mexico City',
+    latencyMs: s.id === 'us' ? 32 : 58,
+    ipVersion: 'v4/v6',
+  }));
+
+  const net = merged.network as SimulationState['network'];
+  const prefs = merged.preferences as SimulationState['preferences'];
+
+  return {
+    version: 1,
+    scenarioName: data.scenarios[scenarioName] ? scenarioName : 'running',
+    service: (merged.service as SimulationState['service']) ?? 'running',
+    connectivity: (merged.connectivity as SimulationState['connectivity']) ?? 'online',
+    dns: (merged.dns as SimulationState['dns']) ?? 'responding',
+    resolver: (merged.resolver as string) ?? 'dns1',
+    mode: (merged.mode as SimulationState['mode']) ?? 'combined',
+    logging: Boolean(merged.logging),
+    permission: (merged.permission as SimulationState['permission']) ?? 'granted',
+    rpnActive: Boolean(merged.rpnActive),
+    handshake: (merged.handshake as SimulationState['handshake']) ?? 'none',
+    apps,
+    profiles,
+    rules: (merged.rules as SimulationState['rules']) ?? [],
+    history: (merged.history as SimulationState['history']) ?? [],
+    debug: Boolean(merged.debug),
+    alpha: Boolean(merged.alpha),
+    alwaysOn: Boolean(merged.alwaysOn),
+    lockdown: Boolean(merged.lockdown),
+    hasTunnel: Boolean(merged.hasTunnel),
+    subscription: (merged.subscription as SimulationState['subscription']) ?? 'none',
+    uptimeSeconds: Number(merged.uptimeSeconds ?? 0),
+    secondsRemaining:
+      typeof merged.secondsRemaining === 'number' ? merged.secondsRemaining : 900,
+    theme: (merged.theme as SimulationState['theme']) ?? 'dark',
+    fontScale: 1,
+    splitDns: Boolean(merged.splitDns),
+    wireguardMode: (merged.wireguardMode as SimulationState['wireguardMode']) ?? 'advanced',
+    resolvers,
+    blocklists,
+    proxies,
+    network: {
+      ...net,
+      protocolTranslation: true,
+      defaultDns: 'dns.quad9.net',
+      endpointIndependent: false,
+      loopback: false,
+    },
+    preferences: {
+      ...prefs,
+      dnsCache: true,
+      preventDnsLeaks: true,
+      proxyDns: true,
+      splitDns: Boolean(merged.splitDns),
+      blockUnknownDns: false,
+      pcapEnabled: false,
+      logLevel: 'INFO',
+      antiCensorshipMode: 'none',
+      antiCensorshipValue: 40,
+      remoteServiceEnabled: false,
+    },
+    globalPolicies: merged.globalPolicies as SimulationState['globalPolicies'],
+    servers,
+    selectedServer: (merged.selectedServer as string) ?? 'us',
+    selectedEvent: typeof merged.selectedEvent === 'string' ? merged.selectedEvent : undefined,
+    screen: typeof merged.screen === 'string' ? merged.screen : undefined,
+    privateDnsActive: false,
+    canRethinkBlockItself: true,
+    localNetworkPermission: 'granted',
+    batteryOptimized: false,
+    orbotInstalled: true,
+    orbotRunning: false,
+    dnsRecordTypes: ['A', 'AAAA', 'CNAME', 'MX', 'TXT'],
+    remoteServiceServers: ['us'],
+    rpnBypassApps: [6],
+    rpnExcludedCountries: [],
+    proxyDnsInverted: false,
+    preventDnsLeaks: true,
+    consoleLogs: [
+      { id: 'cl1', ts: '13:28:01', level: 'INFO', tag: 'VPN', message: 'Local TUN interface established (mtu: 1500)' },
+      { id: 'cl2', ts: '13:28:02', level: 'INFO', tag: 'DNS', message: 'Resolver initialized: Example DNS (DoH)' },
+      { id: 'cl3', ts: '13:28:15', level: 'DEBUG', tag: 'WG', message: 'WireGuard profile wg1 (Travel) evaluated' },
+      { id: 'cl4', ts: '13:29:04', level: 'WARN', tag: 'FIREWALL', message: 'Blocked mobile traffic for Maps (rule: mobile2)' },
+      { id: 'cl5', ts: '13:29:40', level: 'INFO', tag: 'RDNS', message: 'Local blocklist list1 active (2 sample domains)' },
+    ],
+    events: [
+      { id: 'ev1', time: '2m ago', type: 'VPN_START', severity: 'LOW', message: 'Protection started', details: 'Simulated local tunnel active in combined mode' },
+      { id: 'ev2', time: '6m ago', type: 'POLICY_BLOCK', severity: 'LOW', message: 'Mobile policy blocked Maps', details: 'Rule mobile2 matched connection host1.example' },
+      { id: 'ev3', time: '24m ago', type: 'DNS_BLOCK', severity: 'LOW', message: 'Blocklist blocked ads.example', details: 'Reader matched list1 (Example trackers)' },
+    ],
+    tourCompleted: true,
+    sessionExited: false,
+    lastLookupCounter: 1,
+  };
+}
+
+export function formatBytes(bytes: number): string {
+  if (!bytes || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb >= 100 ? Math.round(kb) : kb.toFixed(1)} KB`;
+  const mb = kb / 1024;
+  if (mb < 1024) return `${mb >= 100 ? Math.round(mb) : mb.toFixed(1)} MB`;
+  return `${(mb / 1024).toFixed(2)} GB`;
+}
+
+export function formatUptime(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${sec}s`;
+  return `${sec}s`;
+}
+
+export function formatCountdown(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+}
+
+export function computeProxyHealth(state: SimulationState) {
+  const wgEnabled = state.profiles.filter((p) => p.enabled);
+  const otherEnabled = state.proxies.filter((p) => p.enabled);
+  const isRpnOwned = state.rpnActive || state.subscription === 'valid';
+  const hasExpired = state.subscription === 'expired';
+  const totalMappings = state.profiles.reduce((sum, p) => sum + (p.enabled ? 1 : 0), 0);
+  // Per screens.md: stoppedWgCount is zero when no WG is active, else max(0, profiles.length - activeWg)
+  const stoppedWgCount = wgEnabled.length === 0 ? 0 : Math.max(0, state.profiles.length - wgEnabled.length);
+  const isStoppedSlotVisible = state.rpnActive || state.subscription === 'valid' || stoppedWgCount > 0;
+
+  let active = 0;
+  let idle = 0;
+  let failing = 0;
+  const stopped = stoppedWgCount + (!state.rpnActive && state.subscription === 'valid' ? 1 : 0);
+
+  if (state.service === 'running' && state.mode !== 'dns') {
+    wgEnabled.forEach(() => {
+      if (state.handshake === 'recent') active += 1;
+      else if (state.handshake === 'stale' || state.handshake === 'unknown') idle += 1;
+      else if (state.handshake === 'failed') failing += 1;
+      else idle += 1;
+    });
+    otherEnabled.forEach(() => {
+      if (state.connectivity === 'offline') failing += 1;
+      else active += 1;
+    });
+    if (state.rpnActive) {
+      if (state.handshake === 'failed' || state.connectivity === 'offline') failing += 1;
+      else active += 1;
+    }
+  }
+
+  const anyConfiguredOrRpn = wgEnabled.length > 0 || otherEnabled.length > 0 || isRpnOwned || hasExpired;
+  const showInactive = state.service !== 'running' || state.mode === 'dns' || !anyConfiguredOrRpn;
+
+  const activeNames: string[] = [];
+  if (state.rpnActive) activeNames.push('RPN');
+  else if (state.subscription === 'valid') activeNames.push('RPN');
+  wgEnabled.forEach((p) => activeNames.push(p.name));
+  otherEnabled.forEach((p) => activeNames.push(p.type));
+
+  return {
+    wgEnabled,
+    otherEnabled,
+    isRpnOwned,
+    hasExpired,
+    active,
+    idle,
+    failing,
+    stopped,
+    stoppedWgCount,
+    isStoppedSlotVisible,
+    showInactive,
+    totalMappings,
+    summaryLabel:
+      activeNames.length === 1
+        ? activeNames[0]
+        : `${active + idle + failing} Proxies`,
+  };
+}
+
+export function computeAppSummary(apps: AppRecord[]) {
+  const total = apps.length;
+  let blocked = 0;
+  let isolated = 0;
+  let bypassed = 0;
+  let excluded = 0;
+  let allowed = 0;
+
+  for (const a of apps) {
+    if (a.policy === 'blocked') {
+      blocked += 1;
+    } else if (a.policy === 'isolated') {
+      isolated += 1;
+    } else if (a.policy === 'bypass') {
+      bypassed += 1;
+    } else if (a.policy === 'excluded') {
+      excluded += 1;
+    } else {
+      // normal: count as allowed if at least wifi or mobile is allowed
+      if (!a.wifi && !a.mobile) blocked += 1;
+      else allowed += 1;
+    }
+  }
+
+  return { total, allowed, blocked, isolated, bypassed, excluded };
+}
+
+export function computeRuleCounts(state: SimulationState) {
+  const gp = state.globalPolicies;
+  const universalCount = Object.values(gp).filter(Boolean).length;
+  const ipCount = state.rules.filter((r) => r.scope === 'ip' && r.app === null).length;
+  const domainCount = state.rules.filter((r) => r.scope === 'domain' && r.app === null).length;
+  return { universalCount, ipCount, domainCount };
+}
+
+export function resolveReasonLabel(state: SimulationState, reasonId: string | null, fallback: string): string {
+  if (!reasonId) return fallback;
+  const bl = state.blocklists.find((b) => b.id === reasonId);
+  if (bl) return `${bl.name} (blocklist)`;
+  const rule = state.rules.find((r) => r.id === reasonId);
+  if (rule) return `${rule.scope} policy (${rule.action})`;
+  return fallback;
+}

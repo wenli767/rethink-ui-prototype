@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  --bg: #16181c;
+  --surface: #16181c;
+  --surface-container: #1f2227;
+  --surface-variant: #292d34;
+  --surface-high: #292d34;
+  --nav-bg: #16181c;
+  --nav-indicator: #353a43;
+  --text-primary: #eceff4;
+  --text-secondary: #a8b0bc;
+  --text-on-primary: #061f24;
+  --accent: #42c8da;
+  --accent-bad: #f57d92;
+  --accent-warning: #e0ad46;
+  --accent-info: #63adf0;
+  --accent-upload: #6fa6d8;
+  --accent-download: #a994dc;
+  --border: #646c7a;
+  --border-subtle: rgba(100, 108, 122, 0.28);
+  --chip-bg: #2e333b;
+  --chip-bg-highlight: #194c56;
+  --chip-positive-bg: #143326;
+  --chip-positive-text: #5dd49b;
+  --chip-negative-bg: #3b1c24;
+  --chip-negative-text: #f7879b;
+  --chip-neutral-bg: #362b16;
+  --chip-neutral-text: #ecc062;
+  --btn-secondary: #353a43;
+  --switch-thumb-off: #8d95a2;
+  --switch-track-off: #353a43;
+  --scrim: rgba(0, 0, 0, 0.56);
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.22);
+  --font-scale: 1;
+}
+
+[data-theme="light"] {
+  --bg: #f8f9fb;
+  --surface: #f8f9fb;
+  --surface-container: #efeff3;
+  --surface-variant: #e3e5ea;
+  --surface-high: #e3e5ea;
+  --nav-bg: #f8f9fb;
+  --nav-indicator: #dce7f6;
+  --text-primary: #1a1c20;
+  --text-secondary: #4b505b;
+  --text-on-primary: #ffffff;
+  --accent: #0b5db3;
+  --accent-bad: #bf263b;
+  --accent-warning: #8c5400;
+  --accent-info: #165eb0;
+  --accent-upload: #1b66bd;
+  --accent-download: #783ec0;
+  --border: #747985;
+  --border-subtle: rgba(116, 121, 133, 0.25);
+  --chip-bg: #e4e6ec;
+  --chip-bg-highlight: #c8def7;
+  --chip-positive-bg: #dcefe4;
+  --chip-positive-text: #145a32;
+  --chip-negative-bg: #fbe2e6;
+  --chip-negative-text: #9e1b2f;
+  --chip-neutral-bg: #f7ebd2;
+  --chip-neutral-text: #754600;
+  --btn-secondary: #e3e5ea;
+  --switch-thumb-off: #6b707b;
+  --switch-track-off: #d6d9e0;
+  --scrim: rgba(0, 0, 0, 0.38);
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="black"] {
+  --bg: #0b0c0e;
+  --surface: #0b0c0e;
+  --surface-container: #15171a;
+  --surface-variant: #202328;
+  --surface-high: #202328;
+  --nav-bg: #0b0c0e;
+  --nav-indicator: #262a31;
+  --text-primary: #eef0f3;
+  --text-secondary: #a6acb5;
+  --text-on-primary: #071e2b;
+  --accent: #58b9ec;
+  --accent-bad: #f57d92;
+  --accent-warning: #e0ad46;
+  --accent-info: #63adf0;
+  --accent-upload: #74acd9;
+  --accent-download: #ad98e0;
+  --border: #5e6470;
+  --border-subtle: rgba(94, 100, 112, 0.28);
+  --chip-bg: #2a2e35;
+  --chip-bg-highlight: #174259;
+  --chip-positive-bg: #133024;
+  --chip-positive-text: #5dd49b;
+  --chip-negative-bg: #381820;
+  --chip-negative-text: #f8889c;
+  --chip-neutral-bg: #332712;
+  --chip-neutral-text: #ecc062;
+  --btn-secondary: #2a2e36;
+  --switch-thumb-off: #8b919a;
+  --switch-track-off: #262a31;
+  --scrim: rgba(0, 0, 0, 0.72);
+  --card-shadow: none;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-family: Roboto, "Noto Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.rethink-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-subtle) transparent;
+}
+
+.rethink-scroll::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.rethink-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 4px;
+}
+
+.font-mono-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.small-caps {
+  font-variant-caps: small-caps;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes rethink-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-rethink-spin {
+  animation: rethink-spin 0.75s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rethink-spin {
+    animation: none;
+  }
+}
+
+@keyframes rethink-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rethink-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0.75;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-sheet-up {
+  animation: rethink-sheet-up 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.animate-fade-in {
+  animation: rethink-fade-in 150ms ease-out;
+}
