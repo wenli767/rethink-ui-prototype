@@ -105,6 +105,7 @@ export interface ProxyRecord {
   username?: string;
   name?: string;
   orbotProxyType?: 'NONE' | 'SOCKS5' | 'HTTP' | 'HTTP_SOCKS5';
+  forwarderAppId?: number | null;
 }
 
 export interface NetworkPrefs {
