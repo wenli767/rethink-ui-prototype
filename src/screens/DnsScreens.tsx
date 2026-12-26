@@ -875,7 +875,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
   const apply = () => {
     updateState(prev => ({...prev, blocklists:prev.blocklists.map(b =>
       b.source === initialSource ? {...b,enabled:draftIds.has(b.id)} : b)}));
-    showToast('Applied blocklists (RDNS Plus)');
+    showToast(initialSource === 'remote' ? 'Applied RDNS Plus blocklists' : 'Applied on-device blocklists');
     popRoute();
   };
   const confirmBack = () => openOverlay({
@@ -1075,7 +1075,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
           className="flex-1 h-full text-[15px] font-semibold cursor-pointer active:opacity-75"
           style={{ color: 'var(--accent)' }}
         >
-          Apply (RDNS Plus)
+          Apply ({initialSource === 'remote' ? 'RDNS Plus' : 'On-device'})
         </button>
       </div>
     </div>
