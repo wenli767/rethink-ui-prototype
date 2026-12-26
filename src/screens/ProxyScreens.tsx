@@ -649,8 +649,7 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
             style={{ backgroundColor: 'var(--surface-variant)' }}
           >
             <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Add / Remove ({assignedApps.length} apps)</span>
-            <span className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-              {assignedApps.length} apps
+            <span className="flex items-center text-xs" style={{ color: 'var(--text-secondary)' }}>
               <Icon name="ic_right_arrow_white" size={18} />
             </span>
           </button>
