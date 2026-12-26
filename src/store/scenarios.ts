@@ -65,6 +65,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     ...p,
     enabled: enabledProxies !== null ? enabledProxies.includes(p.id) : p.enabled,
     name: p.name ?? `${p.type} (${p.id})`,
+    orbotProxyType: p.type === 'Orbot' ? (p.orbotProxyType ?? 'NONE') : p.orbotProxyType,
   }));
 
   const apps = (merged.apps as AppRecord[]).map((a) => ({
@@ -187,6 +188,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
       defaultDns: 'dns.quad9.net',
       endpointIndependent: false,
       loopback: false,
+      wgGlobalLockdown: Boolean(merged.wgGlobalLockdown ?? net.wgGlobalLockdown),
     },
     preferences: {
       ...prefs,
@@ -197,7 +199,9 @@ export function buildScenarioState(scenarioName: string): SimulationState {
       blockUnknownDns: false,
       pcapEnabled: false,
       logLevel: 'INFO',
-      antiCensorshipMode: 'none',
+      antiCensorshipMode: prefs.antiCensorshipMode ?? 'none',
+      antiCensorshipRetryStrategy: prefs.antiCensorshipRetryStrategy ??
+        ((prefs.antiCensorshipMode ?? 'none') === 'none' ? 'never' : 'withSplit'),
       antiCensorshipValue: 40,
       remoteServiceEnabled: false,
     },
