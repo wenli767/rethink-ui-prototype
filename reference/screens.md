@@ -1,5 +1,7 @@
 # Screen and action map
 
+Pair each state with the [capture guide](captures/README.md) for appearance. Use the Android handlers below for behavior, including states the screenshots do not show.
+
 Follow this order for implementation. Use [index.md](index.md) to find files under android/app/src/main/java/com/celzero/bravedns/ui/. Names below omit .kt.txt. The original view resources remain in android/app/src/main/res/ and android/app/src/full/res/. Inspect the activity, handler and composable together. Follow each nested control into the actual sheet, editor or destination. Keep partial paths on the checklist. A simulated external action is permitted. An unexplored Android destination is not a completed simulation.
 
 ## 1. Shell, Home and Configure

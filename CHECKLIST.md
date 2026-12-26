@@ -3,7 +3,7 @@
 This checklist tracks fidelity against the authoritative Android Kotlin/XML sources under `/reference/`, plus remaining gaps and un-audited screens.
 
 ## Visual Comparison Status
-- **Status: Source-only / visually unverified against a live Android capture.**
+- [26 Android captures](reference/captures/README.md) available. Visual comparison pending. Record the capture name, preview width, state, differences and interaction result per comparison. Keep unseen states and masked details marked unverified.
 - Colors, spacing, typography, card radii (`8dp` default `MaterialCardView`, `16dp` Stats usage / Home Assist, `18dp` Home Proxy/Apps/Logs, `24dp` Home DNS), bottom navigation bar, and **122 extracted SVG icons** in `src/components/iconData.ts` are derived directly from `/reference/android/.../*.xml.txt` and `appearance.md`.
 - Local drawable bitmaps in `/public/assets/` come from `/reference/`. No generated images or external URLs are used.
 - Wait for user approval before redesigning anything.

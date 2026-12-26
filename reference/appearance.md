@@ -1,5 +1,7 @@
 # Visual baseline
 
+Use the [device captures](captures/README.md) first for visible styling. Match the near-black canvas, charcoal cards, blue active controls and pink blocked series on Home. Preserve the letter-spaced RETHINK heading and the open area on stopped Home. Ignore privacy masks. Use source values below for details outside the captures.
+
 Read paths relative to android/app/src/main/java/com/celzero/bravedns/ui/ unless otherwise stated. Files end in .kt.txt or .xml.txt. For initial rendering, use a viewport around 390 CSS pixels wide, not a centered illustration of a phone. Let the preview itself define the available size. Do not add branding, a hero banner, desktop sidebar, or a visible demo toolbar.
 
 ## Resolve styling in this order
@@ -9,7 +11,7 @@ Read paths relative to android/app/src/main/java/com/celzero/bravedns/ui/ unless
 3. Resolve R.drawable names to local drawable resources. For vectors preserve viewport, pathData, strokes, transforms, fill rules, alpha, state tints and clipping. Use corresponding bitmaps at their intended density. Do not replace named assets with emoji, generated artwork or screenshots.
 4. Use English strings.xml, including plurals and placeholders. Use the original charts as live SVG or canvas views of fixture records. Recompute after filtering. Do not add decorative statistics.
 
-| Dark theme role | Color |
+| Source fallback for dark theme | Color |
 |---|---|
 | Background and solid navigation | #16181C |
 | Card and variant | #1F2227 and #292D34 |
