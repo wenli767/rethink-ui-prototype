@@ -676,7 +676,7 @@ export const SummaryStatsScreen: React.FC = () => {
             <div key={sectionId}>
               <div
                 className="stats-section-header flex items-center"
-                style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 20, paddingBottom: 8 }}
+                style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 20 }}
               >
                 <div
                   className="flex-1 min-w-0 font-medium truncate"
