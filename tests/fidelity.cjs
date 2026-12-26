@@ -195,7 +195,7 @@ if (output) fs.mkdirSync(output, {recursive:true});
       top:getComputedStyle(el).paddingTop,
       bottom:getComputedStyle(el).paddingBottom
     }));
-    assert.deepEqual(headerSpacing,{top:'20px',bottom:'8px'});
+    assert.deepEqual(headerSpacing,{top:'20px',bottom:'0px'});
     const statsMap = p.getByRole('img',{name:'Most contacted countries'});
     await statsMap.scrollIntoViewIfNeeded();
     const statsMapBox = await statsMap.boundingBox();
