@@ -136,7 +136,7 @@ const StatsInsightDonut: React.FC<{
 
   return (
     <div
-      className="relative flex items-center justify-center shrink-0"
+      className="stats-insight-donut relative flex items-center justify-center shrink-0"
       style={{ width: size, height: size }}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
@@ -675,7 +675,7 @@ export const SummaryStatsScreen: React.FC = () => {
           return (
             <div key={sectionId}>
               <div
-                className="flex items-center"
+                className="stats-section-header flex items-center"
                 style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 20, paddingBottom: 8 }}
               >
                 <div
