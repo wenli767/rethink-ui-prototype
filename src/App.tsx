@@ -197,6 +197,7 @@ const AppShell: React.FC = () => {
             initialTab={currentRoute.tab}
             appId={currentRoute.appId}
             rule={currentRoute.rule}
+            rpnServer={currentRoute.rpnServer}
             filterDecision={currentRoute.filterDecision}
           />
         );

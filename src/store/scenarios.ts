@@ -81,9 +81,15 @@ export function buildScenarioState(scenarioName: string): SimulationState {
 
   // Preserve the original event IDs and decisions while concentrating activity in the last six hours.
   const history = (merged.history as SimulationState['history']) ?? [];
+  if (scenarioName === 'running') {
+    for (const event of history.filter(h => h.kind === 'connection' && h.decision === 'allowed').slice(0,3)) event.active = true;
+  }
   if (captured) {
     resolvers.unshift({ id: 'rdns', name: 'RDNS Default', type: 'Rethink', address: 'https://dns.example/', latencyMs: 29 });
     for (const event of history) event.minutesAgo = Math.floor(event.minutesAgo / (scenarioName === 'alternateHome' ? 2 : 4));
+    for (const event of history) {
+      if (event.kind === 'connection') event.rpnServer = event.app % 2 ? 'us' : 'mx';
+    }
     (merged.globalPolicies as SimulationState['globalPolicies']).blockWhenUnused = true;
   }
   if (captured) {
@@ -151,6 +157,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     logging: Boolean(merged.logging),
     permission: (merged.permission as SimulationState['permission']) ?? 'granted',
     rpnActive: Boolean(merged.rpnActive),
+    locationSettings: captured ? {mx:{wifiOnly:true}} : {},
     rpnConnections: (merged.rpnConnections as SimulationState['rpnConnections']) ?? {},
     handshake: (merged.handshake as SimulationState['handshake']) ?? 'none',
     apps,

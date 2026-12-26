@@ -428,7 +428,7 @@ export const MiscSettingsScreen: React.FC = () => {
   const { state, popRoute, pushRoute, updateState, openOverlay, showToast } = useApp();
   const prefs = state.preferences;
   const checkUpdates = prefs.checkUpdates ?? false;
-  const [backupExpanded, setBackupExpanded] = useState(false);
+  const [languageOpen, setLanguageOpen] = useState(false);
   const rememberUninstalled = prefs.rememberUninstalled ?? false;
   const firewallBubble = prefs.firewallBubble ?? false;
   const showProviderInfo = prefs.showProviderInfo ?? false;
@@ -437,7 +437,8 @@ export const MiscSettingsScreen: React.FC = () => {
     updateState((prev) => ({ ...prev, preferences: { ...prev.preferences, ...patch } }));
 
   const themes: ThemeMode[] = ['dark', 'light', 'black'];
-  const languages = ['English', 'Deutsch', 'Français', 'Español', '日本語'];
+  const languages = ['System default', ...["en-US","ab","ar","bn","zh-CN","zh-TW","zh-HK","cs","nl","fr","de","iw","hi","hu","id","it","ja","ko","lo","lt","fa","pl","pt-BR","pt-PT","ro","ru","sr","es","sv","ta","th","tr","uk","vi"].map(tag =>
+    new Intl.DisplayNames([tag],{type:'language'}).of(tag) ?? tag)];
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
@@ -470,34 +471,14 @@ export const MiscSettingsScreen: React.FC = () => {
                 className="shrink-0 flex items-center transition-transform"
                 style={{
                   color: 'var(--text-secondary)',
-                  transform: backupExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                  
                 }}
               >
                 <Icon name="ic_arrow_down_small" size={20} />
               </span>
             }
-            onClick={() => setBackupExpanded((v) => !v)}
+            onClick={()=>openOverlay({type:'backupRestoreSheet'})}
           />
-          {backupExpanded && (
-            <div className="px-4 pb-3.5 pl-14 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => openOverlay({ type: 'backupRestoreSheet', mode: 'backup' })}
-                className="px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer"
-                style={{ backgroundColor: 'var(--chip-bg-highlight)', color: 'var(--accent)' }}
-              >
-                Backup
-              </button>
-              <button
-                type="button"
-                onClick={() => openOverlay({ type: 'backupRestoreSheet', mode: 'restore' })}
-                className="px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer"
-                style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
-              >
-                Restore
-              </button>
-            </div>
-          )}
           <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_app_info_accent"
@@ -660,12 +641,7 @@ export const MiscSettingsScreen: React.FC = () => {
             icon="ic_translate"
             title="Language"
             description={prefs.language}
-            onClick={() => {
-              const idx = languages.indexOf(prefs.language);
-              const next = languages[(idx + 1) % languages.length];
-              setPref({ language: next });
-              showToast(`Language: ${next} (label only)`);
-            }}
+            onClick={()=>setLanguageOpen(true)}
           />
         </SettingsCard>
 
@@ -703,17 +679,10 @@ export const MiscSettingsScreen: React.FC = () => {
           <SettingsRow
             icon="ic_tasker"
             title="Automation"
-            description="Simulated external automation intents"
+            description={[prefs.wgAutomation && 'WireGuard', prefs.automation && 'DNS',
+              prefs.allowedPackages?.length ? prefs.allowedPackages.length + ' apps allowed' : 'Blocked'].filter(Boolean).join(' · ')}
             chevron
             onClick={() => pushRoute({ name: 'automation' })}
-          />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow
-            icon="ic_backup_restore"
-            title="Backup &amp; Restore"
-            description="Manually back up or restore app data and settings."
-            chevron
-            onClick={() => openOverlay({ type: 'backupRestoreSheet', mode: 'backup' })}
           />
           <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
@@ -733,38 +702,13 @@ export const MiscSettingsScreen: React.FC = () => {
           />
         </SettingsCard>
 
-        <GroupLabel>Preview Flags</GroupLabel>
-        <SettingsCard>
-          <SettingsRow
-            icon="ic_advanced_settings"
-            title="Debug mode"
-            description="Reveals Advanced settings and experimental rows in Configure"
-            trailing={
-              <SettingsSwitch
-                checked={state.debug}
-                onChange={(v) => {
-                  updateState((prev) => ({ ...prev, debug: v }));
-                  showToast(v ? 'Debug mode enabled' : 'Debug mode disabled');
-                }}
-              />
-            }
-          />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow
-            icon="ic_rethink_plus_sparkle"
-            title="Alpha channel"
-            description="Applies α branding and gates RPN tab to coming soon"
-            trailing={
-              <SettingsSwitch
-                checked={state.alpha}
-                onChange={(v) => {
-                  updateState((prev) => ({ ...prev, alpha: v }));
-                  showToast(v ? 'Alpha channel enabled' : 'Website channel enabled');
-                }}
-              />
-            }
-          />
-        </SettingsCard>
+        {languageOpen && <BottomSheet title="Choose your preferred language" onClose={()=>setLanguageOpen(false)}>
+          {languages.map(lang=><button key={lang} role="radio" aria-checked={prefs.language===lang || (prefs.language==='English' && lang.startsWith('English'))}
+            className="w-full text-left px-4 py-3 aria-checked:text-[var(--accent)]" onClick={()=>{
+              setPref({language:lang});setLanguageOpen(false);
+            }}>{lang}</button>)}
+          <button className="text-[var(--accent)] p-4" onClick={()=>{setLanguageOpen(false);showToast('Translation site (simulated)');}}>Help translate this app</button>
+        </BottomSheet>}
       </div>
     </div>
   );
@@ -839,87 +783,63 @@ export const AdvancedSettingsScreen: React.FC = () => {
 };
 
 export const AutomationScreen: React.FC = () => {
-  const { state, popRoute, updateState, showToast } = useApp();
-  const [status, setStatus] = useState<'idle' | 'pending' | 'failed' | 'granted'>(
-    state.preferences.automation ? 'granted' : 'idle'
-  );
-
-  const handleToggle = (next: boolean) => {
-    if (!next) {
-      setStatus('idle');
-      updateState((prev) => ({ ...prev, preferences: { ...prev.preferences, automation: false } }));
-      showToast('Automation disabled');
-      return;
-    }
-    setStatus('pending');
+  const {state,updateState,popRoute,showToast,addLogEvent}=useApp();
+  const prefs=state.preferences;
+  const packages=prefs.allowedPackages ?? [];
+  const [input,setInput]=useState(packages.join(','));
+  const [category,setCategory]=useState('VPN');
+  const save=()=>{
+    const allowedPackages=[...new Set(input.split(',').map(value=>value.trim()).filter(Boolean))];
+    setInput(allowedPackages.join(','));
+    updateState(prev=>({...prev,preferences:{...prev.preferences,allowedPackages}}));
+    addLogEvent('UI_SETTING_CHANGED','Automation allowed apps updated',allowedPackages.join(','));
+    showToast(allowedPackages.length ? allowedPackages.length+' apps allowed' : 'Blocked');
   };
-
-  return (
-    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Automation" subtitle="Simulated external intent control" onBack={popRoute} />
-      <div className="rethink-scroll pb-8 pt-3 space-y-4">
-        <SettingsCard>
-          <SettingsRow
-            icon="ic_tasker"
-            title="Allow external automation"
-            description={`Status: ${status}`}
-            trailing={<SettingsSwitch checked={state.preferences.automation} onChange={handleToggle} />}
-          />
-        </SettingsCard>
-
-        {status === 'pending' && (
-          <SettingsCard>
-            <div className="p-4 space-y-3">
-              <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                Simulate automation permission outcome
-              </div>
-              <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Preview how Rethink handles grant, cancel, or failure with automatic rollback.
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatus('granted');
-                    updateState((prev) => ({ ...prev, preferences: { ...prev.preferences, automation: true } }));
-                    showToast('Automation granted (simulated)');
-                  }}
-                  className="px-3.5 py-2 rounded-full text-xs font-semibold cursor-pointer"
-                  style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
-                >
-                  Grant
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatus('idle');
-                    updateState((prev) => ({ ...prev, preferences: { ...prev.preferences, automation: false } }));
-                    showToast('Cancelled — toggle rolled back');
-                  }}
-                  className="px-3.5 py-2 rounded-full text-xs font-medium cursor-pointer"
-                  style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatus('failed');
-                    updateState((prev) => ({ ...prev, preferences: { ...prev.preferences, automation: false } }));
-                    showToast('Permission failed — rolled back');
-                  }}
-                  className="px-3.5 py-2 rounded-full text-xs font-medium cursor-pointer"
-                  style={{ backgroundColor: 'var(--chip-negative-bg)', color: 'var(--accent-bad)' }}
-                >
-                  Simulate fail
-                </button>
-              </div>
-            </div>
-          </SettingsCard>
-        )}
-      </div>
+  const toggle=(key:'automation'|'wgAutomation')=>{
+    updateState(prev=>({...prev,preferences:{...prev.preferences,[key]:!prev.preferences[key]}}));
+    addLogEvent('UI_SETTING_CHANGED',key==='automation'?'DNS automation toggled':'WireGuard automation toggled',String(!prefs[key]));
+  };
+  const references:Record<string,string[]>={VPN:['VPN_START','VPN_STOP'],WireGuard:['WG_START','WG_STOP','WG_PAUSE','WG_RESUME'],DNS:['DNS_SET','DNS_SETTINGS']};
+  return <div className="flex flex-col h-full">
+    <AppTopBar title="Automation" onBack={popRoute}/>
+    <div className="rethink-scroll pb-8">
+      <GroupLabel>Allowed apps</GroupLabel>
+      <SettingsCard>
+        <div className="p-4 space-y-4">
+          <div className="flex justify-between text-sm">
+            <span>{packages.length ? packages.length+' apps allowed' : 'Blocked'}</span>
+            <span>VPN · {packages.length?'Active':'Inactive'}</span>
+          </div>
+          <input className="w-full p-3 rounded-xl bg-[var(--surface)]" aria-label="Allowed apps"
+            value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')save();}}/>
+          <button onClick={save} className="text-[var(--accent)] p-2">Save</button>
+        </div>
+      </SettingsCard>
+      <div className="h-5"/>
+      <SettingsCard>
+        <SettingsRow title="WireGuard automation" description="Allow trusted apps to start, stop, pause and resume WireGuard configs by id. While enabled, in-app WireGuard automation (mobile-only / SSID) is controlled by the external app instead."
+          onClick={()=>toggle('wgAutomation')} trailing={<SettingsSwitch ariaLabel="WireGuard automation" checked={!!prefs.wgAutomation} onChange={()=>toggle('wgAutomation')}/>}/>
+        <SettingsRow title="DNS automation (experimental)" description="Allow trusted apps to switch DNS resolvers or update DNS settings."
+          onClick={()=>toggle('automation')} trailing={<SettingsSwitch ariaLabel="DNS automation" checked={prefs.automation} onChange={()=>toggle('automation')}/>}/>
+      </SettingsCard>
+      <GroupLabel>Intent reference</GroupLabel>
+      <SettingsCard>
+        <div className="p-4 space-y-3">
+          <div className="flex gap-2">{Object.keys(references).map(label=><SegmentedChip key={label} label={label} selected={category===label} onClick={()=>setCategory(label)}/>)}</div>
+          {references[category].map(action=>{
+            const value='com.celzero.bravedns.intent.action.'+action;
+            return <div className="flex items-center gap-2 text-sm" key={action}>
+              <code className="flex-1 break-all">{value}</code>
+              <button className="text-[var(--accent)] p-2" aria-label={'Copy '+action} onClick={async()=>{
+                try {await navigator.clipboard.writeText(value);showToast('Copied to clipboard');}
+                catch {showToast('Could not copy to clipboard');}
+              }}>Copy</button>
+            </div>;
+          })}
+        </div>
+      </SettingsCard>
     </div>
-  );
+  </div>;
 };
 
 export const PingTestScreen: React.FC = () => {
@@ -1032,40 +952,45 @@ export const ConnectionCheckScreen: React.FC = () => {
   );
 };
 
-export const BackupRestoreSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { showToast, addLogEvent } = useApp();
-  return (
-    <BottomSheet title="Backup & Restore" onClose={onClose}>
-      <div className="space-y-3 py-1">
-        <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-          Backup and restore are simulated locally inside this preview. No files leave your browser.
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            addLogEvent('BACKUP', 'Local backup created', 'Simulated snapshot saved');
-            showToast('Backup snapshot created (simulated)');
-            onClose();
-          }}
-          className="w-full py-2.5 rounded-full text-sm font-semibold cursor-pointer"
-          style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
-        >
-          Create backup (sim)
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            showToast('Restore verified from local fixture');
-            onClose();
-          }}
-          className="w-full py-2.5 rounded-full text-sm font-medium cursor-pointer"
-          style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
-        >
-          Restore sample backup (sim)
-        </button>
-      </div>
-    </BottomSheet>
-  );
+export const BackupRestoreSheet: React.FC<{ onClose: () => void }> = ({onClose}) => {
+  const {state,updateState,showToast,addLogEvent,openOverlay,closeTopOverlay,closeAllOverlays,selectRootTab}=useApp();
+  const [includeLogs,setIncludeLogs]=useState(false);
+  const backup=()=>{
+    const {preferences,dnsExtras,network,profiles,proxies,globalPolicies,rules,apps,resolvers,resolver,
+      blocklists,mode,dnsRecordTypes,splitDns,wireguardMode,theme,fontScale,locationSettings,rpnBypassApps}=state;
+    const snapshot={preferences,dnsExtras,network,profiles,proxies,globalPolicies,rules,apps,resolvers,resolver,
+      blocklists,mode,dnsRecordTypes,splitDns,wireguardMode,theme,fontScale,locationSettings,rpnBypassApps,
+      history:includeLogs?state.history:undefined};
+    updateState(prev=>({...prev,localBackup:snapshot}));
+    addLogEvent('BACKUP','Local backup created',includeLogs?'With logs':'Without logs');
+    showToast('Backup complete');
+    closeTopOverlay();
+  };
+  const restore=()=>{
+    const snapshot=state.localBackup;
+    closeTopOverlay();
+    if (!snapshot) {
+      openOverlay({type:'dialog',title:'Restore failed',message:'No backup file available.',
+        actions:[{label:'Dismiss',onClick:closeTopOverlay}]});
+      return;
+    }
+    updateState(prev=>({...prev,...snapshot,history:snapshot.history ?? prev.history}));
+    closeAllOverlays();
+    selectRootTab('home');
+    showToast('Restore complete');
+  };
+  const confirm=(save:boolean)=>openOverlay({type:'dialog',title:save?'Take backup':'Restore backup',
+    message:save?'Backs up your app settings, firewall rules, and proxy configurations to a file.':
+      'Restore app settings, network, and dns logs from a backup file. This will restart the app.',
+    actions:[{label:'Cancel',onClick:closeTopOverlay},{label:save?'Backup':'Restore',variant:'primary',onClick:save?backup:restore}]});
+  return <BottomSheet title="Backup & restore" onClose={onClose}>
+    <SettingsRow title="Backup" description="Backup app settings, firewall rules, and proxies" onClick={()=>confirm(true)}/>
+    <SettingsRow title="Include network and DNS logs" description="Off by default for smaller, faster backups"
+      onClick={()=>setIncludeLogs(value=>!value)}
+      trailing={<SettingsSwitch ariaLabel="Include network and DNS logs" checked={includeLogs} onChange={setIncludeLogs}/>}/>
+    <SettingsRow title="Restore" description="Restore from a backup file" onClick={()=>confirm(false)}/>
+    <p className="px-4 pb-4 text-sm text-[var(--text-secondary)]">Backups from older versions migrate automatically. Newer backups require updating the app first.</p>
+  </BottomSheet>;
 };
 
 export const BugReportFilesSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {

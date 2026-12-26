@@ -1,6 +1,6 @@
 # Rethink fidelity branch
 
-**Next action** — Rebuild RPN location details and SSID editing from RpnConfigDetailActivity and RpnSsidDialog. Exercise app inclusion and filtered logs. Continue down the queue. First build from main 2128081. The results below apply to the code in this checklist's commit unless superseded.
+**Next action** — Correct AntiCensorshipActivity retry options and ProxySettingsActivity Orbot and lockdown paths. Recheck Stats section heights. Continue down the queue. First build from main 2128081. The results below apply to the code in this checklist's commit unless superseded.
 
 [Android source pin](https://github.com/wenli767/rethink-app/tree/c9320978e83d1867ea1e17ab869d61eb3fdfc064) · [Capture guide](reference/captures/README.md) · [Source index](reference/index.md) · [Entry points](reference/screens.md)
 
@@ -63,6 +63,22 @@ The browser rerun below supersedes corresponding earlier findings. Build and all
 | dns-blocklists → Advanced | Simple audited. Advanced appearance blocked. | BlocklistSelectionPresenter shared tag IDs. Select Malware then remove one in Advanced, pack clears. RethinkBlocklistFragment.showApplyChangesDialog Continue and Discard leave lists unchanged. Applying Spam sets only three local tags, reopening and removing via Back → Apply restores original state. | Check all provider flows. Catalog is fictional and partial. |
 | proxy → WireGuard | Blocked for profile, include apps and delete dialogs. | WgConfigEditorActivity flow creates a disabled profile, includes Chat, retains it on return, cancels then confirms deletion. | Validate fields, conflict branches and import. |
 | stats → countries | Audited. Removed spurious active section for historical events. Map area masked. | SummaryStatisticsScreen → AppCountryMap. Pinned util/WorldMapPaths.kt converted to 167 SVG groups, highlights follow CountryMapView. Render inspected. Country and blocked IP Show All open their own metric and preserve 1h. | Detail layouts blocked. Check list mode, Close All and log links. |
+
+## Fourth pass
+
+Full build and browser run passed. The Android full manifest and full/res/navigation/app_navigation.xml resolve the six root fragments to five tabs including the two RPN branches. The website capture set has unknown provenance. The table records only the executed paths.
+
+| State | Appearance | Behavior verified in Chromium | Open evidence |
+|---|---|---|---|
+| capturedHome → RPN → Add location | Audited against rpn-dashboard | ServerSelectionFragment.onAddServerTapped focuses search. Relay enables both locations. | Confirm empty, expired and stopped branches. |
+| RPN → Mexico → Apps, Logs | rpn-location audited with full-height frame. Masked header and connection data use synthetic values. Actions and Advanced aligned, Automation still lower. | RpnConfigDetailActivity.openAppsDialog launches included apps. Adding Chat turns off catch-all, names one app, US retains separate relay. invokeNetworkLogs opens location-filtered log. | Other assignments, bulk removal, unconfigured servers and Auto conflicts. |
+| Mexico → Wi-Fi only → edit | Blocked for RpnSsidDialog. | RpnSsidState and RpnSsidDialog. Cancel leaves list empty. Case-insensitive duplicate blocked. Partial match survives return. Delete confirmation dismissed, reopened and saved. | Permission and device location branches, negative conditions. |
+| RPN → Stats | Blocked for sheet. | ServerSelectionFragment.showStatsSheet, RpnStatsBottomSheet.openConnectionLogs. All RPN logs query, Back returns to sheet. Uses 60 min per PULSE_STATS_WINDOW_MS even though caption says 24h. | Empty and error states. |
+| Settings → Language | Blocked for picker. | MiscSettingsActivity.getLocaleEntries. 34 locales from full/res/xml/locale_config.xml, Spanish selection persisted. | Only English UI copy implemented. Native dialog geometry unconfirmed. |
+| Settings → Automation → DNS | Blocked for editor. | AutomationActivity.parsePackages. Trimmed, de-duplicated and cleared list. Independent WireGuard and DNS toggles persist. DNS warning reopens editor. Reference actions read from full manifest. | Clipboard, other actions and locale layout. No intents executed. |
+| Settings → Backup & Restore | Blocked for sheet. | BackupRestoreBottomSheet. Missing file shows failure, cancellation retains state. Include logs saves current history. Restore reverts update preference and returns Home. | Single local snapshot only. Picker, migrations, worker and version outcomes unverified. |
+| running → Stats | Blocked for active connections. | Close All → Cancel retains active section. Proceed clears live flags. | Test with concurrent events. |
+| capturedHome → blocked-apps, Apps | Audited against existing references. | 15-minute allowance expires. Chromium left-edge swipe from Apps returns to Configure. | Native gestures and animation. |
 
 ## Remaining queue
 

@@ -1101,8 +1101,12 @@ export const WgEditorScreen: React.FC<{
 };
 
 export const WgIncludeAppsScreen: React.FC<{ profileId: string }> = ({ profileId }) => {
-  const { state, popRoute, upsertWgProfile, showToast } = useApp();
-  const profile = state.profiles.find((p) => p.id === profileId);
+  const { state, popRoute, upsertWgProfile, updateState, showToast } = useApp();
+  const serverId = profileId.startsWith('rpn:') ? profileId.slice(4) : '';
+  const location = state.servers.find(server=>server.id === serverId);
+  const config = state.locationSettings?.[serverId];
+  const wg = state.profiles.find(p=>p.id===profileId);
+  const profile = location ? {name:location.name,assignedApps:config?.assignedApps ?? []} : wg;
 
   if (!profile) {
     return (
@@ -1117,7 +1121,12 @@ export const WgIncludeAppsScreen: React.FC<{ profileId: string }> = ({ profileId
     const assignedApps = exists
       ? profile.assignedApps.filter((id) => id !== appId)
       : [...profile.assignedApps, appId];
-    upsertWgProfile({ ...profile, assignedApps });
+    if (location) {
+      updateState(prev=>({...prev,locationSettings:{
+        ...prev.locationSettings,
+        [serverId]:{...prev.locationSettings?.[serverId],catchAll:false,assignedApps},
+      }}));
+    } else if (wg) upsertWgProfile({ ...wg, assignedApps });
     showToast(exists ? 'App removed from profile' : 'App added to profile');
   };
 

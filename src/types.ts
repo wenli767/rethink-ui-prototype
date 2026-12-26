@@ -46,6 +46,7 @@ export interface RuleRecord {
 }
 
 export interface HistoryEvent {
+  rpnServer?: string;
   active?: boolean;
   id: string;
   minutesAgo: number;
@@ -128,6 +129,8 @@ export interface MiscPrefs {
   activitySummary: boolean;
   autoStart: boolean;
   automation: boolean;
+  wgAutomation?: boolean;
+  allowedPackages?: string[];
   biometrics: boolean;
   language: string;
   checkUpdates?: boolean;
@@ -158,6 +161,17 @@ export interface GlobalPolicies {
   lockdown: boolean;
 }
 
+export interface SsidRule { name: string; equal: boolean; exact: boolean }
+export interface LocationSettings {
+  relay?: boolean;
+  lockdown?: boolean;
+  catchAll?: boolean;
+  mobileOnly?: boolean;
+  wifiOnly?: boolean;
+  ssids?: SsidRule[];
+  assignedApps?: number[];
+}
+
 export interface RpnServer {
   id: string;
   name: string;
@@ -175,6 +189,9 @@ export interface ConsoleLogEntry {
 }
 
 export interface SimulationState {
+  localBackup?: Pick<SimulationState, 'preferences'|'dnsExtras'|'network'|'profiles'|'proxies'|
+    'globalPolicies'|'rules'|'apps'|'resolvers'|'resolver'|'blocklists'|'mode'|'dnsRecordTypes'|'splitDns'|
+    'wireguardMode'|'theme'|'fontScale'|'locationSettings'|'rpnBypassApps'> & {history?:HistoryEvent[]};
   statsFilters?: string[];
   dnsExtras?: DnsUiExtras;
   version: number;
@@ -191,6 +208,8 @@ export interface SimulationState {
   logging: boolean;
   permission: PermissionState;
   rpnActive: boolean;
+  locationSettings?: Record<string, LocationSettings>;
+  rpnFavorites?: string[];
   rpnConnections: Record<string, 'active' | 'idle' | 'failing'>;
   handshake: HandshakeState;
   apps: AppRecord[];
@@ -265,7 +284,7 @@ export type ScreenRoute =
   | { name: 'automation' }
   | { name: 'pingTest' }
   | { name: 'connectionCheck' }
-  | { name: 'networkLogs'; tab?: 'network' | 'dns' | 'rethink' | 'wireguard'; appId?: number; filterDecision?: string; rule?: keyof GlobalPolicies }
+  | { name: 'networkLogs'; rpnServer?: string; tab?: 'network' | 'dns' | 'rethink' | 'wireguard'; appId?: number; filterDecision?: string; rule?: keyof GlobalPolicies }
   | { name: 'detailedStats'; metric?: string; period?: string }
   | { name: 'consoleLogs' }
   | { name: 'events' }

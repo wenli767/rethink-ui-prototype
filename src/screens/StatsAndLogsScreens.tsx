@@ -990,14 +990,15 @@ export const DetailedStatsScreen: React.FC<{ metric?: string; period?: string }>
 };
 
 export const NetworkLogsScreen: React.FC<{
+  rpnServer?: string;
   rule?: keyof import('../types').GlobalPolicies;
   initialTab?: 'network' | 'dns' | 'rethink' | 'wireguard';
   appId?: number;
   filterDecision?: string;
-}> = ({ initialTab = 'network', appId, filterDecision, rule }) => {
+}> = ({ initialTab = 'network', appId, filterDecision, rule, rpnServer }) => {
   const { state, popRoute, openOverlay, closeTopOverlay, updateState, showToast } = useApp();
   const [tab, setTab] = useState<'network' | 'dns' | 'rethink' | 'wireguard'>(initialTab);
-  const [search, setSearch] = useState(rule ? 'rule:' + rule : '');
+  const [search, setSearch] = useState(rule ? 'rule:' + rule : rpnServer ? 'rpn:' + rpnServer : '');
   const [showFilters, setShowFilters] = useState(false);
   const [decisionFilter, setDecisionFilter] = useState<'all' | 'allowed' | 'blocked'>(
     filterDecision === 'blocked' ? 'blocked' : filterDecision === 'allowed' ? 'allowed' : 'all'
@@ -1014,6 +1015,7 @@ export const NetworkLogsScreen: React.FC<{
         return false;
       }
       if (decisionFilter !== 'all' && h.decision !== decisionFilter) return false;
+      if (q.startsWith('rpn:')) return !!h.rpnServer && (q === 'rpn:*' || h.rpnServer.toLowerCase() === q.slice(4));
       if (q.startsWith('rule:')) return h.universalRule?.toLowerCase() === q.slice(5);
       if (q) {
         const appName = state.apps.find((a) => a.id === h.app)?.name.toLowerCase() ?? '';
