@@ -48,6 +48,7 @@ export interface RuleRecord {
 export interface HistoryEvent {
   id: string;
   minutesAgo: number;
+  universalRule?: keyof GlobalPolicies;
   app: number;
   host: string;
   network: 'wifi' | 'mobile';
@@ -93,6 +94,7 @@ export interface ProxyRecord {
 }
 
 export interface NetworkPrefs {
+  visibility?: boolean;
   allNetworks: boolean;
   excludeProxyApps: boolean;
   excludeLAN: boolean;
@@ -116,6 +118,10 @@ export interface MiscPrefs {
   automation: boolean;
   biometrics: boolean;
   language: string;
+  checkUpdates?: boolean;
+  rememberUninstalled?: boolean;
+  firewallBubble?: boolean;
+  showProviderInfo?: boolean;
   dnsCache?: boolean;
   preventDnsLeaks?: boolean;
   proxyDns?: boolean;
@@ -158,7 +164,11 @@ export interface ConsoleLogEntry {
 
 export interface SimulationState {
   version: number;
+  channel?: 'website' | 'play';
   scenarioName: string;
+  scenarioStartedAt?: number;
+  temporaryAllows?: Record<number, number>;
+  accessibilityEnabled?: boolean;
   service: ServiceState;
   connectivity: ConnectivityState;
   dns: DnsHealthState;
@@ -241,7 +251,7 @@ export type ScreenRoute =
   | { name: 'automation' }
   | { name: 'pingTest' }
   | { name: 'connectionCheck' }
-  | { name: 'networkLogs'; tab?: 'network' | 'dns' | 'rethink' | 'wireguard'; appId?: number; filterDecision?: string }
+  | { name: 'networkLogs'; tab?: 'network' | 'dns' | 'rethink' | 'wireguard'; appId?: number; filterDecision?: string; rule?: keyof GlobalPolicies }
   | { name: 'detailedStats'; metric?: string; period?: string }
   | { name: 'consoleLogs' }
   | { name: 'events' }
@@ -251,6 +261,8 @@ export type ScreenRoute =
   | { name: 'alerts' }
   | { name: 'support' }
   | { name: 'rpnServerSelection' }
+  | { name: 'rpnOffer' }
+  | { name: 'rpnPurchase' }
   | { name: 'rpnConfigDetail'; serverId: string }
   | { name: 'rpnBypassApps' }
   | { name: 'rpnRemoteService' }

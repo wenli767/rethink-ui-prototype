@@ -57,7 +57,7 @@ const DnsHeading: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     className="font-medium"
     style={{
       paddingLeft: 60,
-      paddingTop: 15,
+      paddingTop: 20,
       paddingBottom: 10,
       fontSize: 14,
       color: 'var(--accent)',
@@ -99,7 +99,7 @@ const DnsChoiceRow: React.FC<{
         }
       }}
       className="flex items-center flex-1 min-w-0 cursor-pointer active:opacity-75"
-      style={{ minHeight: 48, gap: 12 }}
+      style={{ minHeight: 56, gap: 18 }}
     >
       <span
         className="flex items-center justify-center shrink-0 rounded-full"
@@ -180,8 +180,8 @@ const DnsSettingRow: React.FC<{
       }
       className={`flex items-center ${clickable ? 'cursor-pointer active:opacity-75' : ''}`}
       style={{
-        paddingTop: 15,
-        paddingBottom: 15,
+        paddingTop: 20,
+        paddingBottom: 20,
         opacity: disabled ? 0.45 : 1,
       }}
     >
@@ -201,14 +201,14 @@ const DnsSettingRow: React.FC<{
         {statusText && (
           <div
             className="leading-tight font-medium"
-            style={{ marginTop: 4, fontSize: 13, color: statusColor ?? 'var(--accent)' }}
+            style={{ marginTop: 4, fontSize: 15, color: statusColor ?? 'var(--accent)' }}
           >
             {statusText}
           </div>
         )}
         <div
           className="leading-snug"
-          style={{ marginTop: 4, fontSize: 13, color: 'var(--text-secondary)' }}
+          style={{ marginTop: 4, fontSize: 15, color: 'var(--text-secondary)' }}
         >
           {description}
         </div>
@@ -269,7 +269,7 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
   const proxyDnsDisabled = isAppBackedProxy;
   const preventLeaksDisabled = isAppBackedProxy && !state.network.excludeProxyApps;
 
-  const enabledBlocklistCount = state.blocklists.filter((b) => b.enabled).length;
+  const enabledBlocklistCount = state.blocklists.filter((b) => b.enabled && b.source === 'local').length;
   const statusTitle =
     state.connectivity === 'offline'
       ? 'Offline'
@@ -434,13 +434,13 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
               className="flex-1 truncate"
               style={{ padding: 5, fontSize: 14, color: 'var(--text-primary)' }}
             >
-              {statusTitle}
+              {statusTitle === 'Connected' ? statusSubtitle : statusTitle}
             </span>
             <span
               className="flex-1 truncate text-right"
               style={{ padding: 5, fontSize: 14, color: 'var(--text-primary)' }}
             >
-              {statusSubtitle}
+              {activeResolver?.type === 'Rethink' || activeResolver?.type === 'DoH' ? 'DNS over HTTPS' : activeResolver?.type}
             </span>
           </div>
         </SettingsCard>
@@ -1226,3 +1226,4 @@ export const DnsRecordTypesSheet: React.FC<{ onClose: () => void }> = ({ onClose
     </BottomSheet>
   );
 };
+

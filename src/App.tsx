@@ -196,6 +196,7 @@ const AppShell: React.FC = () => {
           <NetworkLogsScreen
             initialTab={currentRoute.tab}
             appId={currentRoute.appId}
+            rule={currentRoute.rule}
             filterDecision={currentRoute.filterDecision}
           />
         );
@@ -215,6 +216,10 @@ const AppShell: React.FC = () => {
         return <AlertsScreen />;
       case 'support':
         return <SupportScreen />;
+      case 'rpnPurchase':
+        return <RpnManagePurchaseScreen purchase />;
+      case 'rpnOffer':
+        return <RethinkPlusScreen />;
       case 'rpnServerSelection':
         return <ServerSelectionScreen />;
       case 'rpnConfigDetail':

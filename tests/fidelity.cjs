@@ -137,6 +137,47 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await tap('Reopen Rethink');
     await expectText('PROTECTED');
     console.log('Home, Pause, navigation, RPN and permission checks passed');
+    await scenario('capturedHome');
+    await shot('home-allowed-alt');
+    await tap('Protection modes'); await shot('home-mode');
+    assert.equal(await p.locator('[role=dialog] button:disabled').count(),3); await back();
+    await p.getByRole('img',{name:/Activity grid/}).click({position:{x:313,y:86}});
+    await shot('home-interval');
+    await p.locator('button[aria-expanded=false]').first().click();
+    await p.locator('button[aria-expanded=true]').first().click(); await tap('1 hr'); await tap('24 hr'); await back();
+    await p.getByRole('button',{name:/Blocked/}).first().click();
+    await shot('blocked-apps');
+    const initial = (await state()).rules;
+    await tap('Allow (15 min)'); await tap('Revoke');
+    assert.deepEqual((await state()).rules,initial);
+    await p.getByRole('button',{name:/Domains \(/}).click(); await shot('blocked-domains');
+    await p.getByPlaceholder('Filter domains or apps').fill('tracker');
+    await tap('Trust'); assert.equal((await state()).rules.length,initial.length+1);
+    await tap('Undo'); assert.deepEqual((await state()).rules,initial);
+    await back();
+    await tap('Configure');
+    await shot('configure');
+    for (const [label,image] of Object.entries({Apps:'apps',Firewall:'firewall',DNS:'dns',Proxy:'proxy','Anti-censorship':'anti-censorship',Network:'network',Settings:'settings',Logs:'logs-network'})) {
+      await click(label); await shot(image);
+      if(label==='Firewall'){ await click('Universal firewall rules'); await shot('firewall-universal'); await back(); }
+      if(label==='DNS'){await click('On-device blocklists');await shot('dns-blocklists'); await back();}
+      await back();
+    }
+    await tap('Stats'); await shot('stats');
+    await tap('About'); await shot('about');
+    await tap('RPN'); await shot('rpn-dashboard');
+    await p.getByRole('button',{name:/Mexico idle/i}).click();
+    await shot('rpn-location'); await back();
+    await tap('RPN account');await shot('rpn-account');
+    await click('Manage Purchase');
+    assert.equal(await txt('Manage on Google Play').count(),0);
+    await scenario('playAccount');await tap('RPN');await tap('RPN account');
+    await click('Manage Purchase');await shot('rpn-purchase');
+    await click('Order History');await expectText('Server Order History');await back();
+    await click('Manage on Google Play');await expectText('Simulated Play subscription settings');
+    await back();await click('Run test');await expectText('Ping Test');
+
+
     assert.deepEqual(issues,[]);
   } finally {
     await browser?.close();

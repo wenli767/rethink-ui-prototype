@@ -1038,13 +1038,14 @@ export const DetailedStatsScreen: React.FC<{ metric?: string; period?: string }>
 };
 
 export const NetworkLogsScreen: React.FC<{
+  rule?: keyof import('../types').GlobalPolicies;
   initialTab?: 'network' | 'dns' | 'rethink' | 'wireguard';
   appId?: number;
   filterDecision?: string;
-}> = ({ initialTab = 'network', appId, filterDecision }) => {
-  const { state, popRoute, openOverlay, updateState, showToast } = useApp();
+}> = ({ initialTab = 'network', appId, filterDecision, rule }) => {
+  const { state, popRoute, openOverlay, closeTopOverlay, updateState, showToast } = useApp();
   const [tab, setTab] = useState<'network' | 'dns' | 'rethink' | 'wireguard'>(initialTab);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(rule ? 'rule:' + rule : '');
   const [showFilters, setShowFilters] = useState(false);
   const [decisionFilter, setDecisionFilter] = useState<'all' | 'allowed' | 'blocked'>(
     filterDecision === 'blocked' ? 'blocked' : filterDecision === 'allowed' ? 'allowed' : 'all'
@@ -1054,12 +1055,14 @@ export const NetworkLogsScreen: React.FC<{
     const q = search.trim().toLowerCase();
     return state.history.filter((h) => {
       if (appId !== undefined && h.app !== appId) return false;
+      if (tab === 'network' && h.kind !== 'connection') return false;
       if (tab === 'dns' && h.kind !== 'dns') return false;
       if (tab === 'rethink' && h.decision !== 'blocked') return false;
       if (tab === 'wireguard' && !state.profiles.some((p) => p.enabled && (p.assignedApps.length === 0 || p.assignedApps.includes(h.app)))) {
         return false;
       }
       if (decisionFilter !== 'all' && h.decision !== decisionFilter) return false;
+      if (q.startsWith('rule:')) return h.universalRule?.toLowerCase() === q.slice(5);
       if (q) {
         const appName = state.apps.find((a) => a.id === h.app)?.name.toLowerCase() ?? '';
         const match = h.host.toLowerCase().includes(q) || h.reason.toLowerCase().includes(q) || appName.includes(q) || h.ip.includes(q);
@@ -1080,7 +1083,7 @@ export const NetworkLogsScreen: React.FC<{
           type="button"
           onClick={popRoute}
           aria-label="Back"
-          className="p-2.5 rounded-full cursor-pointer active:opacity-70 shrink-0"
+          className="sr-only focus:not-sr-only"
           style={{ color: 'var(--text-primary)' }}
         >
           <Icon name="ic_arrow_back" size={22} />
@@ -1116,7 +1119,7 @@ export const NetworkLogsScreen: React.FC<{
           type="button"
           aria-label="Toggle extra log views"
           onClick={() => setShowFilters((v) => !v)}
-          className="p-2.5 rounded-full cursor-pointer active:opacity-70 shrink-0"
+          className="sr-only focus:not-sr-only"
           style={{ color: tab === 'rethink' || tab === 'wireguard' ? 'var(--accent)' : 'var(--accent)' }}
         >
           <Icon name="ic_android_icon" size={22} />
@@ -1165,8 +1168,13 @@ export const NetworkLogsScreen: React.FC<{
             type="button"
             aria-label="Clear logs"
             onClick={() => {
-              updateState((prev) => ({ ...prev, history: [] }));
-              showToast('Logs cleared');
+              const ids = new Set(items.map(item => item.id));
+              openOverlay({type:'dialog',title:'Clear logs?',message:'Delete ' + ids.size + ' matching entries?',
+                actions:[{label:'Cancel',onClick:closeTopOverlay},{label:'Delete',variant:'danger',onClick:()=>{
+                  updateState(prev => ({...prev, history:prev.history.filter(entry => !ids.has(entry.id))}));
+                  closeTopOverlay();
+                  showToast('Logs cleared');
+                }}]});
             }}
             className="p-1 cursor-pointer"
             style={{ color: 'var(--text-secondary)' }}
@@ -1217,8 +1225,8 @@ export const NetworkLogsScreen: React.FC<{
                   key={evt.id}
                   type="button"
                   onClick={() => openOverlay({ type: 'connTrackerSheet', eventId: evt.id })}
-                  className="w-full px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
-                  style={{ borderBottom: '1px solid var(--divider)' }}
+                  className="w-full min-h-[108px] px-4 py-4 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
+                  style={{ borderLeft: isBlocked ? '2px solid var(--accent-bad)' : '2px solid transparent', borderBottom: '1px solid var(--divider)' }}
                 >
                   <AppAvatar name={app?.name ?? 'A'} size={36} muted={isBlocked} />
                   <div className="min-w-0 flex-1">
@@ -1477,3 +1485,4 @@ export const EventsScreen: React.FC = () => {
     </div>
   );
 };
+

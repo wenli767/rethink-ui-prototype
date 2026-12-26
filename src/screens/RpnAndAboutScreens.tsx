@@ -128,7 +128,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
       <div className="flex-1 rethink-scroll pb-24 pt-3 space-y-3 px-3">
         {/* Green-tinted gradient activity card matching rpn-dashboard.webp */}
         <div
-          className="rounded-[20px] p-4 relative overflow-hidden"
+          className="rounded-[26px] mx-4 min-h-[168px] p-5 relative overflow-hidden"
           style={{
             background: 'linear-gradient(145deg, rgba(22, 66, 46, 0.92), rgba(16, 30, 26, 0.96))',
             border: '1px solid rgba(74, 222, 128, 0.22)',
@@ -296,7 +296,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
         {(state.rpnActive || state.subscription === 'valid') && (
           <div className="grid grid-cols-2 gap-3">
             {rpnLocations(state).map(location => (
-              <button key={location.id} className="rounded-2xl p-4 text-left bg-[var(--surface-container)]"
+              <button key={location.id} className="rounded-2xl p-4 text-left min-h-[125px] bg-[var(--surface-container)]"
                 onClick={() => pushRoute({ name: 'rpnConfigDetail', serverId: location.id })}>
                 <div className="font-medium">{location.name}</div>
                 <div className="text-sm capitalize text-[var(--text-secondary)]">{location.status}</div>
@@ -738,17 +738,17 @@ export const RpnRemoteServiceScreen: React.FC = () => {
   );
 };
 
-export const RpnManagePurchaseScreen: React.FC = () => {
+export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchase = false}) => {
   const { state, popRoute, pushRoute, updateState, openOverlay, showToast } = useApp();
   const isValid = state.subscription === 'valid';
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="RPN Account" onBack={popRoute} />
-      <div className="rethink-scroll pb-10 pt-3">
+      <button onClick={popRoute} className="sr-only focus:not-sr-only">Back</button>
+      <div className="rethink-scroll pb-10 px-4 pt-3">
         {/* Green gradient CURRENT PLAN card matching rpn-account.webp & rpn-purchase.webp */}
         <div
-          className="mx-3 rounded-[20px] p-5"
+          className="mx-3 min-h-[200px] rounded-[28px] p-5"
           style={{
             background: isValid
               ? 'linear-gradient(145deg, rgba(22, 76, 52, 0.94), rgba(14, 34, 28, 0.96))'
@@ -765,13 +765,17 @@ export const RpnManagePurchaseScreen: React.FC = () => {
           <div className="text-xs mt-1" style={{ color: 'rgba(255,255,255,0.68)' }}>
             {isValid ? 'Simulated local subscription · Active' : 'Activate a simulated plan to test RPN.'}
           </div>
+
+          {isValid && <div className="text-sm text-white/75 space-y-2 mt-5">
+            <div>Annual · Active</div><div>Reference · example-01</div>
+          </div>}
         </div>
 
-        <div className="mt-4">
+        {!purchase && <div className="mt-8">
           <SettingsCard>
             <button
               type="button"
-              onClick={() => pushRoute({ name: 'connectionCheck' })}
+              disabled={!isValid} onClick={() => pushRoute({ name: 'pingTest' })}
               className="w-full px-4 py-4 flex items-center gap-3.5 text-left cursor-pointer active:opacity-80"
             >
               <span
@@ -791,49 +795,23 @@ export const RpnManagePurchaseScreen: React.FC = () => {
               <Icon name="ic_right_arrow_white" size={18} color="var(--text-secondary)" />
             </button>
           </SettingsCard>
-        </div>
+        </div>}
 
-        <GroupLabel>PLAN DETAILS</GroupLabel>
+        <h2 className="mx-3 mt-9 mb-4 text-xs tracking-widest text-[var(--text-secondary)] font-semibold">PLAN DETAILS</h2>
         <SettingsCard>
-          {[
-            {
-              icon: 'ic_rethink_plus_sparkle',
-              title: 'Manage Purchase',
-              description: 'Plan, orders, cancel.',
-              onClick: () => pushRoute({ name: 'checkout' }),
-            },
-            {
-              icon: 'ic_event_note',
-              title: 'Order History',
-              description: 'View historical orders.',
-              onClick: () => pushRoute({ name: 'purchaseHistory' }),
-            },
-            {
-              icon: 'ic_view_list',
-              title: 'Server order history',
-              description: 'Inspect allocated regions.',
-              onClick: () => pushRoute({ name: 'serverOrderHistory' }),
-            },
-            {
-              icon: 'ic_restore',
-              title: 'Restore Defaults',
-              description: 'This usually completes in a few seconds. Keep your internet connection active.',
-              onClick: () => openOverlay({ type: 'rpnRecoverySheet' }),
-            },
-            ...(!state.alpha
-              ? [
-                  {
-                    icon: 'ic_rethink_plus_sparkle',
-                    title: 'Resubscribe',
-                    description: 'Resume automatic renewal or extend your RPN access.',
-                    onClick: () => {
-                      updateState((prev) => ({ ...prev, subscription: 'valid', rpnActive: true }));
-                      showToast('Resubscribed (simulated)');
-                    },
-                  },
-                ]
-              : []),
-          ].map((row, idx) => (
+          {(purchase ? [
+            {icon:'ic_rethink_plus_sparkle',title:'Order History',description:'View historical orders.',
+              onClick:()=>pushRoute({name:'serverOrderHistory'})},
+            {icon:'ic_rethink_plus_sparkle',title:'Resubscribe',description:'Resume automatic renewal or extend your RPN access.',
+              onClick:()=>pushRoute({name:'checkout'})},
+            ...(state.channel === 'play' ? [{icon:'ic_rethink_plus_sparkle',title:'Manage on Google Play',
+              description:'Payment method, receipts, renewal.',onClick:()=>showToast('Simulated Play subscription settings')}] : []),
+          ] : [
+            {icon:'ic_rethink_plus_sparkle',title:'Manage Purchase',description:'Plan, orders, cancel.',
+              onClick:()=>pushRoute({name:'rpnPurchase'})},
+            {icon:'ic_restore',title:'Restore Defaults',description:'This usually completes in a few seconds. Keep your internet connection active.',
+              onClick:()=>openOverlay({type:'rpnRecoverySheet'})},
+          ]).map((row, idx) => (
             <React.Fragment key={row.title}>
               {idx > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
               <button
@@ -861,7 +839,7 @@ export const RpnManagePurchaseScreen: React.FC = () => {
           ))}
         </SettingsCard>
 
-        <GroupLabel>CONTACT</GroupLabel>
+        <h2 className="mx-3 mt-9 mb-4 text-xs tracking-widest text-[var(--text-secondary)] font-semibold">CONTACT</h2>
         <SettingsCard>
           <button
             type="button"
@@ -1121,7 +1099,7 @@ export const AboutScreen: React.FC = () => {
 
         {/* Intro card with verbatim copy and Manage RPN outlined button */}
         <SettingsCard>
-          <div className="px-5 py-5 space-y-4">
+          <div className="px-7 py-7 space-y-6">
             <div className="text-[15.5px] leading-[1.5]" style={{ color: 'var(--text-primary)' }}>
               Rethink is the easiest way to monitor app activity, circumvent Internet censorship, and firewall apps on your Android device.
             </div>

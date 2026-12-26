@@ -476,7 +476,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateAppPolicy = useCallback(
     (appId: number, patch: Partial<{ wifi: boolean; mobile: boolean; background: boolean; policy: AppPolicy }>) => {
       setState((prev) => {
-        const apps = prev.apps.map((a) => (a.id === appId ? { ...a, ...patch } : a));
+        const apps = prev.apps.map(a => {
+          if (a.id !== appId) return a;
+          const next = { ...a, ...patch };
+          if (patch.policy === 'normal' && a.policy === 'blocked' && patch.wifi === undefined && patch.mobile === undefined) {
+            next.wifi = next.mobile = true;
+          }
+          if (!next.wifi && !next.mobile) next.policy = 'blocked';
+          else if (next.policy === 'blocked') next.policy = 'normal';
+          return next;
+        });
         let rules = [...prev.rules];
         const syncScopeRule = (scope: 'wifi' | 'mobile' | 'background', allowed: boolean) => {
           const id = `${scope}${appId}`;
@@ -491,8 +500,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             rules.splice(existingIdx, 1);
           }
         };
-        if (typeof patch.wifi === 'boolean') syncScopeRule('wifi', patch.wifi);
-        if (typeof patch.mobile === 'boolean') syncScopeRule('mobile', patch.mobile);
+        const changed = apps.find(a => a.id === appId);
+        if (!changed) return prev;
+        syncScopeRule('wifi', changed.wifi);
+        syncScopeRule('mobile', changed.mobile);
         if (typeof patch.background === 'boolean') syncScopeRule('background', patch.background);
         return { ...prev, apps, rules };
       });
@@ -605,7 +616,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         let reason = 'allowed';
         let reasonId: string | null = null;
 
-        if (appBlockRule) {
+        if ((prev.temporaryAllows?.[appId] ?? 0) > Date.now()) {
+          reason = 'temporary allow';
+        } else if (appBlockRule) {
           decision = 'blocked';
           reason = 'domain rule';
           reasonId = appBlockRule.id;

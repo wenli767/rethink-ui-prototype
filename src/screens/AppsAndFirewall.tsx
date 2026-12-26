@@ -17,16 +17,33 @@ import type { AppPolicy, RuleAction, RuleScope } from '../types';
 export const AppListScreen: React.FC<{ initialFilter?: { network?: string; policy?: string; search?: string } }> = ({
   initialFilter,
 }) => {
-  const { state, popRoute, pushRoute, updateAppPolicy, showToast } = useApp();
+  const { state, popRoute, pushRoute, updateAppPolicy, showToast, openOverlay, closeTopOverlay } = useApp();
   const [search, setSearch] = useState(initialFilter?.search ?? '');
   const [policyFilter, setPolicyFilter] = useState(initialFilter?.policy ?? 'all');
   const [sortBy, setSortBy] = useState<'name' | 'policy' | 'blocked'>('name');
   const [showFilter, setShowFilter] = useState(false);
 
+  const [scope, setScope] = useState('all');
+  const [draft, setDraft] = useState({sortBy, policyFilter, scope});
+  const [bulkFlags, setBulkFlags] = useState<Record<string, boolean>>({});
+  const bulk = [
+    ['isolated', 'Lockdown', 'ic_firewall_lockdown_on'],
+    ['bypass', 'Bypass', 'ic_firewall_bypass_on'],
+    ['excluded', 'Exclude', 'ic_firewall_exclude_on'],
+    ['normal', 'Allow', 'ic_check_circle'],
+    ['wifi', 'Wi-Fi', 'ic_firewall_wifi_on'],
+    ['mobile', 'Mobile', 'ic_firewall_data_on'],
+  ] as const;
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     let list = state.apps.filter((a) => {
       if (q && !a.name.toLowerCase().includes(q) && !(a.packageName ?? '').toLowerCase().includes(q)) return false;
+      if (scope === 'system' && !a.isSystem || scope === 'user' && a.isSystem) return false;
+      if (policyFilter === 'wifi') return !a.wifi;
+      if (policyFilter === 'mobile') return !a.mobile;
+      if (policyFilter === 'blocked') return a.policy === 'blocked' || !a.wifi || !a.mobile;
+      if (policyFilter === 'normal') return a.policy === 'normal' && a.wifi && a.mobile;
       if (policyFilter !== 'all' && a.policy !== policyFilter) return false;
       return true;
     });
@@ -40,21 +57,21 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
       );
     }
     return list;
-  }, [state.apps, state.history, search, policyFilter, sortBy]);
+  }, [state.apps, state.history, search, policyFilter, sortBy, scope]);
 
   const filterLabel = policyFilter === 'all' ? 'all' : policyFilter;
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <div
-        className="flex items-center gap-2 px-3 pt-2.5 pb-2 shrink-0"
-        style={{ backgroundColor: 'var(--bg)' }}
+        className="flex items-center gap-2 mx-2 mt-1 px-3 pt-2.5 pb-2 shrink-0 rounded-t-xl bg-[var(--surface-container)]"
+        
       >
         <button
           type="button"
           onClick={popRoute}
           aria-label="Back"
-          className="p-2 rounded-full cursor-pointer active:opacity-70 shrink-0"
+          className="sr-only focus:not-sr-only"
           style={{ color: 'var(--text-primary)' }}
         >
           <Icon name="ic_arrow_back" size={22} />
@@ -100,7 +117,7 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
           <button
             type="button"
             aria-label="Filter apps"
-            onClick={() => setShowFilter(true)}
+            onClick={() => { setDraft({sortBy, policyFilter, scope}); setShowFilter(true); }}
             className="cursor-pointer p-1"
             style={{ color: policyFilter !== 'all' ? 'var(--accent)' : 'var(--text-secondary)' }}
           >
@@ -109,12 +126,14 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
         </div>
       </div>
 
-      <div className="px-3 pb-2 shrink-0">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+      <div className="mx-2 px-3 pb-2 shrink-0">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar px-3 py-3 -mx-3 bg-[var(--surface-container)]">
           {[
             { id: 'all', label: 'All' },
             { id: 'normal', label: 'Allowed' },
             { id: 'blocked', label: 'Blocked' },
+            { id: 'wifi', label: 'Blocked: Wi-Fi' },
+            { id: 'mobile', label: 'Blocked: Mobile' },
             { id: 'isolated', label: 'Isolated' },
             { id: 'bypass', label: 'Bypass' },
             { id: 'excluded', label: 'Excluded' },
@@ -139,7 +158,7 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
           })}
         </div>
 
-        <div className="px-1 pt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+        <div className="px-3 py-2 -mx-3 text-sm rounded-b-xl bg-[var(--surface-container)]" style={{ color: 'var(--text-secondary)' }}>
           Showing{' '}
           <span
             className="underline underline-offset-2"
@@ -147,7 +166,7 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
           >
             {filterLabel === 'normal' ? 'allowed' : filterLabel}
           </span>{' '}
-          apps ({filtered.length})
+          apps
         </div>
 
         <div className="flex items-center justify-between pt-2 pb-1 px-0.5">
@@ -162,66 +181,31 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
           >
             <Icon name="ic_info_white_16" size={18} />
           </button>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              aria-label="Universal firewall rules"
-              onClick={() => pushRoute({ name: 'universalFirewall' })}
-              className="p-1.5 rounded-full cursor-pointer"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <Icon name="ic_firewall_lockdown_on" size={19} />
-            </button>
-            <button
-              type="button"
-              aria-label="Custom rules"
-              onClick={() => pushRoute({ name: 'customRules', tab: 'ip', scope: 'ALL_RULES', appId: null })}
-              className="p-1.5 rounded-full cursor-pointer"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <Icon name="ic_adv_dns_filter" size={19} />
-            </button>
-            <button
-              type="button"
-              aria-label="Bypass apps filter"
-              onClick={() => setPolicyFilter(policyFilter === 'bypass' ? 'all' : 'bypass')}
-              className="p-1.5 rounded-full cursor-pointer"
-              style={{ color: policyFilter === 'bypass' ? 'var(--accent)' : 'var(--text-secondary)' }}
-            >
-              <Icon name="ic_firewall_bypass_on" size={19} />
-            </button>
-            <button
-              type="button"
-              aria-label="Allowed apps filter"
-              onClick={() => setPolicyFilter(policyFilter === 'normal' ? 'all' : 'normal')}
-              className="p-1.5 rounded-full cursor-pointer"
-              style={{ color: policyFilter === 'normal' ? 'var(--accent)' : 'var(--text-secondary)' }}
-            >
-              <Icon name="ic_check_circle" size={19} />
-            </button>
-            <button
-              type="button"
-              aria-label="Wi-Fi policy info"
-              onClick={() => showToast('Tap Wi-Fi icons below to toggle per-app Wi-Fi access')}
-              className="p-1.5 rounded-full cursor-pointer"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <Icon name="ic_firewall_wifi_on" size={19} />
-            </button>
-            <button
-              type="button"
-              aria-label="Mobile data policy info"
-              onClick={() => showToast('Tap mobile icons below to toggle per-app cellular access')}
-              className="p-1.5 rounded-full cursor-pointer"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <Icon name="ic_firewall_data_on" size={19} />
-            </button>
+          <div className="flex items-center justify-between w-[83%]">
+            {bulk.map(([key, name, icon]) => {
+              const network = key === 'wifi' || key === 'mobile';
+              const reverse = !!bulkFlags[key];
+              return <button key={key} aria-label={'Bulk ' + name} type="button"
+                disabled={!filtered.length} className="p-1 py-3 text-[var(--text-secondary)]"
+                onClick={() => openOverlay({
+                  type: 'dialog', title: name,
+                  message: (network ? reverse ? 'Allow ' : 'Block ' : reverse ? 'Reset ' : 'Apply ') +
+                    name + ' for ' + filtered.length + ' listed apps?',
+                  actions: [{label:'Cancel',onClick:closeTopOverlay}, {label:'Apply',variant:'primary', onClick:()=>{
+                    for (const app of filtered) {
+                      if (key === 'wifi' || key === 'mobile') updateAppPolicy(app.id, {[key]:reverse});
+                      else updateAppPolicy(app.id, {policy:reverse ? 'normal' : key});
+                    }
+                    setBulkFlags({[key]:!reverse});
+                    closeTopOverlay();
+                  }}],
+                })}><Icon name={icon} size={22}/></button>;
+            })}
           </div>
         </div>
       </div>
 
-      <div className="flex-1 rethink-scroll px-3 pb-6 flex flex-col gap-2">
+      <div className="flex-1 rethink-scroll px-3 pb-6 flex flex-col gap-4">
         {filtered.length === 0 ? (
           <div className="py-12 text-center text-sm" style={{ color: 'var(--text-secondary)' }}>
             No apps match the current filter.
@@ -236,7 +220,7 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
                 tabIndex={0}
                 onClick={() => pushRoute({ name: 'appInfo', appId: app.id })}
                 onKeyDown={(e) => e.key === 'Enter' && pushRoute({ name: 'appInfo', appId: app.id })}
-                className="flex items-center gap-3 px-3.5 py-3 cursor-pointer active:opacity-85"
+                className="flex items-center min-h-[82px] shrink-0 gap-3 px-3 py-3 cursor-pointer active:opacity-85"
                 style={{
                   borderRadius: 16,
                   backgroundColor: 'var(--surface-container)',
@@ -278,11 +262,11 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
                       });
                       showToast(`${app.name} Wi-Fi ${!app.wifi ? 'allowed' : 'blocked'}`);
                     }}
-                    className="w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer transition-colors"
+                    className="size-[52px] rounded-2xl flex items-center justify-center cursor-pointer transition-colors"
                     style={{
                       backgroundColor: app.wifi ? 'transparent' : 'var(--chip-negative-bg)',
                       border: `1.5px solid ${app.wifi ? 'var(--border)' : 'var(--accent-bad)'}`,
-                      color: app.wifi ? 'var(--text-primary)' : 'var(--accent-bad)',
+                      color: app.wifi ? 'var(--accent)' : 'var(--accent-bad)',
                     }}
                   >
                     <Icon name={app.wifi ? 'ic_firewall_wifi_on' : 'ic_firewall_wifi_off'} size={19} />
@@ -297,10 +281,10 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
                       });
                       showToast(`${app.name} Mobile ${!app.mobile ? 'allowed' : 'blocked'}`);
                     }}
-                    className="w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer transition-colors"
+                    className="size-[52px] rounded-2xl flex items-center justify-center cursor-pointer transition-colors"
                     style={{
-                      backgroundColor: app.mobile ? 'var(--chip-bg-highlight)' : 'var(--chip-negative-bg)',
-                      border: `1.5px solid ${app.mobile ? 'var(--accent)' : 'var(--accent-bad)'}`,
+                      backgroundColor: app.mobile ? 'transparent' : 'var(--chip-negative-bg)',
+                      border: `1.5px solid ${app.mobile ? 'var(--border)' : 'var(--accent-bad)'}`,
                       color: app.mobile ? 'var(--accent)' : 'var(--accent-bad)',
                     }}
                   >
@@ -320,20 +304,24 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
           </div>
           <div className="flex flex-wrap gap-2 mb-4">
             {(['name', 'policy', 'blocked'] as const).map((s) => (
-              <SegmentedChip key={s} label={s.charAt(0).toUpperCase() + s.slice(1)} selected={sortBy === s} onClick={() => setSortBy(s)} />
+              <SegmentedChip key={s} label={s.charAt(0).toUpperCase() + s.slice(1)} selected={draft.sortBy === s} onClick={() => setDraft({...draft,sortBy:s})} />
             ))}
           </div>
           <div className="text-xs font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
             Policy
           </div>
           <div className="flex flex-wrap gap-2 mb-4">
-            {['all', 'normal', 'blocked', 'isolated', 'bypass', 'excluded'].map((p) => (
-              <SegmentedChip key={p} label={p.charAt(0).toUpperCase() + p.slice(1)} selected={policyFilter === p} onClick={() => setPolicyFilter(p)} />
+            {['all', 'normal', 'blocked', 'wifi', 'mobile', 'isolated', 'bypass', 'excluded'].map((p) => (
+              <SegmentedChip key={p} label={p.charAt(0).toUpperCase() + p.slice(1)} selected={draft.policyFilter === p} onClick={() => setDraft({...draft,policyFilter:p})} />
             ))}
+          </div>
+          <div className="flex gap-2 mb-4">
+            {['all','user','system'].map(value => <SegmentedChip key={value} label={value + ' apps'}
+              selected={draft.scope === value} onClick={() => setDraft({...draft,scope:value})}/>)}
           </div>
           <button
             type="button"
-            onClick={() => setShowFilter(false)}
+            onClick={() => {setSortBy(draft.sortBy);setPolicyFilter(draft.policyFilter);setScope(draft.scope);setShowFilter(false);}}
             className="w-full py-2.5 rounded-full text-sm font-medium cursor-pointer"
             style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
           >
@@ -576,7 +564,7 @@ export const FirewallSettingsScreen: React.FC = () => {
   const { popRoute, pushRoute } = useApp();
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Firewall" onBack={popRoute} />
+      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
       <div className="flex-1 rethink-scroll pb-8">
         <GroupLabel>Universal</GroupLabel>
         <SettingsCard>
@@ -617,201 +605,56 @@ export const FirewallSettingsScreen: React.FC = () => {
 };
 
 export const UniversalFirewallScreen: React.FC = () => {
-  const { state, popRoute, pushRoute, updateState } = useApp();
+  const { state, popRoute, pushRoute, updateState, openOverlay, closeTopOverlay, showToast } = useApp();
   const gp = state.globalPolicies;
-  const setFlag = (key: keyof typeof gp, val: boolean) => {
-    updateState((prev) => ({
-      ...prev,
-      globalPolicies: { ...prev.globalPolicies, [key]: val },
-    }));
+  const rows = [
+    ['blockWhenLocked', 'Block all apps when device is locked', 'ic_device_lock'],
+    ['blockWhenUnused', 'Block any app not in use', 'ic_timer'],
+    ['blockUnknown', 'Block when source app is unknown', 'ic_block'],
+    ['blockUDP', 'Block UDP except DNS and NTP', 'ic_udp'],
+    ['blockDnsBypass', 'Block when DNS is bypassed', 'ic_dns_firewall'],
+    ['blockNewApps', 'Block newly installed apps by default', 'ic_app_info_accent'],
+    ['blockMetered', 'Block on metered (mobile) network', 'ic_univ_metered'],
+    ['blockHTTP', 'Block unencrypted HTTP', 'ic_http'],
+    ['lockdown', 'Universal lockdown', 'ic_global_lockdown'],
+  ] as const;
+  const toggle = (key: keyof typeof gp) => {
+    if (key === 'blockWhenUnused' && !gp[key] && !state.accessibilityEnabled) {
+      openOverlay({type:'dialog', title:'Permission - Accessibility', dismissible:false,
+        message:'Rethink uses accessibility service to track which apps are in-use (foreground) versus those that are not in-use (background).',
+        actions:[{label:'Deny',onClick:closeTopOverlay},{label:'Grant',variant:'primary',onClick:()=>{
+          closeTopOverlay();
+          showToast('Simulated Accessibility settings');
+          updateState(prev => ({...prev, accessibilityEnabled:true}));
+        }}]});
+      return;
+    }
+    updateState(prev => ({...prev,globalPolicies:{...prev.globalPolicies,[key]:!prev.globalPolicies[key]}}));
   };
-
-  const rows: {
-    key: keyof typeof gp;
-    title: string;
-    desc: string;
-    icon: string;
-    opensApps?: boolean;
-    count?: number;
-  }[] = [
-    {
-      key: 'blockWhenLocked',
-      title: 'Block when device is locked',
-      desc: 'Block all apps when screen is locked',
-      icon: 'ic_device_lock',
-    },
-    {
-      key: 'blockWhenUnused',
-      title: 'Block any app not in use',
-      desc: 'Block background connections for unused apps',
-      icon: 'ic_timer',
-      count: state.apps.filter((a) => !a.background).length,
-    },
-    {
-      key: 'blockNewApps',
-      title: 'Block newly installed apps',
-      desc: 'Require approval before new apps access the network',
-      icon: 'ic_app_info_accent',
-      opensApps: true,
-      count: state.apps.filter((a) => a.policy === 'blocked').length,
-    },
-    {
-      key: 'blockUnknown',
-      title: 'Block unknown connections',
-      desc: 'Block connections that cannot be attributed to an app',
-      icon: 'ic_block',
-    },
-    {
-      key: 'blockUDP',
-      title: 'Block all UDP traffic',
-      desc: 'Drop UDP except DNS queries',
-      icon: 'ic_udp',
-    },
-    {
-      key: 'blockMetered',
-      title: 'Block on metered networks',
-      desc: 'Restrict apps when using cellular or metered Wi-Fi',
-      icon: 'ic_univ_metered',
-    },
-    {
-      key: 'blockHTTP',
-      title: 'Block unencrypted HTTP',
-      desc: 'Block port 80 plaintext traffic',
-      icon: 'ic_http',
-    },
-    {
-      key: 'lockdown',
-      title: 'Universal lockdown',
-      desc: 'Block all apps unless explicitly whitelisted',
-      icon: 'ic_global_lockdown',
-      opensApps: true,
-      count: state.apps.filter((a) => a.policy === 'blocked').length,
-    },
-    {
-      key: 'blockDnsBypass',
-      title: 'Block DNS bypass',
-      desc: 'Block apps attempting hardcoded DNS servers',
-      icon: 'ic_dns_firewall',
-    },
-  ];
-
   return (
-    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <header className="flex items-center gap-2 px-3 pt-3 pb-1 shrink-0" style={{ backgroundColor: 'var(--bg)' }}>
-        <button
-          type="button"
-          onClick={popRoute}
-          aria-label="Back"
-          className="p-2 rounded-full cursor-pointer active:opacity-70"
-          style={{ color: 'var(--text-primary)' }}
-        >
-          <Icon name="ic_arrow_back" size={22} />
-        </button>
-        <div className="text-[16px] font-semibold" style={{ color: 'var(--accent)' }}>
-          Universal
-        </div>
-      </header>
-      <div className="flex-1 rethink-scroll pb-8">
-        <div className="px-4 pt-1 pb-4">
-          <div className="text-[13.5px] leading-snug" style={{ color: 'var(--text-secondary)' }}>
-            Apply firewall rules on all applications based on device events, for example, firewall when the device is locked or when a particular app is not in use.
+    <div className="h-full rethink-scroll pb-6">
+      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
+      <GroupLabel>Universal</GroupLabel>
+      <p className="px-4 py-3 text-[13.5px] leading-tight text-[var(--text-secondary)]">
+        Apply firewall rules on all applications based on device events, for example, firewall when the device is locked or when a particular app is not in use.
+      </p>
+      {rows.map(([key,title,icon]) => {
+        const count=state.history.filter(evt=>evt.decision==='blocked' && evt.universalRule===key).length;
+        return <div key={key} className="px-5 pt-3">
+          <div className="flex items-center gap-4 min-h-12">
+            <Icon name={icon} size={23} color="var(--text-secondary)"/>
+            <button className="flex-1 text-left leading-tight text-base" onClick={()=>toggle(key)}>{title}</button>
+            <SettingsSwitch checked={gp[key]} onChange={()=>toggle(key)} ariaLabel={title}/>
           </div>
-        </div>
-
-        {/* Unboxed list matching firewall-universal.webp */}
-        <div className="flex flex-col">
-          {rows.map((r) => {
-            const active = gp[r.key];
-            return (
-              <div key={r.key} className="relative">
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={
-                    r.opensApps
-                      ? () =>
-                          pushRoute({
-                            name: 'apps',
-                            filter: { policy: r.key === 'lockdown' ? 'blocked' : 'normal' },
-                          })
-                      : () => setFlag(r.key, !gp[r.key])
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      if (r.opensApps) {
-                        pushRoute({
-                          name: 'apps',
-                          filter: { policy: r.key === 'lockdown' ? 'blocked' : 'normal' },
-                        });
-                      } else {
-                        setFlag(r.key, !gp[r.key]);
-                      }
-                    }
-                  }}
-                  className="flex items-start gap-4 px-4 py-4 cursor-pointer active:opacity-75"
-                >
-                  <span
-                    className="shrink-0 mt-0.5 flex items-center"
-                    style={{ color: active ? 'var(--accent)' : 'var(--text-secondary)' }}
-                  >
-                    <Icon name={r.icon} size={23} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div
-                      className="text-[16px] font-normal leading-snug"
-                      style={{ color: 'var(--text-primary)' }}
-                    >
-                      {r.title}
-                    </div>
-                    <div
-                      className="text-[13px] mt-1 leading-snug"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      {r.desc}
-                    </div>
-                  </div>
-                  <div className="shrink-0 mt-0.5">
-                    <SettingsSwitch
-                      checked={active}
-                      onChange={(v) => setFlag(r.key, v)}
-                      ariaLabel={r.title}
-                    />
-                  </div>
-                </div>
-
-                {typeof r.count === 'number' && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      pushRoute({
-                        name: 'apps',
-                        filter: { policy: r.key === 'lockdown' ? 'blocked' : 'normal' },
-                      })
-                    }
-                    className="w-full flex items-center justify-end gap-2 px-4 pb-2.5 -mt-1 cursor-pointer active:opacity-75"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    <span
-                      className="w-1.5 h-1.5 rounded-full"
-                      style={{ backgroundColor: active ? 'var(--accent)' : 'var(--text-secondary)' }}
-                    />
-                    <span className="text-xs font-mono-num">{r.count}</span>
-                    <Icon name="ic_right_arrow_white" size={16} />
-                  </button>
-                )}
-
-                <div
-                  style={{
-                    height: active ? 3 : 1,
-                    backgroundColor: active ? 'var(--accent)' : 'var(--divider)',
-                  }}
-                />
-              </div>
-            );
-          })}
-        </div>
-      </div>
+          <button className="flex w-full gap-2 items-center pl-10 h-10 text-[var(--text-secondary)]"
+            aria-label={'Logs for ' + title} disabled={!count}
+            onClick={()=>pushRoute({name:'networkLogs',tab:'network',rule:key})}>
+            <span className="flex-1 flex justify-end"><span className="block h-1 rounded-full bg-[var(--accent)]"
+              style={{width:count?'100%':5,opacity:count?1:.45}}/></span>
+            {count}<Icon name="ic_right_arrow_white" size={14}/>
+          </button>
+        </div>;
+      })}
     </div>
   );
 };
@@ -1098,3 +941,4 @@ export const RulesImportSheet: React.FC<{
     </BottomSheet>
   );
 };
+

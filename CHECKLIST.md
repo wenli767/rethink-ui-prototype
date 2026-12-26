@@ -1,6 +1,6 @@
 # Rethink fidelity branch
 
-**Next action** — compare the three Home sheets, Configure and the alternate Home capture. Exercise assistance, interval changes, proxy routing and mode restrictions. Continue down the queue. First build from main 2128081. The results below apply to the code in this checklist's commit unless superseded.
+**Next action** — Test Apps filter cancellation, bulk scope and the universal rule log counter. Restore the missing Stats map. Continue down the queue. First build from main 2128081. The results below apply to the code in this checklist's commit unless superseded.
 
 [Android source pin](https://github.com/wenli767/rethink-app/tree/c9320978e83d1867ea1e17ab869d61eb3fdfc064) · [Capture guide](reference/captures/README.md) · [Source index](reference/index.md) · [Entry points](reference/screens.md)
 
@@ -20,6 +20,35 @@ Run `npm ci`, `npm run build`, then `node tests/fidelity.cjs` with Playwright 1.
 | Home → Pause, home-paused | Audited. Centered timer, three controls and simulated firewall count. Note is masked on device. | Verified PauseActivity center resumes to protected Home, +60/−60s, 200ms hold repeat, release, expiry and noTunnel failure. Missing constant resolved in upstream service/PauseTimer.kt. | Check cancellation and boundary gestures. |
 | running → STOP, home-stopped | Audited. Visible START, muted cards, no chart. | Verified HomeScreenFragment.handleAlwaysOnVpn immediate normal stop and restart, lockdown cancellation, other VPN conflict, local denial, consent cancellation and retry. | OS prompts simulated, verify battery and settings branches. |
 | Apps → Reader → Back | Blocked for detail image. | Verified app list retains Reader search and scroll after opening Music. HomeScreenActivity Back from Configure and exit/reopen passed. | Verify selection, sorting, filters and draft rollback. |
+
+## Second pass
+
+Built and ran the same offline test in capturedHome for all 26 named renders. This is a coverage record. No whole screen passes on render alone. Compared compact frames at equal width, accounting for system bars. Tall originals need a separate full scroll comparison.
+
+| State and reference | Appearance | Behavior in Chromium | Outstanding |
+|---|---|---|---|
+| home-allowed-alt | Audited. Reuses the first event pattern. | Audited. | Vary activity and card data independently. |
+| home-mode | Audited. Correct sheet location, differences in label size and wrapping. | Verified HomeScreenFragment proxy restriction. Three modes disabled. | Test edit link and unrestricted branch. |
+| home-interval | Audited. Compared range control and counters. | Verified chart tap, expand, collapse and period changes. | Check bucket boundaries and time labels. |
+| blocked-apps | Audited. Rows masked. | Verified FirewallAssistBottomSheet temporary allow and revoke leave durable rules intact. | Exercise timed expiry. |
+| blocked-domains | Audited. Rows masked. | Verified search, Trust adds a rule and Undo removes it. | Check remaining exceptions and filters. |
+| configure | Audited. Heading and cards compared. | Verified eight entry points open and Back returns to Configure. | Compare end of scroll. |
+| apps | Audited. Chips too compact. | Verified entry and return. | Draft rollback, bulk actions, per-app changes. |
+| firewall | Audited. Description wraps too early. | Verified Universal entry and return. | IP and domain editors. |
+| firewall-universal | Audited. Icon and line differences. | Implemented positive counter → filtered network logs per UniversalFirewallSettingsActivity.startActivity, not the app list suggested in notes. | Test counter and permission branches. |
+| dns | Audited. Denser than capture. | Verified entry to on-device lists and return. | Provider changes and custom records. |
+| dns-blocklists | Audited. Group markers too bright. | Verified Simple opens. | Advanced, draft and apply. |
+| proxy | Audited. Extra spacing needed. | Verified entry and return only. | Tunnel creation, assignment and conflicts. |
+| network | Audited. Paragraphs wrap too tightly. | Verified entry and return only. | Reset scope and dependencies. |
+| anti-censorship | Audited. Option heights compared. | Verified entry and return only. | Retry and choices. |
+| settings | Audited. Text smaller than reference. | Verified entry and return only. | Persistence and restore. |
+| logs-network | Audited. Search, tabs and row heights differ. | Verified entry and return only. | Filtered delete and details. |
+| stats | Audited. Extra active connections, missing map. | Verified tab entry only. | Fix Show All groups and map. |
+| rpn-dashboard | Audited. Cards too short. | Verified opening idle Mexico and returning. | Selection and settings. |
+| rpn-location | Audited. Masked upper area missing. | Verified entry only. | Advanced state and SSIDs. |
+| rpn-account | Audited. Compared plan card, actions and footer. | Verified Manage Purchase opens, website omits Play. Run test opens Ping Test. | Restore and support. |
+| playAccount → rpn-purchase | Audited. Footer alignment differs. | Verified Order History opens server history. Play management simulated only on Play fixture. | Other entitlements. |
+| about | Audited. Intro text too small. | Verified tab entry only. | Tour and dialogs. |
 
 ## Remaining queue
 

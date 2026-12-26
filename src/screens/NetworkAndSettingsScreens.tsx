@@ -21,7 +21,7 @@ export const TunnelSettingsScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Network" onBack={popRoute} />
+      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
       <div className="rethink-scroll pb-8">
         <div className="flex items-center justify-between pr-4">
           <GroupLabel>Network</GroupLabel>
@@ -57,7 +57,7 @@ export const TunnelSettingsScreen: React.FC = () => {
           <SettingsRow
             icon="ic_no_network"
             title="Stall on network loss"
-            description="Hold packets briefly when no network interface is available"
+            description="When enabled, Rethink stalls all data when no connectivity is available, like in Airplane Mode."
             trailing={
               <SettingsSwitch
                 checked={net.stallWhenOffline}
@@ -69,11 +69,11 @@ export const TunnelSettingsScreen: React.FC = () => {
           <SettingsRow
             icon="ic_connectivity_checks"
             title="Enable network visibility"
-            description="Monitor active reachability inside the tunnel"
+            description="Allow requesting apps to access all available networks. These apps may bypass Rethink's VPN tunnel to make on-device connections. Some audio/video conference apps like Zoom and Meet may require this to function properly."
             trailing={
               <SettingsSwitch
-                checked={net.connectivityChecks}
-                onChange={(v) => setNet({ connectivityChecks: v })}
+                checked={net.visibility ?? false}
+                onChange={(v) => setNet({ visibility: v })}
               />
             }
           />
@@ -81,7 +81,7 @@ export const TunnelSettingsScreen: React.FC = () => {
           <SettingsRow
             icon="ic_allow_bypass"
             title="Do not route Private IPs"
-            description="Keep local private subnet connections outside the tunnel"
+            description="Exclude LAN, loopback, broadcast, and link-local routes from Rethink's VPN tunnel."
             trailing={
               <SettingsSwitch
                 checked={net.excludeLAN}
@@ -107,7 +107,7 @@ export const TunnelSettingsScreen: React.FC = () => {
                 </span>
               </div>
               <div className="mt-0.5 leading-snug" style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
-                Allow direct access to carrier VoWiFi/IMS addresses
+                Exclude the Wi-Fi calling IP ranges of your SIM carrier from Rethink's VPN tunnel.
               </div>
             </div>
             <SettingsSwitch
@@ -313,10 +313,10 @@ export const AntiCensorshipScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Anti-censorship" onBack={popRoute} />
+      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
       <div className="rethink-scroll pb-8">
         <div className="px-4 pt-5 pb-3">
-          <div className="text-xs font-semibold tracking-wider uppercase" style={{ color: 'var(--accent)' }}>
+          <div className="ml-11 text-sm font-medium tracking-wider uppercase mb-4" style={{ color: 'var(--accent)' }}>
             TECHNIQUE
           </div>
           <div className="text-[13px] mt-1.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
@@ -329,14 +329,14 @@ export const AntiCensorshipScreen: React.FC = () => {
             const selected = mode === item.id;
             return (
               <React.Fragment key={item.id}>
-                {i > 0 && <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />}
+
                 <div
                   role="radio"
                   aria-checked={selected}
                   tabIndex={0}
                   onClick={() => setMode(item.id)}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setMode(item.id)}
-                  className="flex items-center gap-4 px-4 py-3.5 cursor-pointer active:opacity-75"
+                  className="flex items-center gap-9 px-4 min-h-[88px] cursor-pointer active:opacity-75"
                 >
                   <span
                     className="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
@@ -363,7 +363,7 @@ export const AntiCensorshipScreen: React.FC = () => {
         </SettingsCard>
 
         <div className="px-4 pt-6 pb-3">
-          <div className="text-xs font-semibold tracking-wider uppercase" style={{ color: 'var(--accent)' }}>
+          <div className="ml-11 text-sm font-medium tracking-wider uppercase mb-4" style={{ color: 'var(--accent)' }}>
             STRATEGY
           </div>
           <div className="text-[13px] mt-1.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
@@ -427,11 +427,11 @@ export const AntiCensorshipScreen: React.FC = () => {
 export const MiscSettingsScreen: React.FC = () => {
   const { state, popRoute, pushRoute, updateState, openOverlay, showToast } = useApp();
   const prefs = state.preferences;
-  const [checkUpdates, setCheckUpdates] = useState(true);
+  const checkUpdates = prefs.checkUpdates ?? false;
   const [backupExpanded, setBackupExpanded] = useState(false);
-  const [rememberUninstalled, setRememberUninstalled] = useState(true);
-  const [firewallBubble, setFirewallBubble] = useState(false);
-  const [showProviderInfo, setShowProviderInfo] = useState(true);
+  const rememberUninstalled = prefs.rememberUninstalled ?? false;
+  const firewallBubble = prefs.firewallBubble ?? false;
+  const showProviderInfo = prefs.showProviderInfo ?? false;
 
   const setPref = (patch: Partial<typeof prefs>) =>
     updateState((prev) => ({ ...prev, preferences: { ...prev.preferences, ...patch } }));
@@ -441,20 +441,20 @@ export const MiscSettingsScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Settings" onBack={popRoute} />
+      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
       <div className="rethink-scroll pb-8">
         <GroupLabel>General</GroupLabel>
         <SettingsCard>
           <SettingsRow
             icon="ic_update"
             title="Check for app updates"
-            description="Notify when a newer version is available"
+            description="Automatically check for app updates once a week."
             trailing={
               <SettingsSwitch
                 checked={checkUpdates}
                 ariaLabel="Check for app updates"
                 onChange={(next) => {
-                  setCheckUpdates(next);
+                  setPref({ checkUpdates: next });
                   showToast(next ? 'Update checks enabled' : 'Update checks disabled');
                 }}
               />
@@ -464,7 +464,7 @@ export const MiscSettingsScreen: React.FC = () => {
           <SettingsRow
             icon="ic_backup_restore"
             title="Backup &amp; Restore"
-            description="Export or import simulated local configuration"
+            description="Manually back up or restore app data and settings."
             trailing={
               <span
                 className="shrink-0 flex items-center transition-transform"
@@ -508,7 +508,7 @@ export const MiscSettingsScreen: React.FC = () => {
                 checked={rememberUninstalled}
                 ariaLabel="Remember uninstalled apps"
                 onChange={(next) => {
-                  setRememberUninstalled(next);
+                  setPref({ rememberUninstalled: next });
                   showToast(next ? 'Keeping rules for 7 days' : 'Disabled');
                 }}
               />
@@ -518,13 +518,13 @@ export const MiscSettingsScreen: React.FC = () => {
           <SettingsRow
             icon="ic_firewall_bubble"
             title="Firewall Bubble"
-            description="Show floating indicator for blocked apps"
+            description="Shows a floating bubble with recently blocked apps."
             trailing={
               <SettingsSwitch
                 checked={firewallBubble}
                 ariaLabel="Firewall Bubble"
                 onChange={(next) => {
-                  setFirewallBubble(next);
+                  setPref({ firewallBubble: next });
                   showToast(next ? 'Firewall Bubble enabled (simulated)' : 'Firewall Bubble disabled');
                 }}
               />
@@ -534,13 +534,13 @@ export const MiscSettingsScreen: React.FC = () => {
           <SettingsRow
             icon="ic_info_white_16"
             title="Show provider information"
-            description="Show network & ASN details powered by IPinfo Inc."
+            description="Fetch service provider details for websites from rethinkdns.com, powered by IPinfo Inc."
             trailing={
               <SettingsSwitch
                 checked={showProviderInfo}
                 ariaLabel="Show provider information"
                 onChange={(next) => {
-                  setShowProviderInfo(next);
+                  setPref({ showProviderInfo: next });
                   showToast(next ? 'Provider info shown' : 'Provider info hidden');
                 }}
               />
@@ -711,7 +711,7 @@ export const MiscSettingsScreen: React.FC = () => {
           <SettingsRow
             icon="ic_backup_restore"
             title="Backup &amp; Restore"
-            description="Export or import simulated local configuration"
+            description="Manually back up or restore app data and settings."
             chevron
             onClick={() => openOverlay({ type: 'backupRestoreSheet', mode: 'backup' })}
           />
@@ -1141,3 +1141,4 @@ export const PcapFilesSheet: React.FC<{ onClose: () => void }> = ({ onClose }) =
     </BottomSheet>
   );
 };
+

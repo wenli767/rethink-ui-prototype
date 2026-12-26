@@ -4169,6 +4169,7 @@
       "resolver": "rdns",
       "handshake": "none"
     },
+    "playAccount": { "enabledProfiles": [], "rpnActive": true, "subscription": "valid", "channel": "play" },
     "noTunnel": { "hasTunnel": false },
     "vpnConflict": { "service": "stopped", "hasTunnel": false, "otherAlwaysOn": true },
     "permissionChain": { "service": "stopped", "hasTunnel": false, "localNetworkPermission": "ask", "permission": "ask" },

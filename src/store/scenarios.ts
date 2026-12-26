@@ -84,6 +84,18 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     for (const event of history) event.minutesAgo = Math.floor(event.minutesAgo / 4);
     (merged.globalPolicies as SimulationState['globalPolicies']).blockWhenUnused = true;
   }
+  if (scenarioName === 'capturedHome') {
+    // A populated 10-minute bucket for the activity sheet and 15-minute Assist window.
+    apps.push({id: 9, name: 'Journal', packageName: 'org.example.journal', wifi: true, mobile: true,
+      background: true, policy: 'normal', isSystem: false});
+    for (let i = 0; i < 18; i++) {
+      const app = apps[i % apps.length];
+      history.unshift({id: 'recent-' + i, app: app.id, minutesAgo: i % 9,
+        host: 'tracker' + i + '.example', network:'wifi', decision:'blocked', bytes:0, kind:'connection',
+        reason:'Background', reasonId:null, universalRule:'blockWhenUnused', background:true,
+        ip: '203.0.113.' + (i + 1), upload:0, download:0});
+    }
+  }
   if (!apps.some(app => app.packageName === 'com.celzero.bravedns')) {
     apps.push({ id: 100, name: 'Rethink', packageName: 'com.celzero.bravedns', wifi: true, mobile: true,
       background: true, policy: 'normal', isSystem: false });
@@ -97,6 +109,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
         : 'Remote malware and phishing protection list',
   }));
 
+  if (scenarioName === 'capturedHome') blocklists.forEach(list => { if (list.source === 'local') list.enabled = false; });
   const extraServers: { id: string; name: string; city: string; latencyMs: number; ipVersion: string }[] = [
     { id: 'al', name: 'Albania', city: 'Tirana', latencyMs: 64, ipVersion: 'v4/v6' },
     { id: 'au', name: 'Australia', city: 'Sydney', latencyMs: 142, ipVersion: 'v4/v6' },
@@ -124,6 +137,9 @@ export function buildScenarioState(scenarioName: string): SimulationState {
 
   return {
     version: 1,
+    scenarioStartedAt: Date.now(),
+    channel: merged.channel === 'play' ? 'play' : 'website',
+    accessibilityEnabled: scenarioName === 'capturedHome',
     scenarioName: data.scenarios[scenarioName] ? scenarioName : 'running',
     service: (merged.service as SimulationState['service']) ?? 'running',
     connectivity: (merged.connectivity as SimulationState['connectivity']) ?? 'online',
@@ -151,7 +167,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
       typeof merged.secondsRemaining === 'number' ? merged.secondsRemaining : 900,
     theme: (merged.theme as SimulationState['theme']) ?? 'dark',
     fontScale: 1,
-    splitDns: Boolean(merged.splitDns),
+    splitDns: scenarioName === 'capturedHome' || Boolean(merged.splitDns),
     wireguardMode: (merged.wireguardMode as SimulationState['wireguardMode']) ?? 'advanced',
     resolvers,
     blocklists,
@@ -168,7 +184,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
       dnsCache: true,
       preventDnsLeaks: true,
       proxyDns: true,
-      splitDns: Boolean(merged.splitDns),
+      splitDns: scenarioName === 'capturedHome' || Boolean(merged.splitDns),
       blockUnknownDns: false,
       pcapEnabled: false,
       logLevel: 'INFO',
@@ -185,7 +201,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     canRethinkBlockItself: true,
     localNetworkPermission: (merged.localNetworkPermission as SimulationState['localNetworkPermission']) ?? 'granted',
     batteryOptimized: false,
-    orbotInstalled: true,
+    orbotInstalled: scenarioName !== 'capturedHome',
     orbotRunning: false,
     dnsRecordTypes: ['A', 'AAAA', 'CNAME', 'MX', 'TXT'],
     remoteServiceServers: ['us'],

@@ -38,7 +38,7 @@ export const ProxySettingsScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Proxy" onBack={popRoute} />
+      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
 
       <div className="rethink-scroll pb-8">
         {/* RPN group with inline refresh icon matching proxy.webp */}
@@ -67,33 +67,12 @@ export const ProxySettingsScreen: React.FC = () => {
                 ? 'Subscription expired'
                 : 'Multi-region relay network'
             }
-            badge={state.rpnActive ? 'ON' : state.subscription === 'expired' ? 'EXPIRED' : undefined}
-            trailing={
-              isRpnOwned ? (
-                <SettingsSwitch
-                  checked={state.rpnActive}
-                  ariaLabel="Toggle RPN"
-                  onChange={(next) => {
-                    updateState((prev) => ({
-                      ...prev,
-                      rpnActive: next,
-                      handshake: next ? 'recent' : prev.profiles.some((p) => p.enabled) ? 'recent' : 'none',
-                    }));
-                    showToast(next ? 'RPN enabled (simulated)' : 'RPN disabled');
-                  }}
-                />
-              ) : undefined
-            }
             chevron
             onClick={() => {
-              if (state.alpha) {
-                showToast('coming soon');
-                return;
-              }
               if (isRpnOwned || state.subscription === 'expired') {
                 pushRoute({ name: 'rpnServerSelection' });
               } else {
-                pushRoute({ name: 'checkout' });
+                pushRoute({ name: 'rpnOffer' });
               }
             }}
           />
@@ -107,7 +86,7 @@ export const ProxySettingsScreen: React.FC = () => {
             description={
               wgEnabled.length > 0
                 ? `${wgEnabled.length} of ${state.profiles.length} profile(s) active (${state.wireguardMode})`
-                : `${state.profiles.length} configured · Off`
+                : 'WireGuard as a proxy.'
             }
             badge={wgEnabled.length > 0 ? 'ON' : undefined}
             chevron
@@ -170,7 +149,7 @@ export const ProxySettingsScreen: React.FC = () => {
             description={
               socksEnabled.length > 0
                 ? `${socksEnabled[0].host ?? '127.0.0.1'}:${socksEnabled[0].port ?? 1080} · Active`
-                : 'Configure custom SOCKS5 proxy endpoints'
+                : 'Forward connections to SOCKS5 endpoint.'
             }
             badge={socksEnabled.length > 0 ? 'ON' : undefined}
             chevron
@@ -183,7 +162,7 @@ export const ProxySettingsScreen: React.FC = () => {
             description={
               httpEnabled.length > 0
                 ? `${httpEnabled[0].host ?? '127.0.0.1'}:${httpEnabled[0].port ?? 8080} · Active`
-                : 'Configure HTTP CONNECT proxy endpoints'
+                : 'Forward connections via an HTTP proxy.'
             }
             badge={httpEnabled.length > 0 ? 'ON' : undefined}
             chevron
@@ -1189,3 +1168,4 @@ export const WgIncludeAppsScreen: React.FC<{ profileId: string }> = ({ profileId
     </div>
   );
 };
+

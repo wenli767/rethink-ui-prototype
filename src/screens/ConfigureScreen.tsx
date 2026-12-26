@@ -20,15 +20,15 @@ const ConfigureMenuRow: React.FC<{
       }
     }}
     className="flex items-center cursor-pointer active:opacity-75 transition-opacity"
-    style={{ padding: 16 }}
+    style={{ padding: '21px 16px' }}
   >
     <span style={{ color: 'var(--text-secondary)' }} className="shrink-0 flex items-center">
       <Icon name={icon} size={24} />
     </span>
-    <div className="min-w-0 flex-1" style={{ paddingLeft: 16, paddingRight: 8 }}>
+    <div className="min-w-0 flex-1" style={{ paddingLeft: 20, paddingRight: 12 }}>
       <div
         className="leading-tight"
-        style={{ fontSize: 16, fontWeight: 400, color: 'var(--text-primary)' }}
+        style={{ fontSize: 17, fontWeight: 500, color: 'var(--text-primary)' }}
       >
         {title}
       </div>
@@ -53,7 +53,7 @@ export const ConfigureScreen: React.FC = () => {
   return (
     <div
       className="h-full rethink-scroll"
-      style={{ backgroundColor: 'var(--bg)', paddingBottom: 100 }}
+      style={{ backgroundColor: 'var(--bg)', paddingBottom: 36 }}
     >
       {/* Release Heading per SettingsMenus.kt.txt */}
       <div style={{ paddingLeft: 20, paddingTop: 22, paddingRight: 20, paddingBottom: 8 }}>
@@ -62,8 +62,8 @@ export const ConfigureScreen: React.FC = () => {
           style={{
             fontSize: 28,
             fontWeight: 500,
-            letterSpacing: 7,
-            opacity: 0.65,
+            letterSpacing: 6,
+            opacity: 0.55,
             color: 'var(--text-primary)',
           }}
         >
@@ -83,28 +83,28 @@ export const ConfigureScreen: React.FC = () => {
 
       {/* Protection & Routing */}
       <GroupLabel>Protection &amp; Routing</GroupLabel>
-      <SettingsCard>
+      <SettingsCard marginHorizontal={20}>
         <ConfigureMenuRow
           icon="dns_home_screen"
           title="DNS"
           description="Monitor, block, and encrypt DNS requests."
           onClick={() => pushRoute({ name: 'dnsDetail', tab: 'configure' })}
         />
-        <div style={{ marginLeft: 56, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
+        <div style={{ marginLeft: 60, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
         <ConfigureMenuRow
           icon="firewall_home_screen"
           title="Firewall"
           description="Monitor network activity and firewall any app or IP address."
           onClick={() => pushRoute({ name: 'firewall' })}
         />
-        <div style={{ marginLeft: 56, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
+        <div style={{ marginLeft: 60, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
         <ConfigureMenuRow
           icon="ic_proxy"
           title="Proxy"
           description="WireGuard, SOCKS5, and HTTP proxy routing"
           onClick={() => pushRoute({ name: 'proxySettings' })}
         />
-        <div style={{ marginLeft: 56, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
+        <div style={{ marginLeft: 60, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
         <ConfigureMenuRow
           icon="ic_anti_dpi"
           title="Anti-censorship"
@@ -115,14 +115,14 @@ export const ConfigureScreen: React.FC = () => {
 
       {/* Apps & Activity */}
       <GroupLabel>Apps &amp; Activity</GroupLabel>
-      <SettingsCard>
+      <SettingsCard marginHorizontal={20}>
         <ConfigureMenuRow
           icon="ic_app_info_accent"
           title="Apps"
           description="Per-app firewall rules and network policy"
           onClick={() => pushRoute({ name: 'apps' })}
         />
-        <div style={{ marginLeft: 56, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
+        <div style={{ marginLeft: 60, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
         <ConfigureMenuRow
           icon="ic_logs_accent"
           title="Logs"
@@ -133,14 +133,14 @@ export const ConfigureScreen: React.FC = () => {
 
       {/* System */}
       <GroupLabel>System</GroupLabel>
-      <SettingsCard>
+      <SettingsCard marginHorizontal={20}>
         <ConfigureMenuRow
           icon="ic_network_tunnel"
           title="Network"
           description="VPN tunnel mode and network preferences"
           onClick={() => pushRoute({ name: 'tunnelSettings' })}
         />
-        <div style={{ marginLeft: 56, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
+        <div style={{ marginLeft: 60, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
         <ConfigureMenuRow
           icon="ic_other_settings"
           title="Settings"
@@ -149,7 +149,7 @@ export const ConfigureScreen: React.FC = () => {
         />
         {state.debug && (
           <>
-            <div style={{ marginLeft: 56, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
+            <div style={{ marginLeft: 60, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
             <ConfigureMenuRow
               icon="ic_advanced_settings"
               title="Advanced"
@@ -162,3 +162,4 @@ export const ConfigureScreen: React.FC = () => {
     </div>
   );
 };
+

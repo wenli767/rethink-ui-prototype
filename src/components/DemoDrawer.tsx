@@ -216,6 +216,7 @@ export const DemoDrawer: React.FC = () => {
             </div>
             {(
               [
+                ['accessibilityEnabled', 'Accessibility service enabled'],
                 ['batteryOptimized', 'Battery optimization active'],
                 ['alwaysOn', 'Always-on for Rethink'],
                 ['otherAlwaysOn', 'Other Always-on VPN conflict'],
