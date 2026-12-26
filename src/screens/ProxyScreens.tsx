@@ -47,11 +47,11 @@ export const ProxySettingsScreen: React.FC = () => {
     if (!state.orbotInstalled) {
       openOverlay({
         type: 'dialog',
-        title: 'Orbot is not installed',
-        message: 'Install Orbot to route selected applications through the Tor network. Installation and external links are not opened in this preview.',
+        title: 'Install Orbot?',
+        message: 'Orbot brings the features and functionality of Tor to Android.',
         actions: [
           { label: 'Dismiss', onClick: closeTopOverlay },
-          { label: 'Website', onClick: () => { closeTopOverlay(); showToast('Orbot website (external action simulated)'); } },
+          { label: 'website', onClick: () => { closeTopOverlay(); showToast('Orbot website (external action simulated)'); } },
           { label: 'Install', variant: 'primary', onClick: () => { closeTopOverlay(); showToast('Install Orbot from an app store (external action simulated)'); } },
         ],
       });
@@ -551,7 +551,7 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
         return;
       }
       if (assignedApps.length === 0) {
-        showToast('Select at least one app before enabling Orbot.');
+        showToast('Add at least one app to enable Orbot');
         return;
       }
       writeMode(next);
@@ -564,11 +564,11 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
       type: 'dialog',
       title: 'Manual intervention required',
       message: isOrbotDns
-        ? 'Rethink stopped forwarding proxy traffic to Orbot. DNS is still configured to use Orbot; change the DNS resolver or stop Orbot from its app.'
-        : 'Rethink stopped forwarding proxy traffic to Orbot. If Orbot is still running, stop it from the Orbot app.',
+        ? 'Rethink has stopped forwarding connections to Orbot, but Orbot maybe running in the background.\\n\\nRethink is setup to forward DNS queries to Orbot. Change as required.'
+        : 'Rethink has stopped forwarding connections to Orbot, but Orbot maybe running in the background.',
       actions: [
         { label: 'Dismiss', onClick: closeTopOverlay },
-        { label: 'Open Orbot', onClick: () => { closeTopOverlay(); showToast('Open Orbot app (external action simulated)'); } },
+        { label: 'Stop Orbot', onClick: () => { closeTopOverlay(); showToast('Open Orbot app (external action simulated)'); } },
         ...(isOrbotDns ? [{
           label: 'Change DNS',
           onClick: () => {
@@ -596,10 +596,10 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
   };
 
   const options = [
-    { id: 'HTTP', title: 'HTTP', description: 'Forward HTTP traffic through Orbot.' },
-    { id: 'SOCKS5', title: 'SOCKS5', description: 'Forward TCP traffic through Orbot.' },
-    { id: 'HTTP_SOCKS5', title: 'Both', description: 'Use both HTTP and SOCKS5 proxies.' },
-    { id: 'NONE', title: 'None', description: 'Do not use Orbot as a proxy.' },
+    { id: 'HTTP', title: 'HTTP Proxy', description: 'Establishes HTTP CONNECT tunnel to Orbot.' },
+    { id: 'SOCKS5', title: 'TCP-only Proxy', description: 'Forwards all TCP connections to Orbot.' },
+    { id: 'HTTP_SOCKS5', title: 'TCP + HTTP Proxy', description: 'All of the above.' },
+    { id: 'NONE', title: 'None (default)', description: 'None of the above.' },
   ] as const;
 
   return (
@@ -607,19 +607,26 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
       <BottomSheet onClose={onClose}>
         <div className="px-4 pb-4">
           <div className="flex items-center justify-center gap-3 pt-2 pb-4">
-            <img
-              src={state.orbotRunning ? '/assets/orbot_enabled.png' : '/assets/orbot_disabled.png'}
-              alt="Orbot"
-              className="w-10 h-10 object-contain"
-            />
+            <button
+              type="button"
+              aria-label="Open Orbot"
+              onClick={() => showToast('Open Orbot app (external action simulated)')}
+              className="rounded-full cursor-pointer"
+            >
+              <img
+                src={state.orbotRunning ? '/assets/orbot_enabled.png' : '/assets/orbot_disabled.png'}
+                alt="Orbot"
+                className="w-10 h-10 object-contain"
+              />
+            </button>
             <span className="text-base font-medium" style={{ color: 'var(--text-primary)' }}>Orbot</span>
             <button
               type="button"
               aria-label="Orbot information"
               onClick={() => openOverlay({
                 type: 'dialog',
-                title: 'About Orbot',
-                message: 'Orbot provides Tor connectivity through its local proxy service. This preview simulates the proxy selection and does not start an external Tor connection.',
+                title: 'Orbot and Proxies',
+                message: 'Orbot is a free proxy app that empowers other apps to use the Internet more securely.\\n\\nOrbot uses Tor to encrypt your Internet traffic which helps you bypass censorship and defend against forms of network surveillance that threaten personal freedom and privacy.\\n\\nTCP Proxy: Rethink forwards only TCP connections of included apps to Orbot.\\n\\nHTTP Proxy: Rethink establishes HTTP CONNECT tunnel to Orbot and forwards only TCP connections of included apps.',
                 actions: [{ label: 'Dismiss', onClick: closeTopOverlay }],
               })}
               className="p-2 rounded-full cursor-pointer"
@@ -635,9 +642,9 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
             className="w-full flex items-center justify-between gap-3 rounded-xl px-3 py-3 text-left cursor-pointer"
             style={{ backgroundColor: 'var(--surface-variant)' }}
           >
-            <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Include applications</span>
+            <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Add / Remove ({assignedApps.length} apps)</span>
             <span className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-              {assignedApps.length} selected
+              {assignedApps.length} apps
               <Icon name="ic_right_arrow_white" size={18} />
             </span>
           </button>
