@@ -23,6 +23,7 @@ export const ProxySettingsScreen: React.FC = () => {
     updateState,
     addConsoleLog,
   } = useApp();
+  const [orbotExpanded, setOrbotExpanded] = useState(false);
 
   const wgEnabled = state.profiles.filter((p) => p.enabled);
   const socksEnabled = state.proxies.filter((p) => p.type === 'SOCKS5' && p.enabled);
@@ -37,117 +38,26 @@ export const ProxySettingsScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar
-        title="Proxy"
-        subtitle="Route apps through WireGuard, SOCKS5, HTTP, Orbot, or RPN"
-        onBack={popRoute}
-        actions={
+      <AppTopBar title="Proxy" onBack={popRoute} />
+
+      <div className="rethink-scroll pb-8">
+        {/* RPN group with inline refresh icon matching proxy.webp */}
+        <div className="flex items-center justify-between pr-4">
+          <GroupLabel>RPN</GroupLabel>
           <button
             type="button"
             onClick={handleRefresh}
             aria-label="Refresh proxies"
-            className="p-2 rounded-full cursor-pointer active:opacity-70"
-            style={{ color: 'var(--text-primary)' }}
+            className="p-2 mt-2 rounded-full cursor-pointer active:opacity-70"
+            style={{ color: 'var(--text-secondary)' }}
           >
             <Icon name="ic_refresh_white" size={20} />
           </button>
-        }
-      />
-
-      <div className="rethink-scroll pb-8">
-        {/* Multi-enabled summary banner */}
-        {(wgEnabled.length > 0 || socksEnabled.length > 0 || httpEnabled.length > 0 || orbotEnabled || state.rpnActive) && (
-          <div
-            className="mx-3 mt-3 px-4 py-3 rounded-2xl flex items-center gap-3"
-            style={{
-              backgroundColor: 'var(--chip-bg-highlight)',
-              border: '1px solid var(--border-subtle)',
-            }}
-          >
-            <Icon name="ic_proxy" size={20} />
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-                Active routing layers
-              </div>
-              <div className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-primary)' }}>
-                {[
-                  state.rpnActive && 'RPN',
-                  wgEnabled.length > 0 && `${wgEnabled.length} WireGuard`,
-                  socksEnabled.length > 0 && `${socksEnabled.length} SOCKS5`,
-                  httpEnabled.length > 0 && `${httpEnabled.length} HTTP`,
-                  orbotEnabled && 'Orbot',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </div>
-            </div>
-          </div>
-        )}
-
-        <GroupLabel>Tunnels &amp; Proxies</GroupLabel>
-        <SettingsCard>
-          <SettingsRow
-            icon="ic_wireguard_icon"
-            title="WireGuard"
-            description={
-              wgEnabled.length > 0
-                ? `${wgEnabled.length} of ${state.profiles.length} profile(s) active (${state.wireguardMode})`
-                : `${state.profiles.length} configured · Off`
-            }
-            badge={wgEnabled.length > 0 ? 'ON' : undefined}
-            chevron
-            onClick={() => pushRoute({ name: 'wireguard' })}
-          />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow
-            icon="ic_socks5"
-            title="SOCKS5"
-            description={
-              socksEnabled.length > 0
-                ? `${socksEnabled[0].host ?? '127.0.0.1'}:${socksEnabled[0].port ?? 1080} · Active`
-                : 'Configure custom SOCKS5 proxy endpoints'
-            }
-            badge={socksEnabled.length > 0 ? 'ON' : undefined}
-            chevron
-            onClick={() => pushRoute({ name: 'customProxyList', proxyType: 'SOCKS5' })}
-          />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow
-            icon="ic_http"
-            title="HTTP"
-            description={
-              httpEnabled.length > 0
-                ? `${httpEnabled[0].host ?? '127.0.0.1'}:${httpEnabled[0].port ?? 8080} · Active`
-                : 'Configure HTTP CONNECT proxy endpoints'
-            }
-            badge={httpEnabled.length > 0 ? 'ON' : undefined}
-            chevron
-            onClick={() => pushRoute({ name: 'customProxyList', proxyType: 'HTTP' })}
-          />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow
-            icon="ic_orbot"
-            title="Orbot"
-            description={
-              !state.orbotInstalled
-                ? 'Not installed (simulated)'
-                : orbotEnabled
-                ? state.orbotRunning
-                  ? 'Connected via Orbot'
-                  : 'Enabled · Orbot stopped'
-                : 'Route apps over Tor via Orbot'
-            }
-            badge={orbotEnabled ? 'ON' : undefined}
-            chevron
-            onClick={() => openOverlay({ type: 'orbotSheet' })}
-          />
-        </SettingsCard>
-
-        <GroupLabel>Rethink Proxy Network</GroupLabel>
+        </div>
         <SettingsCard>
           <SettingsRow
             icon="ic_rethink_plus"
-            title="Rethink+ (RPN)"
+            title="Rethink Proxy Network"
             description={
               state.rpnActive
                 ? `Active · Server: ${state.servers.find((s) => s.id === state.selectedServer)?.name ?? state.selectedServer}`
@@ -187,9 +97,101 @@ export const ProxySettingsScreen: React.FC = () => {
               }
             }}
           />
+        </SettingsCard>
+
+        <GroupLabel>WireGuard</GroupLabel>
+        <SettingsCard>
+          <SettingsRow
+            icon="ic_wireguard_icon"
+            title="Setup WireGuard"
+            description={
+              wgEnabled.length > 0
+                ? `${wgEnabled.length} of ${state.profiles.length} profile(s) active (${state.wireguardMode})`
+                : `${state.profiles.length} configured · Off`
+            }
+            badge={wgEnabled.length > 0 ? 'ON' : undefined}
+            chevron
+            onClick={() => pushRoute({ name: 'wireguard' })}
+          />
+        </SettingsCard>
+
+        <GroupLabel>Orbot</GroupLabel>
+        <SettingsCard>
+          <SettingsRow
+            icon="ic_orbot"
+            title="Setup Orbot"
+            description={
+              !state.orbotInstalled
+                ? 'Tap here to install Orbot'
+                : orbotEnabled
+                ? state.orbotRunning
+                  ? 'Connected via Orbot'
+                  : 'Enabled · Orbot stopped'
+                : 'Route apps over Tor via Orbot'
+            }
+            badge={orbotEnabled ? 'ON' : undefined}
+            trailing={
+              <span
+                className="shrink-0 flex items-center transition-transform"
+                style={{
+                  color: 'var(--text-secondary)',
+                  transform: orbotExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                }}
+              >
+                <Icon name="ic_arrow_down_small" size={20} />
+              </span>
+            }
+            onClick={() => setOrbotExpanded((v) => !v)}
+          />
+          {orbotExpanded && (
+            <div className="px-4 pb-3.5 pt-1 flex items-center justify-between gap-3">
+              <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                {!state.orbotInstalled
+                  ? 'Simulated Orbot package not installed on this device.'
+                  : 'Manage local SOCKS5 bridge (127.0.0.1:9050).'}
+              </span>
+              <button
+                type="button"
+                onClick={() => openOverlay({ type: 'orbotSheet' })}
+                className="px-3 py-1.5 rounded-full text-xs font-medium shrink-0 cursor-pointer"
+                style={{ backgroundColor: 'var(--chip-bg-highlight)', color: 'var(--accent)' }}
+              >
+                Configure
+              </button>
+            </div>
+          )}
+        </SettingsCard>
+
+        <GroupLabel>Other</GroupLabel>
+        <SettingsCard>
+          <SettingsRow
+            icon="ic_socks5"
+            title="SOCKS5 Proxy"
+            description={
+              socksEnabled.length > 0
+                ? `${socksEnabled[0].host ?? '127.0.0.1'}:${socksEnabled[0].port ?? 1080} · Active`
+                : 'Configure custom SOCKS5 proxy endpoints'
+            }
+            badge={socksEnabled.length > 0 ? 'ON' : undefined}
+            chevron
+            onClick={() => pushRoute({ name: 'customProxyList', proxyType: 'SOCKS5' })}
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_http"
+            title="HTTP Proxy"
+            description={
+              httpEnabled.length > 0
+                ? `${httpEnabled[0].host ?? '127.0.0.1'}:${httpEnabled[0].port ?? 8080} · Active`
+                : 'Configure HTTP CONNECT proxy endpoints'
+            }
+            badge={httpEnabled.length > 0 ? 'ON' : undefined}
+            chevron
+            onClick={() => pushRoute({ name: 'customProxyList', proxyType: 'HTTP' })}
+          />
           {state.debug && (
             <>
-              <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+              <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
               <SettingsRow
                 icon="ic_network_tunnel"
                 title="TCP Proxy"
@@ -219,7 +221,7 @@ export const ProxySettingsScreen: React.FC = () => {
               />
             }
           />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_prevent_dns_leaks"
             title="Prevent DNS leaks"
@@ -231,7 +233,7 @@ export const ProxySettingsScreen: React.FC = () => {
               />
             }
           />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_logs_accent"
             title="View Proxy Logs"

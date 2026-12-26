@@ -149,12 +149,13 @@ const DnsSettingRow: React.FC<{
   icon: string;
   title: string;
   description: string;
-  count?: string;
+  statusText?: string;
+  statusColor?: string;
   disabled?: boolean;
   checked?: boolean;
   onToggle?: (next: boolean) => void;
   onClick?: () => void;
-}> = ({ icon, title, description, count, disabled, checked, onToggle, onClick }) => {
+}> = ({ icon, title, description, statusText, statusColor, disabled, checked, onToggle, onClick }) => {
   const hasSwitch = typeof onToggle === 'function';
   const clickable = !disabled && (hasSwitch || Boolean(onClick));
   const handleRowClick = () => {
@@ -186,30 +187,28 @@ const DnsSettingRow: React.FC<{
     >
       <span
         className="shrink-0 flex items-center justify-center"
-        style={{ paddingLeft: 15, paddingRight: 15, color: 'var(--text-secondary)' }}
+        style={{ paddingLeft: 16, paddingRight: 16, color: 'var(--text-secondary)' }}
       >
         <Icon name={icon} size={24} />
       </span>
       <div className="min-w-0 flex-1 pr-2">
-        <div className="flex items-center gap-2">
-          <span
-            className="flex-1 min-w-0 leading-tight"
-            style={{ fontSize: 14, color: 'var(--text-primary)' }}
-          >
-            {title}
-          </span>
-          {count && (
-            <span
-              className="shrink-0 font-mono-num"
-              style={{ fontSize: 12, color: 'var(--accent)' }}
-            >
-              {count}
-            </span>
-          )}
+        <div
+          className="leading-tight font-medium"
+          style={{ fontSize: 15, color: 'var(--text-primary)' }}
+        >
+          {title}
         </div>
+        {statusText && (
+          <div
+            className="leading-tight font-medium"
+            style={{ marginTop: 4, fontSize: 13, color: statusColor ?? 'var(--accent)' }}
+          >
+            {statusText}
+          </div>
+        )}
         <div
           className="leading-snug"
-          style={{ marginTop: 5, fontSize: 12, color: 'var(--text-primary)', opacity: 0.72 }}
+          style={{ marginTop: 4, fontSize: 13, color: 'var(--text-secondary)' }}
         >
           {description}
         </div>
@@ -398,8 +397,8 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
           </div>
         )}
 
-        {/* Primary DNS Mode Radio Card per DnsSettingsScreen.kt.txt line 54 */}
-        <SettingsCard radius={8} paddingVertical={10} marginHorizontal={8}>
+        {/* Primary DNS Mode Radio Card per dns.webp */}
+        <SettingsCard radius={18} paddingVertical={10} marginHorizontal={12}>
           <DnsChoiceRow
             label="System DNS"
             selected={radioMode === 'network'}
@@ -448,12 +447,13 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
 
         {/* Rules section */}
         <DnsHeading>Rules</DnsHeading>
-        <SettingsCard radius={8} paddingVertical={5} marginHorizontal={8}>
+        <SettingsCard radius={18} paddingVertical={4} marginHorizontal={12}>
           <DnsSettingRow
             icon="ic_local_blocklist"
             title="On-device blocklists"
+            statusText={enabledBlocklistCount > 0 ? `${enabledBlocklistCount} enabled` : 'Disabled'}
+            statusColor={enabledBlocklistCount > 0 ? 'var(--chip-positive-text)' : 'var(--accent-bad)'}
             description="Choose from 195+ blocklists. Click here to download or configure blocklists."
-            count={enabledBlocklistCount > 0 ? `${enabledBlocklistCount} active` : undefined}
             onClick={() => pushRoute({ name: 'blocklists', source: 'local' })}
           />
           <DnsRowDivider />
@@ -476,7 +476,7 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
 
         {/* Filtering section */}
         <DnsHeading>Filtering</DnsHeading>
-        <SettingsCard radius={8} paddingVertical={5} marginHorizontal={8}>
+        <SettingsCard radius={18} paddingVertical={4} marginHorizontal={12}>
           <DnsSettingRow
             icon="ic_adv_dns_filter"
             title="Advanced DNS filtering (experimental)"
@@ -507,7 +507,7 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
 
         {/* Advanced section */}
         <DnsHeading>Advanced</DnsHeading>
-        <SettingsCard radius={8} paddingVertical={5} marginHorizontal={8}>
+        <SettingsCard radius={18} paddingVertical={4} marginHorizontal={12}>
           <DnsSettingRow
             icon="ic_fav_icon"
             title="Show website icon in DNS logs"
@@ -900,74 +900,244 @@ export const DnsProviderListScreen: React.FC<{ dnsType: string }> = ({ dnsType }
   );
 };
 
-export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> = ({ initialSource = 'local' }) => {
-  const { state, popRoute, updateState, openOverlay, showToast } = useApp();
-  const [source, setSource] = useState<'local' | 'remote'>(initialSource);
-  const [query, setQuery] = useState('');
-  const [simulatingDownload, setSimulatingDownload] = useState(false);
+const BLOCKLIST_GROUPS = [
+  {
+    id: 'security',
+    title: 'Security',
+    subtitle: 'Block malware, ransomware, cryptoware, phishers, and other threats.',
+    items: [
+      { id: 'crypto', label: 'Crypto', count: '1 blocklists', strip: '#22c55e' },
+      { id: 'malware', label: 'Malware', count: '7 blocklists', strip: '#22c55e' },
+      { id: 'scams', label: 'Scams & phishing', count: '3 blocklists', strip: '#22c55e' },
+      { id: 'spam', label: 'Spam', count: '3 blocklists', strip: '#22c55e' },
+      { id: 'shorteners', label: 'Url-shorteners', count: '1 blocklists', strip: '#facc15' },
+    ],
+  },
+  {
+    id: 'privacy',
+    title: 'Privacy',
+    subtitle: 'Block attentionware, spyware, scareware, trackers, and analytics.',
+    items: [
+      { id: 'ads', label: 'Ads & Trackers', count: '8 blocklists', strip: '#22c55e' },
+      { id: 'telemetry', label: 'Telemetry', count: '4 blocklists', strip: '#22c55e' },
+    ],
+  },
+];
 
-  const filtered = state.blocklists.filter(
-    (b) => b.source === source && (!query.trim() || b.name.toLowerCase().includes(query.toLowerCase()))
+export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> = () => {
+  const { state, popRoute, updateState, openOverlay, showToast } = useApp();
+  const [mode, setMode] = useState<'simple' | 'advanced'>('simple');
+  const [draftGroups, setDraftGroups] = useState<Set<string>>(() => new Set());
+  const [draftIds, setDraftIds] = useState<Set<string>>(
+    () => new Set(state.blocklists.filter((b) => b.enabled).map((b) => b.id))
   );
+
+  const toggleGroup = (id: string) => {
+    setDraftGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleList = (id: string) => {
+    setDraftIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar
-        title="Blocklists"
-        onBack={popRoute}
-        actions={
+      {/* Centered Simple / Advanced pill selector matching dns-blocklists.webp */}
+      <div className="flex justify-center px-8 pt-4 pb-3 shrink-0">
+        <div
+          className="flex items-stretch overflow-hidden rounded-full w-full max-w-[300px]"
+          style={{
+            border: '1px solid var(--accent)',
+            backgroundColor: 'var(--bg)',
+          }}
+        >
           <button
             type="button"
-            onClick={() => {
-              setSimulatingDownload(true);
-              window.setTimeout(() => {
-                setSimulatingDownload(false);
-                showToast('Blocklist metadata refreshed (local fixture)');
-              }, 800);
+            onClick={() => setMode('simple')}
+            className="flex-1 py-2.5 text-[14px] font-medium cursor-pointer transition-colors"
+            style={{
+              backgroundColor: mode === 'simple' ? 'var(--accent)' : 'transparent',
+              color: mode === 'simple' ? 'var(--text-on-primary)' : 'var(--text-primary)',
             }}
-            className="p-2 rounded-full cursor-pointer"
-            style={{ color: 'var(--text-primary)' }}
           >
-            <Icon name="ic_refresh_white" size={20} className={simulatingDownload ? 'animate-rethink-spin' : ''} />
+            Simple
           </button>
-        }
-      />
-      <div className="p-3 flex items-center gap-2 shrink-0">
-        <SegmentedChip label="Local" selected={source === 'local'} onClick={() => setSource('local')} />
-        <SegmentedChip label="Remote" selected={source === 'remote'} onClick={() => setSource('remote')} />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search lists"
-          className="flex-1 px-3 py-1.5 rounded-full text-xs outline-none"
-          style={{ backgroundColor: 'var(--surface-container)', color: 'var(--text-primary)' }}
-        />
-      </div>
-      <div className="flex-1 rethink-scroll p-3 flex flex-col gap-2">
-        {filtered.map((bl) => (
-          <div
-            key={bl.id}
-            className="flex items-center gap-3 p-3.5 rounded-lg"
-            style={{ backgroundColor: 'var(--surface-container)', boxShadow: 'var(--card-shadow)' }}
+          <button
+            type="button"
+            onClick={() => setMode('advanced')}
+            className="flex-1 py-2.5 text-[14px] font-medium cursor-pointer transition-colors"
+            style={{
+              backgroundColor: mode === 'advanced' ? 'var(--accent)' : 'transparent',
+              color: mode === 'advanced' ? 'var(--text-on-primary)' : 'var(--text-primary)',
+            }}
           >
-            <div className="flex-1 min-w-0 cursor-pointer" onClick={() => openOverlay({ type: 'dnsBlocklistSheet', listId: bl.id })}>
-              <div className="text-sm font-medium">{bl.name}</div>
-              <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                {bl.description}
+            Advanced
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 rethink-scroll px-3 pb-20">
+        {mode === 'simple' ? (
+          BLOCKLIST_GROUPS.map((group) => (
+            <div key={group.id} className="mb-5">
+              <div
+                className="text-center font-bold"
+                style={{ fontSize: 22, color: 'var(--accent-bad)', marginTop: 8 }}
+              >
+                {group.title}
+              </div>
+              <div
+                className="text-center px-4 mb-4 leading-snug"
+                style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}
+              >
+                {group.subtitle}
+              </div>
+              <div className="flex flex-col gap-3">
+                {group.items.map((item) => {
+                  const checked = draftGroups.has(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => toggleGroup(item.id)}
+                      className="relative flex items-center justify-between overflow-hidden rounded-[16px] text-left cursor-pointer active:opacity-85"
+                      style={{
+                        backgroundColor: 'var(--surface-container)',
+                        padding: '18px 20px 18px 22px',
+                        boxShadow: 'var(--card-shadow)',
+                      }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-0 bottom-0"
+                        style={{ width: 5, backgroundColor: item.strip }}
+                      />
+                      <div className="min-w-0 pr-3">
+                        <div className="text-[16px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                          {item.label}
+                        </div>
+                        <div className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>
+                          {item.count}
+                        </div>
+                      </div>
+                      <span
+                        className="w-5 h-5 rounded-[3px] flex items-center justify-center shrink-0"
+                        style={{
+                          border: `2px solid ${checked ? 'var(--accent)' : 'var(--text-secondary)'}`,
+                          backgroundColor: checked ? 'var(--accent)' : 'transparent',
+                          color: 'var(--text-on-primary)',
+                          fontSize: 13,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {checked ? '✓' : ''}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <SettingsSwitch
-              checked={bl.enabled}
-              onChange={(v) =>
-                updateState((p) => ({
-                  ...p,
-                  blocklists: p.blocklists.map((b) => (b.id === bl.id ? { ...b, enabled: v } : b)),
-                }))
-              }
-            />
+          ))
+        ) : (
+          <div className="flex flex-col gap-3 pt-2">
+            {state.blocklists.map((bl) => {
+              const checked = draftIds.has(bl.id);
+              return (
+                <div
+                  key={bl.id}
+                  className="relative flex items-center justify-between overflow-hidden rounded-[16px]"
+                  style={{
+                    backgroundColor: 'var(--surface-container)',
+                    padding: '16px 20px 16px 22px',
+                    boxShadow: 'var(--card-shadow)',
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-0 bottom-0"
+                    style={{ width: 5, backgroundColor: bl.source === 'local' ? '#22c55e' : '#facc15' }}
+                  />
+                  <div
+                    className="min-w-0 flex-1 pr-3 cursor-pointer"
+                    onClick={() => openOverlay({ type: 'dnsBlocklistSheet', listId: bl.id })}
+                  >
+                    <div className="text-[15px] font-semibold truncate">{bl.name}</div>
+                    <div className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>
+                      {bl.description}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Toggle ${bl.name}`}
+                    onClick={() => toggleList(bl.id)}
+                    className="w-5 h-5 rounded-[3px] flex items-center justify-center shrink-0 cursor-pointer"
+                    style={{
+                      border: `2px solid ${checked ? 'var(--accent)' : 'var(--text-secondary)'}`,
+                      backgroundColor: checked ? 'var(--accent)' : 'transparent',
+                      color: 'var(--text-on-primary)',
+                      fontSize: 13,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {checked ? '✓' : ''}
+                  </button>
+                </div>
+              );
+            })}
           </div>
-        ))}
+        )}
+      </div>
+
+      {/* Fixed Discard / Apply footer matching dns-blocklists.webp */}
+      <div
+        className="flex items-center shrink-0"
+        style={{
+          height: 58,
+          backgroundColor: 'var(--nav-bg)',
+          borderTop: '1px solid var(--divider)',
+        }}
+      >
+        <button
+          type="button"
+          onClick={popRoute}
+          className="flex-1 h-full text-[15px] font-medium cursor-pointer active:opacity-75"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          Discard
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            updateState((p) => ({
+              ...p,
+              blocklists: p.blocklists.map((b, i) => ({
+                ...b,
+                enabled:
+                  mode === 'simple'
+                    ? draftGroups.size > 0
+                      ? i < draftGroups.size
+                      : b.enabled
+                    : draftIds.has(b.id),
+              })),
+            }));
+            showToast('Applied blocklists (RDNS Plus)');
+            popRoute();
+          }}
+          className="flex-1 h-full text-[15px] font-semibold cursor-pointer active:opacity-75"
+          style={{ color: 'var(--accent)' }}
+        >
+          Apply (RDNS Plus)
+        </button>
       </div>
     </div>
   );

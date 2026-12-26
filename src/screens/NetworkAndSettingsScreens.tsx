@@ -21,8 +21,102 @@ export const TunnelSettingsScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Network" subtitle="Tunnel, IP, and routing preferences" onBack={popRoute} />
+      <AppTopBar title="Network" onBack={popRoute} />
       <div className="rethink-scroll pb-8">
+        <div className="flex items-center justify-between pr-4">
+          <GroupLabel>Network</GroupLabel>
+          <button
+            type="button"
+            aria-label="Restore default network settings"
+            onClick={() =>
+              openOverlay({
+                type: 'dialog',
+                title: 'Restore default settings?',
+                message: 'Your network and miscellaneous preferences will revert to defaults.',
+                actions: [
+                  { label: 'Cancel', variant: 'neutral', onClick: () => closeTopOverlay() },
+                  {
+                    label: 'Restore',
+                    variant: 'danger',
+                    onClick: () => {
+                      closeTopOverlay();
+                      restoreDefaultSettings();
+                    },
+                  },
+                ],
+              })
+            }
+            className="p-2 mt-2 rounded-full cursor-pointer active:opacity-70"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <Icon name="ic_restore" size={20} />
+          </button>
+        </div>
+
+        <SettingsCard>
+          <SettingsRow
+            icon="ic_no_network"
+            title="Stall on network loss"
+            description="Hold packets briefly when no network interface is available"
+            trailing={
+              <SettingsSwitch
+                checked={net.stallWhenOffline}
+                onChange={(v) => setNet({ stallWhenOffline: v })}
+              />
+            }
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_connectivity_checks"
+            title="Enable network visibility"
+            description="Monitor active reachability inside the tunnel"
+            trailing={
+              <SettingsSwitch
+                checked={net.connectivityChecks}
+                onChange={(v) => setNet({ connectivityChecks: v })}
+              />
+            }
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_allow_bypass"
+            title="Do not route Private IPs"
+            description="Keep local private subnet connections outside the tunnel"
+            trailing={
+              <SettingsSwitch
+                checked={net.excludeLAN}
+                onChange={(v) => setNet({ excludeLAN: v })}
+              />
+            }
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <div className="flex items-center gap-4 px-4 py-4" style={{ minHeight: 56 }}>
+            <span style={{ color: 'var(--text-secondary)' }} className="shrink-0 flex items-center">
+              <Icon name="ic_meter_mobile_only" size={24} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="font-normal leading-tight" style={{ fontSize: 16, color: 'var(--text-primary)' }}>
+                  Do not route carrier IPs
+                </span>
+                <span
+                  className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full uppercase tracking-wide"
+                  style={{ backgroundColor: 'var(--accent-bad)', color: '#14080b' }}
+                >
+                  NEW
+                </span>
+              </div>
+              <div className="mt-0.5 leading-snug" style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
+                Allow direct access to carrier VoWiFi/IMS addresses
+              </div>
+            </div>
+            <SettingsSwitch
+              checked={net.excludeCarrierIPs}
+              onChange={(v) => setNet({ excludeCarrierIPs: v })}
+            />
+          </div>
+        </SettingsCard>
+
         <GroupLabel>Traffic Scope</GroupLabel>
         <SettingsCard>
           <SettingsRow
@@ -31,28 +125,14 @@ export const TunnelSettingsScreen: React.FC = () => {
             description="Route across active Wi-Fi and mobile interfaces simultaneously"
             trailing={<SettingsSwitch checked={net.allNetworks} onChange={(v) => setNet({ allNetworks: v })} />}
           />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_firewall_exclude_on"
             title="Exclude proxy apps"
             description="Bypass tunnel for apps backed by local DNS proxy tools"
             trailing={<SettingsSwitch checked={net.excludeProxyApps} onChange={(v) => setNet({ excludeProxyApps: v })} />}
           />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow
-            icon="ic_allow_bypass"
-            title="Exclude LAN traffic"
-            description="Keep local private subnet connections outside the tunnel"
-            trailing={<SettingsSwitch checked={net.excludeLAN} onChange={(v) => setNet({ excludeLAN: v })} />}
-          />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow
-            icon="ic_meter_mobile_only"
-            title="Exclude carrier IPs"
-            description="Allow direct access to carrier VoWiFi/IMS addresses"
-            trailing={<SettingsSwitch checked={net.excludeCarrierIPs} onChange={(v) => setNet({ excludeCarrierIPs: v })} />}
-          />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_bypass"
             title="Allow bypass"
@@ -212,8 +292,18 @@ export const AntiCensorshipScreen: React.FC = () => {
   const { state, popRoute, updateState, showToast } = useApp();
   const mode = state.preferences.antiCensorshipMode ?? 'none';
   const value = state.preferences.antiCensorshipValue ?? 40;
+  const [strategy, setStrategy] = useState<'auto' | 'aggressive' | 'safe'>('auto');
 
-  const setMode = (next: 'none' | 'split' | 'disorder' | 'sni') => {
+  const options = [
+    { id: 'none', title: 'None', desc: 'Do not alter packets.' },
+    { id: 'auto', title: 'Auto', desc: 'Alter packets as necessary.' },
+    { id: 'tcp', title: 'TCP', desc: 'Alter TCP packets.' },
+    { id: 'tcptls', title: 'TCP/TLS', desc: 'Alter TCP or TLS packets.' },
+    { id: 'desync', title: 'Desync', desc: 'Send decoy packets as necessary.' },
+    { id: 'hybrid', title: 'Hybrid', desc: 'Also uses proxy as necessary.' },
+  ] as const;
+
+  const setMode = (next: (typeof options)[number]['id']) => {
     updateState((prev) => ({
       ...prev,
       preferences: { ...prev.preferences, antiCensorshipMode: next },
@@ -223,68 +313,112 @@ export const AntiCensorshipScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Anti-Censorship" subtitle="TLS ClientHello shaping (simulated)" onBack={popRoute} />
-      <div className="rethink-scroll pb-8 pt-3 space-y-4">
+      <AppTopBar title="Anti-censorship" onBack={popRoute} />
+      <div className="rethink-scroll pb-8">
+        <div className="px-4 pt-5 pb-3">
+          <div className="text-xs font-semibold tracking-wider uppercase" style={{ color: 'var(--accent)' }}>
+            TECHNIQUE
+          </div>
+          <div className="text-[13px] mt-1.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
+            Anti-censorship tools can grant internet freedom, but those may not work everywhere. Only attempted on non-proxied connections.
+          </div>
+        </div>
+
         <SettingsCard>
-          {(
-            [
-              { id: 'none', title: 'Off', desc: 'Send TLS packets without fragmentation' },
-              { id: 'split', title: 'Split TLS', desc: 'Split ClientHello records at a fixed byte offset' },
-              { id: 'disorder', title: 'Disorder', desc: 'Send fragmented ClientHello segments out of order' },
-              { id: 'sni', title: 'Split on SNI', desc: 'Break TLS handshake around the Server Name Indication' },
-            ] as const
-          ).map((item, i) => (
-            <React.Fragment key={item.id}>
-              {i > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
-              <SettingsRow
-                icon="ic_anti_dpi"
-                title={item.title}
-                description={item.desc}
-                trailing={
+          {options.map((item, i) => {
+            const selected = mode === item.id;
+            return (
+              <React.Fragment key={item.id}>
+                {i > 0 && <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />}
+                <div
+                  role="radio"
+                  aria-checked={selected}
+                  tabIndex={0}
+                  onClick={() => setMode(item.id)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setMode(item.id)}
+                  className="flex items-center gap-4 px-4 py-3.5 cursor-pointer active:opacity-75"
+                >
                   <span
-                    className="w-5 h-5 rounded-full flex items-center justify-center"
+                    className="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
                     style={{
-                      border: `2px solid ${mode === item.id ? 'var(--accent)' : 'var(--border)'}`,
+                      border: `2px solid ${selected ? 'var(--accent)' : 'var(--text-secondary)'}`,
                     }}
                   >
-                    {mode === item.id && (
+                    {selected && (
                       <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
                     )}
                   </span>
-                }
-                onClick={() => setMode(item.id)}
-              />
-            </React.Fragment>
-          ))}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[15.5px] font-normal leading-tight" style={{ color: 'var(--text-primary)' }}>
+                      {item.title}
+                    </div>
+                    <div className="text-[13px] mt-0.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                      {item.desc}
+                    </div>
+                  </div>
+                </div>
+              </React.Fragment>
+            );
+          })}
         </SettingsCard>
 
-        {mode !== 'none' && (
-          <SettingsCard>
-            <div className="px-4 py-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                  Split offset / jitter
-                </span>
-                <span className="text-xs font-mono-num" style={{ color: 'var(--accent)' }}>
-                  {value} bytes
-                </span>
-              </div>
-              <input
-                type="range"
-                min={8}
-                max={120}
-                value={value}
-                onChange={(e) =>
-                  updateState((prev) => ({
-                    ...prev,
-                    preferences: { ...prev.preferences, antiCensorshipValue: Number(e.target.value) },
-                  }))
-                }
-                className="w-full accent-[#42C8DA]"
-              />
+        <div className="px-4 pt-6 pb-3">
+          <div className="text-xs font-semibold tracking-wider uppercase" style={{ color: 'var(--accent)' }}>
+            STRATEGY
+          </div>
+          <div className="text-[13px] mt-1.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
+            Set how retries work for censored connections.
+          </div>
+        </div>
+
+        <SettingsCard>
+          <div className="px-4 py-3.5 flex items-center justify-between gap-2">
+            <span className="text-[14.5px]" style={{ color: 'var(--text-primary)' }}>
+              Retry mode
+            </span>
+            <div className="flex gap-1.5">
+              {(['auto', 'safe', 'aggressive'] as const).map((st) => (
+                <SegmentedChip
+                  key={st}
+                  label={st.charAt(0).toUpperCase() + st.slice(1)}
+                  selected={strategy === st}
+                  onClick={() => {
+                    setStrategy(st);
+                    showToast(`Retry strategy: ${st}`);
+                  }}
+                />
+              ))}
             </div>
-          </SettingsCard>
-        )}
+          </div>
+          {mode !== 'none' && (
+            <>
+              <div style={{ height: 1, marginLeft: 16, marginRight: 16, backgroundColor: 'var(--divider)' }} />
+              <div className="px-4 py-4">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                    Split offset / jitter
+                  </span>
+                  <span className="text-xs font-mono-num" style={{ color: 'var(--accent)' }}>
+                    {value} bytes
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={8}
+                  max={120}
+                  value={value}
+                  onChange={(e) =>
+                    updateState((prev) => ({
+                      ...prev,
+                      preferences: { ...prev.preferences, antiCensorshipValue: Number(e.target.value) },
+                    }))
+                  }
+                  className="w-full accent-[#5bc0f8]"
+                />
+              </div>
+            </>
+          )}
+        </SettingsCard>
       </div>
     </div>
   );
@@ -293,6 +427,11 @@ export const AntiCensorshipScreen: React.FC = () => {
 export const MiscSettingsScreen: React.FC = () => {
   const { state, popRoute, pushRoute, updateState, openOverlay, showToast } = useApp();
   const prefs = state.preferences;
+  const [checkUpdates, setCheckUpdates] = useState(true);
+  const [backupExpanded, setBackupExpanded] = useState(false);
+  const [rememberUninstalled, setRememberUninstalled] = useState(true);
+  const [firewallBubble, setFirewallBubble] = useState(false);
+  const [showProviderInfo, setShowProviderInfo] = useState(true);
 
   const setPref = (patch: Partial<typeof prefs>) =>
     updateState((prev) => ({ ...prev, preferences: { ...prev.preferences, ...patch } }));
@@ -302,9 +441,114 @@ export const MiscSettingsScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Settings" subtitle="Appearance, logs, backup, and system options" onBack={popRoute} />
+      <AppTopBar title="Settings" onBack={popRoute} />
       <div className="rethink-scroll pb-8">
-        <GroupLabel>Logs &amp; Retention</GroupLabel>
+        <GroupLabel>General</GroupLabel>
+        <SettingsCard>
+          <SettingsRow
+            icon="ic_refresh_white"
+            title="Check for app updates"
+            description="Notify when a newer version is available"
+            trailing={
+              <SettingsSwitch
+                checked={checkUpdates}
+                ariaLabel="Check for app updates"
+                onChange={(next) => {
+                  setCheckUpdates(next);
+                  showToast(next ? 'Update checks enabled' : 'Update checks disabled');
+                }}
+              />
+            }
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_backup_restore"
+            title="Backup &amp; Restore"
+            description="Export or import simulated local configuration"
+            trailing={
+              <span
+                className="shrink-0 flex items-center transition-transform"
+                style={{
+                  color: 'var(--text-secondary)',
+                  transform: backupExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                }}
+              >
+                <Icon name="ic_arrow_down_small" size={20} />
+              </span>
+            }
+            onClick={() => setBackupExpanded((v) => !v)}
+          />
+          {backupExpanded && (
+            <div className="px-4 pb-3.5 pl-14 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openOverlay({ type: 'backupRestoreSheet', mode: 'backup' })}
+                className="px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer"
+                style={{ backgroundColor: 'var(--chip-bg-highlight)', color: 'var(--accent)' }}
+              >
+                Backup
+              </button>
+              <button
+                type="button"
+                onClick={() => openOverlay({ type: 'backupRestoreSheet', mode: 'restore' })}
+                className="px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer"
+                style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
+              >
+                Restore
+              </button>
+            </div>
+          )}
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_app_info_accent"
+            title="Remember uninstalled apps"
+            description="When enabled, keep app rules for 7 days."
+            trailing={
+              <SettingsSwitch
+                checked={rememberUninstalled}
+                ariaLabel="Remember uninstalled apps"
+                onChange={(next) => {
+                  setRememberUninstalled(next);
+                  showToast(next ? 'Keeping rules for 7 days' : 'Disabled');
+                }}
+              />
+            }
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_firewall_bubble"
+            title="Firewall Bubble"
+            description="Show floating indicator for blocked apps"
+            trailing={
+              <SettingsSwitch
+                checked={firewallBubble}
+                ariaLabel="Firewall Bubble"
+                onChange={(next) => {
+                  setFirewallBubble(next);
+                  showToast(next ? 'Firewall Bubble enabled (simulated)' : 'Firewall Bubble disabled');
+                }}
+              />
+            }
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_info_white_16"
+            title="Show provider information"
+            description="Show network & ASN details powered by IPinfo Inc."
+            trailing={
+              <SettingsSwitch
+                checked={showProviderInfo}
+                ariaLabel="Show provider information"
+                onChange={(next) => {
+                  setShowProviderInfo(next);
+                  showToast(next ? 'Provider info shown' : 'Provider info hidden');
+                }}
+              />
+            }
+          />
+        </SettingsCard>
+
+        <GroupLabel>Logs</GroupLabel>
         <SettingsCard>
           <SettingsRow
             icon="ic_logs_accent"

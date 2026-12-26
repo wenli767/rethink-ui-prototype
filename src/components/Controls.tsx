@@ -56,9 +56,9 @@ export const SettingsCard: React.FC<{
 }> = ({
   children,
   className = '',
-  radius = 8,
-  paddingVertical = 5,
-  marginHorizontal = 8,
+  radius = 18,
+  paddingVertical = 4,
+  marginHorizontal = 12,
   border,
 }) => (
   <div
@@ -83,8 +83,8 @@ export const GroupLabel: React.FC<{ children: React.ReactNode }> = ({ children }
     className="font-medium"
     style={{
       paddingLeft: 56,
-      paddingTop: 16,
-      paddingBottom: 8,
+      paddingTop: 18,
+      paddingBottom: 10,
       fontSize: 14,
       color: 'var(--accent)',
     }}
@@ -111,9 +111,9 @@ export const SettingsSwitch: React.FC<{
     }}
     className="relative inline-flex items-center shrink-0 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
     style={{
-      width: 48,
-      height: 28,
-      borderRadius: 14,
+      width: 52,
+      height: 32,
+      borderRadius: 16,
       backgroundColor: checked ? 'var(--accent)' : 'var(--switch-track-off)',
       border: checked ? '2px solid var(--accent)' : '2px solid var(--switch-thumb-off)',
       padding: 2,
@@ -122,10 +122,10 @@ export const SettingsSwitch: React.FC<{
     <span
       className="block rounded-full transition-transform"
       style={{
-        width: checked ? 20 : 14,
-        height: checked ? 20 : 14,
+        width: checked ? 24 : 16,
+        height: checked ? 24 : 16,
         backgroundColor: checked ? 'var(--text-on-primary)' : 'var(--switch-thumb-off)',
-        transform: checked ? 'translateX(20px)' : 'translateX(2px)',
+        transform: checked ? 'translateX(20px)' : 'translateX(4px)',
       }}
     />
   </button>

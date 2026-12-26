@@ -103,164 +103,353 @@ export const RethinkPlusScreen: React.FC = () => {
 export const ServerSelectionScreen: React.FC = () => {
   const { state, popRoute, pushRoute, openOverlay, updateState, showToast } = useApp();
   const isExpired = state.subscription === 'expired';
-  const activeServer = state.servers.find((s) => s.id === state.selectedServer);
+  const [search, setSearch] = useState('');
+  const [starred, setStarred] = useState<string[]>(['us']);
+  const [relayOn, setRelayOn] = useState(false);
+
+  const filteredServers = state.servers.filter((s) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return s.name.toLowerCase().includes(q) || (s.city ?? '').toLowerCase().includes(q);
+  });
+
+  const sortedServers = [...filteredServers].sort((a, b) => a.name.localeCompare(b.name));
+  const grouped = sortedServers.reduce<Record<string, typeof sortedServers>>((acc, srv) => {
+    const letter = srv.name.charAt(0).toUpperCase();
+    if (!acc[letter]) acc[letter] = [];
+    acc[letter].push(srv);
+    return acc;
+  }, {});
+
+  const dots = Array.from({ length: 24 * 4 }, (_, i) => (i * 17 + 7) % 10 > 4);
 
   return (
-    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar
-        title="RPN Servers"
-        subtitle={
-          isExpired
-            ? 'Subscription expired'
-            : state.rpnActive
-            ? `Connected · ${activeServer?.name ?? state.selectedServer}`
-            : 'Ready to connect'
-        }
-        onBack={popRoute}
-        actions={
-          <button
-            type="button"
-            aria-label="Server settings"
-            onClick={() => openOverlay({ type: 'serverSettingsSheet' })}
-            className="p-2 rounded-full cursor-pointer"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            <Icon name="ic_settings" size={20} />
-          </button>
-        }
-      />
+    <div className="flex flex-col h-full relative" style={{ backgroundColor: 'var(--bg)' }}>
+      <div className="flex-1 rethink-scroll pb-24 pt-3 space-y-3 px-3">
+        {/* Green-tinted gradient activity card matching rpn-dashboard.webp */}
+        <div
+          className="rounded-[20px] p-4 relative overflow-hidden"
+          style={{
+            background: 'linear-gradient(145deg, rgba(22, 66, 46, 0.92), rgba(16, 30, 26, 0.96))',
+            border: '1px solid rgba(74, 222, 128, 0.22)',
+          }}
+        >
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <div className="text-xs font-semibold tracking-wider uppercase" style={{ color: '#4ade80' }}>
+                {state.rpnActive ? 'RPN ACTIVE' : 'RPN STANDBY'}
+              </div>
+              <div className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.68)' }}>
+                {isExpired
+                  ? 'Subscription expired'
+                  : state.rpnActive
+                  ? `Connected · ${state.servers.find((s) => s.id === state.selectedServer)?.name ?? state.selectedServer}`
+                  : 'Ready to connect'}
+              </div>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="RPN account"
+                onClick={() => pushRoute({ name: 'rpnManagePurchase' })}
+                className="p-2 rounded-full cursor-pointer"
+                style={{ color: 'rgba(255,255,255,0.85)' }}
+              >
+                <Icon name="ic_person" size={20} />
+              </button>
+              <button
+                type="button"
+                aria-label="Server settings"
+                onClick={() => openOverlay({ type: 'serverSettingsSheet' })}
+                className="p-2 rounded-full cursor-pointer"
+                style={{ color: 'rgba(255,255,255,0.85)' }}
+              >
+                <Icon name="ic_settings" size={20} />
+              </button>
+            </div>
+          </div>
 
-      <div className="rethink-scroll pb-24 pt-3 space-y-4">
+          {/* Dot matrix activity visual */}
+          <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}>
+            {dots.map((active, idx) => (
+              <span
+                key={idx}
+                className="rounded-full"
+                style={{
+                  width: 4,
+                  height: 4,
+                  backgroundColor:
+                    active && state.rpnActive ? '#4ade80' : 'rgba(255,255,255,0.16)',
+                }}
+              />
+            ))}
+          </div>
+          <div
+            className="flex justify-between text-[10px] font-mono-num mt-2"
+            style={{ color: 'rgba(255,255,255,0.52)' }}
+          >
+            <span>-24H</span>
+            <span>-12H</span>
+            <span>now</span>
+          </div>
+        </div>
+
         {isExpired && (
           <div
-            className="mx-3 p-4 rounded-2xl space-y-2"
+            className="p-3.5 rounded-2xl flex items-center justify-between gap-3"
             style={{ backgroundColor: 'var(--chip-negative-bg)', border: '1px solid var(--accent-bad)' }}
           >
-            <div className="text-sm font-semibold" style={{ color: 'var(--accent-bad)' }}>
-              Subscription expired
-            </div>
-            <div className="text-xs" style={{ color: 'var(--text-primary)' }}>
-              Renew your simulated Rethink+ plan to re-enable multi-region relay servers.
+            <div className="min-w-0">
+              <div className="text-xs font-semibold" style={{ color: 'var(--accent-bad)' }}>
+                Subscription expired
+              </div>
+              <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                Renew to re-enable RPN locations
+              </div>
             </div>
             <button
               type="button"
               onClick={() => pushRoute({ name: 'checkout', planId: 'monthly' })}
-              className="mt-1 px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer"
+              className="px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 cursor-pointer"
               style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
             >
-              Renew (simulated)
+              Renew
             </button>
           </div>
         )}
 
-        <SettingsCard>
-          <SettingsRow
-            icon="ic_rethink_plus"
-            title={state.rpnActive ? 'RPN Active' : 'RPN Paused'}
-            description={
-              state.rpnActive
-                ? `Selected exit: ${activeServer?.name ?? state.selectedServer}`
-                : 'Enable to route through Rethink Proxy Network'
-            }
-            trailing={
-              <SettingsSwitch
-                checked={state.rpnActive}
-                disabled={isExpired}
-                onChange={(next) => {
-                  updateState((prev) => ({
-                    ...prev,
-                    rpnActive: next,
-                    handshake: next ? 'recent' : prev.profiles.some((p) => p.enabled) ? 'recent' : 'none',
-                  }));
-                  showToast(next ? 'RPN connected (simulated)' : 'RPN disconnected');
-                }}
-              />
-            }
-          />
-        </SettingsCard>
+        {/* 4 equal outlined shortcut tiles */}
+        <div className="grid grid-cols-4 gap-2">
+          {[
+            {
+              label: 'Relay',
+              sub: relayOn ? 'On' : 'Off',
+              icon: 'ic_proxy',
+              active: relayOn,
+              onClick: () => {
+                setRelayOn((v) => !v);
+                showToast(`Relay ${!relayOn ? 'enabled' : 'disabled'} (simulated)`);
+              },
+            },
+            {
+              label: 'Bypass apps',
+              sub: String(state.rpnBypassApps.length),
+              icon: 'ic_firewall_bypass_on',
+              active: state.rpnBypassApps.length > 0,
+              onClick: () => pushRoute({ name: 'rpnBypassApps' }),
+            },
+            {
+              label: 'Stats',
+              sub: 'View',
+              icon: 'ic_statistics',
+              active: false,
+              onClick: () => pushRoute({ name: 'detailedStats', metric: 'countries', period: '24h' }),
+            },
+            {
+              label: 'Connect',
+              sub: state.rpnActive ? 'On' : 'Off',
+              icon: 'ic_rethink_plus',
+              active: state.rpnActive,
+              onClick: () => {
+                if (isExpired) {
+                  showToast('Renew subscription to connect');
+                  return;
+                }
+                const next = !state.rpnActive;
+                updateState((prev) => ({
+                  ...prev,
+                  rpnActive: next,
+                  handshake: next ? 'recent' : prev.profiles.some((p) => p.enabled) ? 'recent' : 'none',
+                }));
+                showToast(next ? 'RPN connected (simulated)' : 'RPN disconnected');
+              },
+            },
+          ].map((tile) => (
+            <button
+              key={tile.label}
+              type="button"
+              onClick={tile.onClick}
+              className="flex flex-col items-center justify-center py-3 px-1.5 rounded-2xl cursor-pointer active:opacity-75"
+              style={{
+                backgroundColor: tile.active ? 'var(--chip-positive-bg)' : 'var(--surface-container)',
+                border: `1px solid ${tile.active ? 'rgba(74,222,128,0.45)' : 'var(--border-subtle)'}`,
+              }}
+            >
+              <span style={{ color: tile.active ? 'var(--chip-positive-text)' : 'var(--text-primary)' }}>
+                <Icon name={tile.icon} size={20} />
+              </span>
+              <span
+                className="text-[11px] font-medium mt-1.5 text-center leading-tight"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {tile.label}
+              </span>
+              <span
+                className="text-[10px] mt-0.5"
+                style={{ color: tile.active ? 'var(--chip-positive-text)' : 'var(--text-secondary)' }}
+              >
+                {tile.sub}
+              </span>
+            </button>
+          ))}
+        </div>
 
-        <GroupLabel>Available Regions</GroupLabel>
-        <SettingsCard>
-          {state.servers.map((srv, i) => {
-            const selected = state.selectedServer === srv.id;
-            const excluded = state.rpnExcludedCountries.includes(srv.id);
-            return (
-              <React.Fragment key={srv.id}>
-                {i > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
-                <div className="px-4 py-3.5 flex items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={isExpired || excluded}
-                    onClick={() => {
-                      updateState((prev) => ({ ...prev, selectedServer: srv.id }));
-                      showToast(`Selected server: ${srv.name}`);
+        {/* Dashed rounded Add location card */}
+        <button
+          type="button"
+          onClick={() => pushRoute({ name: 'serverOrderHistory' })}
+          className="w-full py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 cursor-pointer active:opacity-80"
+          style={{
+            border: '1.5px dashed var(--border)',
+            color: 'var(--text-primary)',
+            backgroundColor: 'transparent',
+          }}
+        >
+          <Icon name="ic_add" size={20} />
+          <span className="text-sm font-medium">Add location</span>
+        </button>
+
+        {/* Pill search bar with filter circle */}
+        <div className="flex items-center gap-2">
+          <div
+            className="flex-1 flex items-center gap-2 px-3.5 rounded-full"
+            style={{
+              height: 44,
+              backgroundColor: 'var(--surface-container)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            <Icon name="ic_search" size={18} color="var(--text-secondary)" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search countries or location..."
+              className="flex-1 min-w-0 bg-transparent text-sm outline-none"
+              style={{ color: 'var(--text-primary)' }}
+            />
+          </div>
+          <button
+            type="button"
+            aria-label="Auto-exclude countries"
+            onClick={() => openOverlay({ type: 'autoExcludeCountriesSheet' })}
+            className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+            style={{
+              backgroundColor: 'var(--surface-container)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <Icon name="ic_filter" size={18} />
+          </button>
+        </div>
+
+        <div className="px-1 pt-1 flex items-center justify-between">
+          <span className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+            {sortedServers.length} locations
+          </span>
+          <button
+            type="button"
+            onClick={popRoute}
+            className="text-xs cursor-pointer"
+            style={{ color: 'var(--accent)' }}
+          >
+            Back
+          </button>
+        </div>
+
+        {/* Alphabetical location rows */}
+        {Object.entries(grouped).map(([letter, list]) => (
+          <div key={letter} className="space-y-1.5">
+            <div className="px-1 text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+              {letter}
+            </div>
+            <div className="flex flex-col gap-2">
+              {list.map((srv) => {
+                const selected = state.selectedServer === srv.id;
+                const isStar = starred.includes(srv.id);
+                return (
+                  <div
+                    key={srv.id}
+                    className="flex items-center gap-3 px-3.5 py-3 rounded-2xl"
+                    style={{
+                      backgroundColor: 'var(--surface-container)',
+                      border: `1px solid ${selected ? 'var(--accent)' : 'transparent'}`,
                     }}
-                    className="min-w-0 flex-1 text-left cursor-pointer disabled:opacity-45"
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isExpired) return;
+                        updateState((prev) => ({ ...prev, selectedServer: srv.id }));
+                        showToast(`Selected server: ${srv.name}`);
+                      }}
+                      className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 cursor-pointer"
+                      style={{
+                        backgroundColor: selected ? 'var(--chip-bg-highlight)' : 'var(--surface-variant)',
+                        color: selected ? 'var(--accent)' : 'var(--text-primary)',
+                      }}
+                    >
+                      {srv.id.toUpperCase()}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => pushRoute({ name: 'rpnConfigDetail', serverId: srv.id })}
+                      className="flex-1 min-w-0 text-left cursor-pointer"
+                    >
+                      <div className="text-[14.5px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
                         {srv.name}
-                      </span>
-                      {selected && (
-                        <span
-                          className="text-[10px] px-1.5 py-0.5 rounded font-semibold"
-                          style={{ backgroundColor: 'var(--chip-bg-highlight)', color: 'var(--accent)' }}
-                        >
-                          ACTIVE
-                        </span>
-                      )}
-                      {excluded && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-secondary)' }}>
-                          EXCLUDED
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                      {srv.city ?? 'Region'} · {srv.latencyMs ?? 40} ms · {srv.ipVersion ?? 'v4/v6'}
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => pushRoute({ name: 'rpnConfigDetail', serverId: srv.id })}
-                    className="p-2 rounded-full cursor-pointer"
-                    style={{ color: 'var(--text-secondary)' }}
-                    aria-label={`Details for ${srv.name}`}
-                  >
-                    <Icon name="ic_right_arrow_white" size={20} />
-                  </button>
-                </div>
-              </React.Fragment>
-            );
-          })}
-        </SettingsCard>
-
-        <GroupLabel>Management</GroupLabel>
-        <SettingsCard>
-          <SettingsRow
-            icon="ic_firewall_bypass_on"
-            title="RPN bypass apps"
-            description={`${state.rpnBypassApps.length} app(s) excluded from RPN`}
-            chevron
-            onClick={() => pushRoute({ name: 'rpnBypassApps' })}
-          />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow
-            icon="ic_network_tunnel"
-            title="Remote service"
-            description={state.preferences.remoteServiceEnabled ? 'Enabled (simulated)' : 'Off'}
-            chevron
-            onClick={() => pushRoute({ name: 'rpnRemoteService' })}
-          />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow
-            icon="ic_person"
-            title="Manage subscription"
-            description={`Plan status: ${state.subscription}`}
-            chevron
-            onClick={() => pushRoute({ name: 'rpnManagePurchase' })}
-          />
-        </SettingsCard>
+                      </div>
+                      <div className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>
+                        {srv.city ?? 'Region'} · {srv.latencyMs ?? 40} ms
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Favorite ${srv.name}`}
+                      onClick={() =>
+                        setStarred((prev) =>
+                          prev.includes(srv.id) ? prev.filter((x) => x !== srv.id) : [...prev, srv.id]
+                        )
+                      }
+                      className="p-1.5 cursor-pointer text-base"
+                      style={{ color: isStar ? '#ECC062' : 'var(--text-secondary)' }}
+                    >
+                      {isStar ? '★' : '☆'}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Configure ${srv.name}`}
+                      onClick={() => pushRoute({ name: 'rpnConfigDetail', serverId: srv.id })}
+                      className="p-1 cursor-pointer"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      <Icon name="ic_right_arrow_white" size={18} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
+
+      {/* Floating pink rounded-square stop FAB */}
+      <button
+        type="button"
+        aria-label={state.rpnActive ? 'Stop RPN' : 'Start RPN'}
+        onClick={() => {
+          const next = !state.rpnActive;
+          updateState((prev) => ({ ...prev, rpnActive: next }));
+          showToast(next ? 'RPN started (simulated)' : 'RPN stopped');
+        }}
+        className="absolute right-4 bottom-5 w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg cursor-pointer active:opacity-85"
+        style={{ backgroundColor: 'var(--accent-bad)', color: '#1b0a0e' }}
+      >
+        <span
+          className="block rounded-[3px]"
+          style={{ width: 16, height: 16, backgroundColor: '#1b0a0e' }}
+        />
+      </button>
     </div>
   );
 };
@@ -309,8 +498,15 @@ export const ServerSettingsSheet: React.FC<{ onClose: () => void }> = ({ onClose
 };
 
 export const RpnConfigDetailScreen: React.FC<{ serverId: string }> = ({ serverId }) => {
-  const { state, popRoute, updateState, showToast } = useApp();
+  const { state, popRoute, pushRoute, updateState, showToast } = useApp();
   const srv = state.servers.find((s) => s.id === serverId);
+  const [relay, setRelay] = useState(false);
+  const [lockdown, setLockdown] = useState(false);
+  const [alwaysOn, setAlwaysOn] = useState(true);
+  const [mobileOnly, setMobileOnly] = useState(false);
+  const [wifiOnly, setWifiOnly] = useState(false);
+  const [ssid, setSsid] = useState('');
+
   if (!srv) {
     return (
       <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
@@ -323,15 +519,103 @@ export const RpnConfigDetailScreen: React.FC<{ serverId: string }> = ({ serverId
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <AppTopBar title={srv.name} subtitle={srv.city ?? 'Region'} onBack={popRoute} />
-      <div className="rethink-scroll pb-8 pt-3 space-y-4">
+      <div className="rethink-scroll pb-8">
+        <GroupLabel>Actions</GroupLabel>
         <SettingsCard>
-          <SettingsRow title="Region ID" description={srv.id.toUpperCase()} />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow title="Simulated Latency" description={`${srv.latencyMs ?? 40} ms`} />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow title="IP Families" description={srv.ipVersion ?? 'v4/v6'} />
+          <div className="p-3.5 grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => pushRoute({ name: 'rpnBypassApps' })}
+              className="flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-medium cursor-pointer active:opacity-80"
+              style={{
+                backgroundColor: 'var(--chip-positive-bg)',
+                color: 'var(--chip-positive-text)',
+              }}
+            >
+              <span>Apps...</span>
+              <Icon name="ic_right_arrow_white" size={18} color="var(--chip-positive-text)" />
+            </button>
+            <button
+              type="button"
+              onClick={() => pushRoute({ name: 'networkLogs', tab: 'wireguard' })}
+              className="flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-medium cursor-pointer active:opacity-80"
+              style={{
+                backgroundColor: 'var(--chip-positive-bg)',
+                color: 'var(--chip-positive-text)',
+              }}
+            >
+              <span>Logs</span>
+              <Icon name="ic_right_arrow_white" size={18} color="var(--chip-positive-text)" />
+            </button>
+          </div>
         </SettingsCard>
-        <div className="px-3">
+
+        <GroupLabel>Advanced</GroupLabel>
+        <SettingsCard>
+          <SettingsRow
+            icon="ic_proxy"
+            title="Relay"
+            description="Route traffic through multi-hop relay"
+            trailing={<SettingsSwitch checked={relay} onChange={setRelay} />}
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_global_lockdown"
+            title="Lockdown"
+            description="Block connections if this tunnel drops"
+            trailing={<SettingsSwitch checked={lockdown} onChange={setLockdown} />}
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_auto_start"
+            title="Always-on"
+            description="Keep location connected when RPN is active"
+            trailing={<SettingsSwitch checked={alwaysOn} onChange={setAlwaysOn} />}
+          />
+        </SettingsCard>
+
+        <GroupLabel>Automation</GroupLabel>
+        <SettingsCard>
+          <SettingsRow
+            icon="ic_meter_mobile_only"
+            title="Mobile only (experimental)"
+            description="Use only when connected to mobile data"
+            trailing={<SettingsSwitch checked={mobileOnly} onChange={setMobileOnly} />}
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_firewall_wifi_on"
+            title="Wi-Fi only (experimental)"
+            description="Use only when connected to Wi-Fi"
+            trailing={<SettingsSwitch checked={wifiOnly} onChange={setWifiOnly} />}
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <div className="px-4 py-3.5 flex items-center gap-2">
+            <input
+              value={ssid}
+              onChange={(e) => setSsid(e.target.value)}
+              placeholder="(All SSIDs)"
+              className="flex-1 bg-transparent px-3 py-2 rounded-xl text-sm outline-none"
+              style={{
+                backgroundColor: 'var(--surface-variant)',
+                color: 'var(--text-primary)',
+              }}
+            />
+            {ssid && (
+              <button
+                type="button"
+                aria-label="Clear SSID"
+                onClick={() => setSsid('')}
+                className="p-2 rounded-full cursor-pointer"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <Icon name="ic_cross" size={18} />
+              </button>
+            )}
+          </div>
+        </SettingsCard>
+
+        <div className="px-3 pt-4">
           <button
             type="button"
             onClick={() => {
@@ -430,44 +714,110 @@ export const RpnRemoteServiceScreen: React.FC = () => {
 };
 
 export const RpnManagePurchaseScreen: React.FC = () => {
-  const { state, popRoute, pushRoute, updateState, showToast } = useApp();
+  const { state, popRoute, pushRoute, updateState, openOverlay, showToast } = useApp();
+  const isValid = state.subscription === 'valid';
+
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Manage Subscription" subtitle={`Status: ${state.subscription}`} onBack={popRoute} />
-      <div className="rethink-scroll pb-8 pt-3 space-y-4">
+      <AppTopBar title="RPN Account" onBack={popRoute} />
+      <div className="rethink-scroll pb-10 pt-3">
+        {/* Green gradient CURRENT PLAN card matching rpn-account.webp & rpn-purchase.webp */}
+        <div
+          className="mx-3 rounded-[20px] p-5"
+          style={{
+            background: isValid
+              ? 'linear-gradient(145deg, rgba(22, 76, 52, 0.94), rgba(14, 34, 28, 0.96))'
+              : 'linear-gradient(145deg, rgba(46, 36, 40, 0.94), rgba(24, 26, 30, 0.96))',
+            border: `1px solid ${isValid ? 'rgba(74, 222, 128, 0.28)' : 'var(--border-subtle)'}`,
+          }}
+        >
+          <div className="text-[11px] font-semibold tracking-wider uppercase" style={{ color: isValid ? '#4ade80' : 'var(--text-secondary)' }}>
+            CURRENT PLAN
+          </div>
+          <div className="text-xl font-semibold mt-1" style={{ color: '#ffffff' }}>
+            {isValid ? 'Rethink+ Annual' : state.subscription === 'expired' ? 'Expired Plan' : 'No active plan'}
+          </div>
+          <div className="text-xs mt-1" style={{ color: 'rgba(255,255,255,0.68)' }}>
+            {isValid ? 'Simulated local subscription · Active' : 'Activate a simulated plan to test RPN.'}
+          </div>
+        </div>
+
+        <div className="mt-3">
+          <SettingsCard>
+            <SettingsRow
+              icon="ic_connectivity_checks"
+              title="Run test"
+              description="Test your connection to RPN proxies."
+              chevron
+              onClick={() => pushRoute({ name: 'connectionCheck' })}
+            />
+          </SettingsCard>
+        </div>
+
+        <GroupLabel>PLAN DETAILS</GroupLabel>
         <SettingsCard>
-          <SettingsRow title="Current plan" description={state.subscription === 'valid' ? 'Rethink+ Annual (Simulated)' : state.subscription === 'expired' ? 'Expired Plan' : 'No active plan'} />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_rethink_plus"
+            title="Manage Purchase"
+            description="View or switch simulated plan"
+            chevron
+            onClick={() => pushRoute({ name: 'checkout' })}
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_event_note"
-            title="Purchase history"
+            title="Order History"
             chevron
             onClick={() => pushRoute({ name: 'purchaseHistory' })}
           />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_view_list"
             title="Server order history"
             chevron
             onClick={() => pushRoute({ name: 'serverOrderHistory' })}
           />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_restore"
+            title="Restore Defaults"
+            onClick={() => openOverlay({ type: 'rpnRecoverySheet' })}
+          />
+          {!state.alpha && (
+            <>
+              <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+              <SettingsRow
+                icon="ic_refresh_white"
+                title="Resubscribe"
+                onClick={() => {
+                  updateState((prev) => ({ ...prev, subscription: 'valid', rpnActive: true }));
+                  showToast('Resubscribed (simulated)');
+                }}
+              />
+            </>
+          )}
         </SettingsCard>
 
-        {state.subscription === 'valid' && (
-          <div className="px-3">
-            <button
-              type="button"
-              onClick={() => {
-                updateState((prev) => ({ ...prev, subscription: 'expired', rpnActive: false }));
-                showToast('Simulated subscription expired');
-              }}
-              className="w-full py-2.5 rounded-full text-sm font-medium cursor-pointer"
-              style={{ backgroundColor: 'var(--chip-negative-bg)', color: 'var(--accent-bad)' }}
-            >
-              Cancel simulated subscription
-            </button>
+        <GroupLabel>CONTACT</GroupLabel>
+        <SettingsCard>
+          <SettingsRow
+            icon="ic_mail"
+            title="Contact Support"
+            chevron
+            onClick={() => pushRoute({ name: 'support' })}
+          />
+        </SettingsCard>
+
+        <div className="flex flex-col items-center pt-6 pb-2">
+          <img
+            src="/assets/dolphin_happy_globe.webp"
+            alt="Rethink dolphin"
+            className="w-24 h-24 object-contain opacity-90"
+          />
+          <div className="text-xs mt-1.5" style={{ color: 'var(--text-secondary)' }}>
+            Leave only ripples.
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
@@ -665,25 +1015,113 @@ export const AutoExcludeCountriesSheet: React.FC<{ onClose: () => void }> = ({ o
 
 export const AboutScreen: React.FC = () => {
   const { state, pushRoute, setTourActive, setTourStep, showToast } = useApp();
+  const [checkUpdates, setCheckUpdates] = useState(true);
   const openExternalSim = (label: string) => {
     showToast(`${label} (external link disabled in preview)`);
   };
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="About" subtitle={state.alpha ? 'Rethink α · UI Prototype' : 'Rethink · UI Prototype'} />
-      <div className="rethink-scroll pb-24 pt-3 space-y-4">
-        <div className="flex flex-col items-center py-4">
-          <img src="/assets/ic_launcher.png" alt="Rethink" className="w-16 h-16 rounded-2xl mb-2.5" />
-          <div className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
-            {state.alpha ? 'Rethink α' : 'Rethink'}
+      <div className="rethink-scroll pb-24 pt-6">
+        {/* Spaced wordmark matching about.webp */}
+        <div className="flex flex-col items-center px-5 pb-5 text-center">
+          <div
+            className="font-normal select-none"
+            style={{
+              fontSize: 26,
+              letterSpacing: 7,
+              paddingLeft: 7,
+              color: 'var(--text-primary)',
+              opacity: 0.62,
+            }}
+          >
+            {state.alpha ? 'RETHINK α' : 'RETHINK'}
           </div>
-          <div className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-            Interactive local preview · Apache-2.0 License
+          <div className="text-[13px] mt-1.5" style={{ color: 'var(--text-secondary)' }}>
+            Detect and block network security threats
           </div>
         </div>
 
+        {/* Intro card with verbatim copy and Manage RPN outlined button */}
         <SettingsCard>
+          <div className="px-4 py-4 space-y-3">
+            <div className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+              Rethink is the easiest way to monitor app activity, circumvent Internet censorship, and firewall apps on your Android device.
+            </div>
+            <div className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              Rethink is a free and open-source project, led by ex-engineers from Amazon, IBM, and Scientific Games.
+            </div>
+            <button
+              type="button"
+              onClick={() => pushRoute({ name: 'rpnManagePurchase' })}
+              className="w-full py-2.5 rounded-full text-sm font-medium flex items-center justify-center gap-2 cursor-pointer active:opacity-80"
+              style={{
+                border: '1px solid var(--border)',
+                color: 'var(--accent)',
+                backgroundColor: 'transparent',
+              }}
+            >
+              <Icon name="ic_rethink_plus_sparkle" size={18} color="var(--accent)" />
+              <span>Manage RPN</span>
+            </button>
+          </div>
+        </SettingsCard>
+
+        {/* Paired Telegram / Bug report outlined pill buttons */}
+        <div className="grid grid-cols-2 gap-3 px-3 mt-4">
+          <div className="flex flex-col items-center">
+            <button
+              type="button"
+              onClick={() => openExternalSim('Telegram')}
+              className="w-full py-2.5 rounded-full text-sm font-medium cursor-pointer active:opacity-80"
+              style={{
+                border: '1px solid var(--border)',
+                color: 'var(--text-primary)',
+                backgroundColor: 'transparent',
+              }}
+            >
+              Telegram
+            </button>
+            <span className="text-[11px] mt-1.5" style={{ color: 'var(--text-secondary)' }}>
+              help &amp; feedback
+            </span>
+          </div>
+          <div className="flex flex-col items-center">
+            <button
+              type="button"
+              onClick={() => pushRoute({ name: 'support' })}
+              className="w-full py-2.5 rounded-full text-sm font-medium cursor-pointer active:opacity-80"
+              style={{
+                border: '1px solid var(--border)',
+                color: 'var(--text-primary)',
+                backgroundColor: 'transparent',
+              }}
+            >
+              Bug report
+            </button>
+            <span className="text-[11px] mt-1.5" style={{ color: 'var(--text-secondary)' }}>
+              email crash logs
+            </span>
+          </div>
+        </div>
+
+        <GroupLabel>App</GroupLabel>
+        <SettingsCard>
+          <SettingsRow
+            icon="ic_refresh_white"
+            title="Check for app updates"
+            description="Notify when a new release is available"
+            trailing={
+              <SettingsSwitch
+                checked={checkUpdates}
+                onChange={(next) => {
+                  setCheckUpdates(next);
+                  showToast(next ? 'Update checks enabled' : 'Update checks disabled');
+                }}
+              />
+            }
+          />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_whats_new"
             title="Start guided tour"
@@ -694,15 +1132,7 @@ export const AboutScreen: React.FC = () => {
               setTourActive(true);
             }}
           />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow
-            icon="ic_mail"
-            title="Support"
-            description="Simulated support center and diagnostic tips"
-            chevron
-            onClick={() => pushRoute({ name: 'support' })}
-          />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_about_key"
             title="Welcome screen"
@@ -712,16 +1142,16 @@ export const AboutScreen: React.FC = () => {
           />
         </SettingsCard>
 
-        <GroupLabel>Project Links (Preview Only)</GroupLabel>
+        <GroupLabel>Project Links</GroupLabel>
         <SettingsCard>
           <SettingsRow icon="ic_website" title="Website" description="rethinkdns.com" onClick={() => openExternalSim('Website')} />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow icon="ic_github" title="Source Code" description="GitHub repository" onClick={() => openExternalSim('GitHub')} />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow icon="ic_faq" title="FAQ" description="Common setup questions" onClick={() => openExternalSim('FAQ')} />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow icon="ic_privacy_policy" title="Privacy Policy" description="Zero telemetry or external calls in preview" onClick={() => openExternalSim('Privacy Policy')} />
-          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
           <SettingsRow icon="ic_terms_service" title="License" description="Apache License, Version 2.0 (celzero/rethink-app)" onClick={() => openExternalSim('Apache 2.0 License')} />
         </SettingsCard>
       </div>
@@ -768,36 +1198,99 @@ export const WelcomeScreen: React.FC = () => {
 };
 
 export const PauseScreen: React.FC = () => {
-  const { state, resumeVpn, confirmStopVpn } = useApp();
+  const { state, resumeVpn, confirmStopVpn, updateState } = useApp();
+  const remaining = state.secondsRemaining ?? 900;
+
+  const adjust = (deltaSec: number) => {
+    updateState((prev) => ({
+      ...prev,
+      secondsRemaining: Math.max(60, Math.min(7200, (prev.secondsRemaining ?? 900) + deltaSec)),
+    }));
+  };
+
   return (
-    <div className="flex flex-col h-full items-center justify-center px-6 text-center" style={{ backgroundColor: 'var(--bg)' }}>
-      <img src="/assets/dolphin_secure.webp" alt="Paused" className="w-32 h-32 object-contain mb-5 opacity-85" />
-      <div className="text-xs uppercase tracking-widest mb-1" style={{ color: 'var(--text-secondary)' }}>
-        Protection Paused
+    <div
+      className="flex flex-col h-full items-center justify-between px-6 py-14 text-center"
+      style={{ backgroundColor: 'var(--bg)' }}
+    >
+      <div className="pt-4">
+        <div
+          className="font-normal select-none"
+          style={{
+            fontSize: 26,
+            letterSpacing: 7,
+            paddingLeft: 7,
+            color: 'var(--text-primary)',
+            opacity: 0.62,
+          }}
+        >
+          RETHINK
+        </div>
+        <div className="text-xs mt-1.5" style={{ color: 'var(--text-secondary)' }}>
+          taking a nap...
+        </div>
       </div>
-      <div className="font-mono-num text-5xl font-bold mb-2" style={{ color: 'var(--accent-warning)' }}>
-        {formatCountdown(state.secondsRemaining ?? 900)}
-      </div>
-      <div className="text-xs max-w-[260px] mb-8" style={{ color: 'var(--text-secondary)' }}>
-        Rethink will automatically resume when the countdown finishes.
-      </div>
-      <div className="w-full max-w-[260px] space-y-2.5">
+
+      <div className="flex flex-col items-center">
+        <div
+          className="text-sm font-bold tracking-[0.22em] uppercase mb-3"
+          style={{ color: '#ffffff' }}
+        >
+          PAUSED
+        </div>
+        <div
+          className="font-mono-num font-bold leading-none select-none"
+          style={{ fontSize: 64, color: 'var(--accent)' }}
+        >
+          {formatCountdown(remaining)}
+        </div>
+
+        {/* 3 filled white circular buttons matching home-paused.webp */}
+        <div className="flex items-center justify-center gap-6 mt-12">
+          <button
+            type="button"
+            aria-label="Subtract 5 minutes"
+            onClick={() => adjust(-300)}
+            className="w-14 h-14 rounded-full flex items-center justify-center text-2xl font-medium cursor-pointer active:opacity-80"
+            style={{ backgroundColor: '#ffffff', color: '#0d0f12' }}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            aria-label="Stop Rethink"
+            onClick={confirmStopVpn}
+            className="w-[76px] h-[76px] rounded-full flex items-center justify-center cursor-pointer active:opacity-80"
+            style={{ backgroundColor: '#ffffff', color: '#0d0f12' }}
+          >
+            <span
+              className="block rounded-[3px]"
+              style={{ width: 22, height: 22, backgroundColor: '#0d0f12' }}
+            />
+          </button>
+          <button
+            type="button"
+            aria-label="Add 5 minutes"
+            onClick={() => adjust(300)}
+            className="w-14 h-14 rounded-full flex items-center justify-center text-2xl font-medium cursor-pointer active:opacity-80"
+            style={{ backgroundColor: '#ffffff', color: '#0d0f12' }}
+          >
+            +
+          </button>
+        </div>
+
         <button
           type="button"
           onClick={resumeVpn}
-          className="w-full py-3 rounded-full text-sm font-semibold cursor-pointer"
-          style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
+          className="mt-7 px-5 py-2 rounded-full text-xs font-medium cursor-pointer active:opacity-80"
+          style={{ color: 'var(--accent)', border: '1px solid var(--border)' }}
         >
           Resume now
         </button>
-        <button
-          type="button"
-          onClick={confirmStopVpn}
-          className="w-full py-2.5 rounded-full text-sm font-medium cursor-pointer"
-          style={{ backgroundColor: 'var(--chip-negative-bg)', color: 'var(--accent-bad)' }}
-        >
-          Stop Rethink
-        </button>
+      </div>
+
+      <div className="text-xs max-w-[280px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+        Apps cannot access the internet while Rethink is paused. Rethink will automatically resume when the timer ends.
       </div>
     </div>
   );

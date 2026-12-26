@@ -90,18 +90,21 @@ export const ConfigureScreen: React.FC = () => {
           description="Monitor, block, and encrypt DNS requests."
           onClick={() => pushRoute({ name: 'dnsDetail', tab: 'configure' })}
         />
+        <div style={{ marginLeft: 56, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
         <ConfigureMenuRow
           icon="firewall_home_screen"
           title="Firewall"
           description="Monitor network activity and firewall any app or IP address."
           onClick={() => pushRoute({ name: 'firewall' })}
         />
+        <div style={{ marginLeft: 56, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
         <ConfigureMenuRow
           icon="ic_proxy"
           title="Proxy"
           description="WireGuard, SOCKS5, and HTTP proxy routing"
           onClick={() => pushRoute({ name: 'proxySettings' })}
         />
+        <div style={{ marginLeft: 56, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
         <ConfigureMenuRow
           icon="ic_anti_dpi"
           title="Anti-censorship"
@@ -119,6 +122,7 @@ export const ConfigureScreen: React.FC = () => {
           description="Per-app firewall rules and network policy"
           onClick={() => pushRoute({ name: 'apps' })}
         />
+        <div style={{ marginLeft: 56, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
         <ConfigureMenuRow
           icon="ic_logs_accent"
           title="Logs"
@@ -136,6 +140,7 @@ export const ConfigureScreen: React.FC = () => {
           description="VPN tunnel mode and network preferences"
           onClick={() => pushRoute({ name: 'tunnelSettings' })}
         />
+        <div style={{ marginLeft: 56, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
         <ConfigureMenuRow
           icon="ic_other_settings"
           title="Settings"
@@ -143,12 +148,15 @@ export const ConfigureScreen: React.FC = () => {
           onClick={() => pushRoute({ name: 'miscSettings' })}
         />
         {state.debug && (
-          <ConfigureMenuRow
-            icon="ic_advanced_settings"
-            title="Advanced"
-            description="Developer tools and diagnostics"
-            onClick={() => pushRoute({ name: 'advancedSettings' })}
-          />
+          <>
+            <div style={{ marginLeft: 56, marginRight: 16, height: 1, backgroundColor: 'var(--divider)' }} />
+            <ConfigureMenuRow
+              icon="ic_advanced_settings"
+              title="Advanced"
+              description="Developer tools and diagnostics"
+              onClick={() => pushRoute({ name: 'advancedSettings' })}
+            />
+          </>
         )}
       </SettingsCard>
     </div>

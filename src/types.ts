@@ -123,7 +123,7 @@ export interface MiscPrefs {
   blockUnknownDns?: boolean;
   pcapEnabled?: boolean;
   logLevel?: string;
-  antiCensorshipMode?: 'none' | 'split' | 'disorder' | 'sni';
+  antiCensorshipMode?: 'none' | 'auto' | 'tcp' | 'tcptls' | 'desync' | 'hybrid' | 'split' | 'disorder' | 'sni';
   antiCensorshipValue?: number;
   remoteServiceEnabled?: boolean;
 }

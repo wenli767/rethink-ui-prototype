@@ -198,7 +198,7 @@ const StatsInsightDonut: React.FC<{
 export const SummaryStatsScreen: React.FC = () => {
   const { state, pushRoute, openOverlay, showToast } = useApp();
   const [period, setPeriod] = useState<StatsPeriod>('1h');
-  const [mode, setMode] = useState<StatsMode>('list');
+  const [mode, setMode] = useState<StatsMode>('insights');
   const [closeDialogOpen, setCloseDialogOpen] = useState(false);
   const { selected: activeFilters } = useStatsFilters();
 
@@ -458,12 +458,12 @@ export const SummaryStatsScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* Joined 32dp List / Insights mode toggle buttons */}
+          {/* Joined pill List / Insights mode toggle buttons */}
           <div
-            className="flex items-center shrink-0"
+            className="flex items-center shrink-0 overflow-hidden rounded-full"
             role="group"
             aria-label="Stats view mode"
-            style={{ marginLeft: 8 }}
+            style={{ marginLeft: 8, border: '1px solid var(--border-subtle)' }}
           >
             <button
               type="button"
@@ -473,15 +473,12 @@ export const SummaryStatsScreen: React.FC = () => {
               className="flex items-center justify-center cursor-pointer active:opacity-80"
               style={{
                 width: 34,
-                height: 32,
-                borderTopLeftRadius: 6,
-                borderBottomLeftRadius: 6,
-                border: '1px solid var(--border-subtle)',
-                backgroundColor: mode === 'list' ? 'var(--accent)' : 'var(--surface-variant)',
+                height: 30,
+                backgroundColor: mode === 'list' ? 'var(--accent)' : 'var(--bg)',
                 color: mode === 'list' ? 'var(--text-on-primary)' : 'var(--text-primary)',
               }}
             >
-              <Icon name="ic_view_list" size={18} />
+              <Icon name="ic_view_list" size={16} />
             </button>
             <button
               type="button"
@@ -491,16 +488,13 @@ export const SummaryStatsScreen: React.FC = () => {
               className="flex items-center justify-center cursor-pointer active:opacity-80"
               style={{
                 width: 34,
-                height: 32,
-                marginLeft: -1,
-                borderTopRightRadius: 6,
-                borderBottomRightRadius: 6,
-                border: '1px solid var(--border-subtle)',
-                backgroundColor: mode === 'insights' ? 'var(--accent)' : 'var(--surface-variant)',
+                height: 30,
+                borderLeft: '1px solid var(--border-subtle)',
+                backgroundColor: mode === 'insights' ? 'var(--accent)' : 'var(--bg)',
                 color: mode === 'insights' ? 'var(--text-on-primary)' : 'var(--text-primary)',
               }}
             >
-              <Icon name="ic_view_chart" size={18} />
+              <Icon name="ic_view_chart" size={16} />
             </button>
           </div>
 
@@ -512,21 +506,22 @@ export const SummaryStatsScreen: React.FC = () => {
               onClick={() => openOverlay({ type: 'statsFilterSheet' })}
               className="flex items-center justify-center cursor-pointer active:opacity-75"
               style={{
-                width: 40,
-                height: 40,
-                borderRadius: 8,
+                width: 34,
+                height: 34,
+                borderRadius: 17,
+                border: '1px solid var(--border-subtle)',
                 color: 'var(--text-primary)',
               }}
             >
-              <Icon name="ic_filter" size={20} />
+              <Icon name="ic_filter" size={17} />
             </button>
             {badgeCount !== null && (
               <span
                 className="pointer-events-none flex items-center justify-center rounded-full font-bold text-white"
                 style={{
                   position: 'absolute',
-                  right: 3,
-                  bottom: 3,
+                  right: -2,
+                  bottom: -2,
                   minWidth: 16,
                   height: 16,
                   paddingLeft: 4,
@@ -541,47 +536,47 @@ export const SummaryStatsScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Centered 3-segment joined time bar (1 hr | 24 hr | 7 day) */}
+        {/* Centered 3-segment joined pill time bar (1 hr | 24 hr | 7 day) */}
         <div
           className="flex justify-center overflow-x-auto no-scrollbar"
           role="group"
           aria-label="Time window"
           style={{ paddingLeft: 16, paddingRight: 16 }}
         >
-          {(
-            [
-              { id: '1h', label: '1 hr' },
-              { id: '24h', label: '24 hr' },
-              { id: '7d', label: '7 day' },
-            ] as const
-          ).map((seg, idx) => {
-            const active = period === seg.id;
-            return (
-              <button
-                key={seg.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setPeriod(seg.id)}
-                className="cursor-pointer whitespace-nowrap active:opacity-80"
-                style={{
-                  minWidth: 100,
-                  height: 34,
-                  marginLeft: idx > 0 ? -1 : 0,
-                  borderTopLeftRadius: idx === 0 ? 8 : 0,
-                  borderBottomLeftRadius: idx === 0 ? 8 : 0,
-                  borderTopRightRadius: idx === 2 ? 8 : 0,
-                  borderBottomRightRadius: idx === 2 ? 8 : 0,
-                  border: '1px solid var(--border-subtle)',
-                  backgroundColor: active ? 'var(--accent)' : 'var(--surface-variant)',
-                  color: active ? 'var(--text-on-primary)' : 'var(--text-primary)',
-                  fontSize: 13,
-                  fontWeight: 500,
-                }}
-              >
-                {seg.label}
-              </button>
-            );
-          })}
+          <div
+            className="inline-flex items-stretch overflow-hidden rounded-full"
+            style={{ border: '1px solid var(--border-subtle)' }}
+          >
+            {(
+              [
+                { id: '1h', label: '1 hr' },
+                { id: '24h', label: '24 hr' },
+                { id: '7d', label: '7 day' },
+              ] as const
+            ).map((seg, idx) => {
+              const active = period === seg.id;
+              return (
+                <button
+                  key={seg.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setPeriod(seg.id)}
+                  className="cursor-pointer whitespace-nowrap active:opacity-80"
+                  style={{
+                    minWidth: 100,
+                    height: 36,
+                    borderLeft: idx > 0 ? '1px solid var(--border-subtle)' : 'none',
+                    backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
+                    color: active ? 'var(--text-on-primary)' : 'var(--text-primary)',
+                    fontSize: 13,
+                    fontWeight: active ? 600 : 500,
+                  }}
+                >
+                  {seg.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* TrafficUsage card: 16dp radius, 1dp accent border */}
@@ -730,11 +725,10 @@ export const SummaryStatsScreen: React.FC = () => {
                       period,
                     })
                   }
-                  className="px-3 py-1 rounded-full text-xs font-medium cursor-pointer shrink-0 active:opacity-75"
+                  className="px-3.5 py-1 rounded-full text-xs font-medium cursor-pointer shrink-0 active:opacity-75"
                   style={{
-                    backgroundColor: 'var(--surface-variant)',
-                    color: isBlocked ? 'var(--accent-bad)' : 'var(--accent)',
-                    border: '1px solid var(--border-subtle)',
+                    backgroundColor: 'var(--chip-positive-bg)',
+                    color: 'var(--chip-positive-text)',
                   }}
                 >
                   Show All
@@ -1051,6 +1045,7 @@ export const NetworkLogsScreen: React.FC<{
   const { state, popRoute, openOverlay, updateState, showToast } = useApp();
   const [tab, setTab] = useState<'network' | 'dns' | 'rethink' | 'wireguard'>(initialTab);
   const [search, setSearch] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
   const [decisionFilter, setDecisionFilter] = useState<'all' | 'allowed' | 'blocked'>(
     filterDecision === 'blocked' ? 'blocked' : filterDecision === 'allowed' ? 'allowed' : 'all'
   );
@@ -1076,11 +1071,96 @@ export const NetworkLogsScreen: React.FC<{
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar
-        title="Network Logs"
-        subtitle={appId ? `Filtered by ${state.apps.find((a) => a.id === appId)?.name ?? 'App'}` : `${items.length} entries`}
-        onBack={popRoute}
-        actions={
+      {/* Primary tab bar matching logs-network.webp: Network | DNS + Android icon right */}
+      <div
+        className="flex items-center px-1 shrink-0"
+        style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--divider)' }}
+      >
+        <button
+          type="button"
+          onClick={popRoute}
+          aria-label="Back"
+          className="p-2.5 rounded-full cursor-pointer active:opacity-70 shrink-0"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          <Icon name="ic_arrow_back" size={22} />
+        </button>
+        <div className="flex flex-1 items-center">
+          {(
+            [
+              { id: 'network', label: 'Network' },
+              { id: 'dns', label: 'DNS' },
+            ] as const
+          ).map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className="flex-1 py-3.5 text-[15px] font-medium cursor-pointer relative"
+                style={{ color: active ? 'var(--accent)' : 'var(--text-secondary)' }}
+              >
+                {t.label}
+                {active && (
+                  <span
+                    className="absolute bottom-0 left-8 right-8 h-[2.5px] rounded-t-full"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          aria-label="Toggle extra log views"
+          onClick={() => setShowFilters((v) => !v)}
+          className="p-2.5 rounded-full cursor-pointer active:opacity-70 shrink-0"
+          style={{ color: tab === 'rethink' || tab === 'wireguard' ? 'var(--accent)' : 'var(--text-secondary)' }}
+        >
+          <Icon name="ic_app_info_accent" size={20} />
+        </button>
+      </div>
+
+      {/* Rounded pill search bar with filter & trash icons inside */}
+      <div className="px-3 pt-3 pb-2 shrink-0 space-y-2">
+        <div
+          className="flex items-center gap-2 px-3.5 rounded-full"
+          style={{
+            height: 44,
+            backgroundColor: 'var(--surface-container)',
+            border: '1px solid var(--border-subtle)',
+          }}
+        >
+          <Icon name="ic_search" size={18} color="var(--text-secondary)" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search apps, IPs, domains"
+            className="flex-1 min-w-0 bg-transparent text-sm outline-none"
+            style={{ color: 'var(--text-primary)' }}
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="p-0.5 cursor-pointer"
+              style={{ color: 'var(--text-secondary)' }}
+              aria-label="Clear search"
+            >
+              <Icon name="ic_cross" size={16} />
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Filter logs"
+            onClick={() => setShowFilters((v) => !v)}
+            className="p-1 cursor-pointer"
+            style={{ color: decisionFilter !== 'all' || showFilters ? 'var(--accent)' : 'var(--text-secondary)' }}
+          >
+            <Icon name="ic_filter" size={18} />
+          </button>
           <button
             type="button"
             aria-label="Clear logs"
@@ -1088,118 +1168,103 @@ export const NetworkLogsScreen: React.FC<{
               updateState((prev) => ({ ...prev, history: [] }));
               showToast('Logs cleared');
             }}
-            className="p-2 rounded-full cursor-pointer"
+            className="p-1 cursor-pointer"
             style={{ color: 'var(--text-secondary)' }}
           >
-            <Icon name="ic_delete" size={20} />
+            <Icon name="ic_delete" size={18} />
           </button>
-        }
-      />
+        </div>
 
-      {/* Tabs */}
-      <div className="flex border-b px-2 shrink-0" style={{ borderColor: 'var(--border-subtle)' }}>
-        {(
-          [
-            { id: 'network', label: 'Network' },
-            { id: 'dns', label: 'DNS' },
-            { id: 'rethink', label: 'Rethink' },
-            { id: 'wireguard', label: 'WireGuard' },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className="flex-1 py-2.5 text-xs font-medium cursor-pointer relative"
-            style={{ color: tab === t.id ? 'var(--accent)' : 'var(--text-secondary)' }}
-          >
-            {t.label}
-            {tab === t.id && (
-              <span
-                className="absolute bottom-0 left-3 right-3 h-[2px] rounded-full"
-                style={{ backgroundColor: 'var(--accent)' }}
+        {(showFilters || decisionFilter !== 'all' || tab === 'rethink' || tab === 'wireguard') && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            {(['all', 'allowed', 'blocked'] as const).map((d) => (
+              <SegmentedChip
+                key={d}
+                label={d.charAt(0).toUpperCase() + d.slice(1)}
+                selected={decisionFilter === d}
+                onClick={() => setDecisionFilter(d)}
               />
-            )}
-          </button>
-        ))}
-      </div>
-
-      {/* Search + filter */}
-      <div className="px-3 pt-2.5 pb-2 space-y-2 shrink-0">
-        <div
-          className="flex items-center gap-2 px-3 py-2 rounded-full"
-          style={{ backgroundColor: 'var(--surface-container)' }}
-        >
-          <Icon name="ic_search" size={16} />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search domain, app, IP, reason..."
-            className="flex-1 bg-transparent text-xs outline-none"
-            style={{ color: 'var(--text-primary)' }}
-          />
-          {search && (
-            <button type="button" onClick={() => setSearch('')} className="text-xs cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
-              Clear
-            </button>
-          )}
-        </div>
-        <div className="flex gap-1.5">
-          {(['all', 'allowed', 'blocked'] as const).map((d) => (
+            ))}
+            <span className="mx-1 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>|</span>
             <SegmentedChip
-              key={d}
-              label={d.charAt(0).toUpperCase() + d.slice(1)}
-              selected={decisionFilter === d}
-              onClick={() => setDecisionFilter(d)}
+              label="Rethink"
+              selected={tab === 'rethink'}
+              onClick={() => setTab(tab === 'rethink' ? 'network' : 'rethink')}
             />
-          ))}
-        </div>
+            <SegmentedChip
+              label="WireGuard"
+              selected={tab === 'wireguard'}
+              onClick={() => setTab(tab === 'wireguard' ? 'network' : 'wireguard')}
+            />
+          </div>
+        )}
       </div>
 
-      <div className="rethink-scroll pb-8">
+      {/* Full-width stacked rows separated by thin dividers */}
+      <div className="flex-1 rethink-scroll pb-8">
         {items.length === 0 ? (
           <div className="px-6 py-12 text-center text-xs" style={{ color: 'var(--text-secondary)' }}>
             {state.logging ? 'No matching log entries.' : 'Logging is paused in Settings.'}
           </div>
         ) : (
-          <SettingsCard>
-            {items.map((evt, i) => {
+          <div className="flex flex-col">
+            {items.map((evt) => {
               const app = state.apps.find((a) => a.id === evt.app);
               const reasonLabel = resolveReasonLabel(state, evt.reasonId, evt.reason);
+              const isBlocked = evt.decision === 'blocked';
               return (
-                <React.Fragment key={evt.id}>
-                  {i > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
-                  <button
-                    type="button"
-                    onClick={() => openOverlay({ type: 'connTrackerSheet', eventId: evt.id })}
-                    className="w-full px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
-                  >
-                    <AppAvatar name={app?.name ?? 'A'} size={34} muted={evt.decision === 'blocked'} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                          {evt.host}
-                        </span>
-                        <span
-                          className="text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0"
-                          style={{
-                            backgroundColor:
-                              evt.decision === 'blocked' ? 'var(--chip-negative-bg)' : 'var(--chip-positive-bg)',
-                            color: evt.decision === 'blocked' ? 'var(--accent-bad)' : 'var(--accent-good)',
-                          }}
-                        >
-                          {evt.decision.toUpperCase()}
-                        </span>
-                      </div>
-                      <div className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>
-                        {app?.name ?? `App ${evt.app}`} · {reasonLabel} · {evt.minutesAgo === 0 ? 'just now' : `${evt.minutesAgo}m ago`}
-                      </div>
+                <button
+                  key={evt.id}
+                  type="button"
+                  onClick={() => openOverlay({ type: 'connTrackerSheet', eventId: evt.id })}
+                  className="w-full px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
+                  style={{ borderBottom: '1px solid var(--divider)' }}
+                >
+                  <AppAvatar name={app?.name ?? 'A'} size={36} muted={isBlocked} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="text-[14.5px] font-medium truncate"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {app?.name ?? `App ${evt.app}`}
+                      </span>
+                      <span
+                        className="text-[11px] font-mono-num shrink-0"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        {evt.minutesAgo === 0 ? 'now' : `${evt.minutesAgo}m`}
+                      </span>
                     </div>
-                  </button>
-                </React.Fragment>
+                    <div
+                      className="text-[12.5px] truncate mt-0.5"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      {evt.host}
+                    </div>
+                    <div
+                      className="text-[11px] truncate mt-0.5"
+                      style={{ color: isBlocked ? 'var(--accent-bad)' : 'var(--text-tertiary)' }}
+                    >
+                      {reasonLabel} · {evt.ip}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center justify-center gap-1.5 shrink-0 pl-1">
+                    <span style={{ color: 'var(--text-secondary)' }}>
+                      <Icon name="ic_arrow_down_small" size={18} />
+                    </span>
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{
+                        backgroundColor: isBlocked ? 'var(--accent-bad)' : 'var(--accent)',
+                        opacity: isBlocked ? 1 : 0.45,
+                      }}
+                    />
+                  </div>
+                </button>
               );
             })}
-          </SettingsCard>
+          </div>
         )}
       </div>
     </div>

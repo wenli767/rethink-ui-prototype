@@ -26,40 +26,38 @@ function useIsWide(): boolean {
   return wide;
 }
 
-const JoinedTogglePair: React.FC<{
-  leftLabel: string;
-  rightLabel: string;
+const SeparateSeriesPills: React.FC<{
   rightSelected: boolean;
   onSelectLeft: () => void;
   onSelectRight: () => void;
-}> = ({ leftLabel, rightLabel, rightSelected, onSelectLeft, onSelectRight }) => (
+}> = ({ rightSelected, onSelectLeft, onSelectRight }) => (
   <div
-    className="inline-flex items-center shrink-0 overflow-hidden"
-    style={{ borderRadius: 8, border: '1px solid var(--border-subtle)' }}
+    className="inline-flex items-center gap-1.5 shrink-0"
     onClick={(e) => e.stopPropagation()}
   >
     <button
       type="button"
       onClick={onSelectLeft}
-      className="px-2.5 py-1 text-[10px] font-medium cursor-pointer transition-colors"
+      className="px-3.5 py-1.5 rounded-full text-[12px] font-medium cursor-pointer transition-colors"
       style={{
-        backgroundColor: !rightSelected ? 'var(--nav-indicator)' : 'transparent',
-        color: !rightSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
+        backgroundColor: !rightSelected ? 'rgba(91, 192, 248, 0.12)' : 'var(--surface-variant)',
+        color: !rightSelected ? 'var(--accent)' : 'var(--text-primary)',
+        border: !rightSelected ? '1.5px solid var(--accent)' : '1px solid transparent',
       }}
     >
-      {leftLabel}
+      Allowed
     </button>
-    <span style={{ width: 1, alignSelf: 'stretch', backgroundColor: 'var(--border-subtle)' }} />
     <button
       type="button"
       onClick={onSelectRight}
-      className="px-2.5 py-1 text-[10px] font-medium cursor-pointer transition-colors"
+      className="px-3.5 py-1.5 rounded-full text-[12px] font-medium cursor-pointer transition-colors"
       style={{
-        backgroundColor: rightSelected ? 'var(--nav-indicator)' : 'transparent',
-        color: rightSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
+        backgroundColor: rightSelected ? 'rgba(245, 125, 146, 0.12)' : 'var(--surface-variant)',
+        color: rightSelected ? 'var(--accent-bad)' : 'var(--text-primary)',
+        border: rightSelected ? '1.5px solid var(--accent-bad)' : '1px solid transparent',
       }}
     >
-      {rightLabel}
+      Blocked
     </button>
   </div>
 );
@@ -196,11 +194,12 @@ export const HomeScreen: React.FC = () => {
 
   const protectionText = useMemo(() => {
     if (state.service === 'paused') return 'PAUSED';
-    if (!running) return 'UNPROTECTED';
+    if (!running) return 'NOT PROTECTED';
+    if (state.rpnActive) return 'PROTECTED WITH RPN';
     if (state.mode === 'dns') return 'DNS ONLY';
     if (state.mode === 'firewall') return 'FIREWALL ONLY';
     return 'PROTECTED';
-  }, [running, state.service, state.mode]);
+  }, [running, state.service, state.mode, state.rpnActive]);
 
   const handleDnsCardClick = () => {
     if (state.privateDnsActive) {
@@ -383,14 +382,21 @@ export const HomeScreen: React.FC = () => {
       </div>
       <div
         className="text-center leading-tight line-clamp-2"
-        style={{ fontSize: 12, color: 'var(--text-secondary)' }}
+        style={{
+          fontSize: 12,
+          fontWeight: running && state.logging && recentBlockedApps.length > 0 ? 500 : 400,
+          color:
+            running && state.logging && recentBlockedApps.length > 0
+              ? 'var(--accent-bad)'
+              : 'var(--text-secondary)',
+        }}
       >
         {!running
-          ? 'Firewall'
+          ? ''
           : !state.logging
           ? 'Logs off'
           : recentBlockedApps.length > 0
-          ? `${recentBlockedApps.length} blocked`
+          ? 'Blocked'
           : 'Firewall'}
       </div>
     </button>
@@ -677,95 +683,78 @@ export const HomeScreen: React.FC = () => {
         >
           {logsPage === 0 && (
             <div className="flex flex-col flex-1 justify-between">
-              <div className="flex items-start gap-2">
-                <div className="flex-1 flex items-end gap-6 min-w-0">
-                  <div style={{ opacity: activityBlocked ? 0.7 : 1 }}>
-                    <div className="font-mono-num leading-none" style={{ fontSize: 32, color: 'var(--text-primary)' }}>
-                      {allowedCount}
-                    </div>
-                    <div
-                      className="uppercase mt-1"
-                      style={{ fontSize: 10, letterSpacing: '0.15em', color: 'var(--text-secondary)', opacity: 0.8 }}
-                    >
-                      Allowed
-                    </div>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div
+                    className="font-mono-num leading-none font-medium"
+                    style={{
+                      fontSize: 30,
+                      color: activityBlocked ? 'var(--accent-bad)' : 'var(--text-primary)',
+                    }}
+                  >
+                    {activityBlocked ? blockedCount : allowedCount}
                   </div>
-                  <div style={{ opacity: activityBlocked ? 1 : 0.7 }}>
-                    <div className="font-mono-num leading-none" style={{ fontSize: 24, color: 'var(--text-secondary)' }}>
-                      {blockedCount}
-                    </div>
-                    <div
-                      className="uppercase mt-1"
-                      style={{ fontSize: 10, letterSpacing: '0.15em', color: 'var(--text-secondary)', opacity: 0.8 }}
+                  <div
+                    className="flex items-center gap-3 mt-2 uppercase"
+                    style={{ fontSize: 10, letterSpacing: '0.1em' }}
+                  >
+                    <span
+                      className="inline-flex items-center gap-1"
+                      style={{
+                        color: !activityBlocked ? 'var(--accent)' : 'var(--text-secondary)',
+                        opacity: !activityBlocked ? 1 : 0.65,
+                      }}
                     >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      />
+                      Allowed
+                    </span>
+                    <span
+                      className="inline-flex items-center gap-1"
+                      style={{
+                        color: activityBlocked ? 'var(--accent-bad)' : 'var(--text-secondary)',
+                        opacity: activityBlocked ? 1 : 0.65,
+                      }}
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: 'var(--accent-bad)' }}
+                      />
                       Blocked
-                    </div>
+                    </span>
                   </div>
                 </div>
-                <JoinedTogglePair
-                  leftLabel="Allowed"
-                  rightLabel="Blocked"
+                <SeparateSeriesPills
                   rightSelected={activityBlocked}
                   onSelectLeft={() => setActivityBlocked(false)}
                   onSelectRight={() => setActivityBlocked(true)}
                 />
               </div>
 
-              <div className="mt-4">
+              <div className="mt-3">
+                <ActivityHeatmap
+                  intervals={heatmapIntervals}
+                  blocked={activityBlocked}
+                  light={state.theme === 'light'}
+                  onCellClick={(idx) =>
+                    openOverlay({
+                      type: 'logIntervalSheet',
+                      intervalIndex: idx,
+                      blocked: activityBlocked,
+                    })
+                  }
+                />
                 <div
-                  className="flex items-center font-mono-num"
-                  style={{ fontSize: 8, letterSpacing: '0.05em', color: 'var(--text-secondary)', opacity: 0.55 }}
+                  className="flex items-center justify-between mt-1.5 font-mono-num"
+                  style={{ fontSize: 10, color: 'var(--text-secondary)', opacity: 0.72 }}
                 >
-                  <span className="flex-1">24</span>
-                  <span className="flex-1">18</span>
-                  <span className="flex-1">12</span>
-                  <span className="flex-1">6</span>
-                  <span style={{ fontSize: 10 }}>now</span>
-                </div>
-                <div style={{ color: 'var(--text-secondary)' }}>
-                  <ActivityHeatmap
-                    intervals={heatmapIntervals}
-                    blocked={activityBlocked}
-                    light={state.theme === 'light'}
-                    onCellClick={(idx) =>
-                      openOverlay({
-                        type: 'logIntervalSheet',
-                        intervalIndex: idx,
-                        blocked: activityBlocked,
-                      })
-                    }
-                  />
-                </div>
-              </div>
-
-              {/* Exact pill-shaped legend swatches per HomeContent.kt.txt lines 440-448 */}
-              <div className="flex items-center justify-between mt-3">
-                <span
-                  className="uppercase"
-                  style={{ fontSize: 10, letterSpacing: '0.08em', color: 'var(--text-secondary)', opacity: 0.8 }}
-                >
-                  Last 24 hours
-                </span>
-                <div className="flex items-center gap-[2px] text-[12px]" style={{ color: 'var(--text-secondary)', opacity: 0.8 }}>
-                  <span className="mr-0.5">less</span>
-                  {[
-                    { f: 0.3, a: state.theme === 'light' ? 0x40 / 255 : 0x24 / 255 },
-                    { f: 0.78, a: state.theme === 'light' ? 0x80 / 255 : 0x52 / 255 },
-                    { f: 1, a: state.theme === 'light' ? 0xb3 / 255 : 0x85 / 255 },
-                    { f: 1, a: state.theme === 'light' ? 0xe6 / 255 : 0xcc / 255 },
-                  ].map((d, i) => (
-                    <span
-                      key={i}
-                      className="rounded-full inline-block"
-                      style={{
-                        width: 6 * d.f,
-                        height: 3 * d.f,
-                        backgroundColor: 'var(--text-secondary)',
-                        opacity: d.a,
-                      }}
-                    />
-                  ))}
-                  <span className="ml-0.5">more</span>
+                  <span>24h</span>
+                  <span>18h</span>
+                  <span>12h</span>
+                  <span>6h</span>
+                  <span>now</span>
                 </div>
               </div>
             </div>
@@ -812,9 +801,7 @@ export const HomeScreen: React.FC = () => {
                     </div>
                   )}
                 </div>
-                <JoinedTogglePair
-                  leftLabel="Allowed"
-                  rightLabel="Blocked"
+                <SeparateSeriesPills
                   rightSelected={topAppsBlocked}
                   onSelectLeft={() => {
                     setTopAppsBlocked(false);
@@ -895,10 +882,28 @@ export const HomeScreen: React.FC = () => {
   return (
     <div className="flex flex-col h-full w-full" style={{ backgroundColor: 'var(--bg)' }}>
       <div className="flex-1 rethink-scroll pb-8">
+        {/* Spaced RETHINK wordmark matching home-allowed.webp and home-stopped.webp */}
+        <div
+          className={state.alpha ? '' : 'small-caps'}
+          style={{
+            paddingLeft: 24,
+            paddingRight: 24,
+            paddingTop: 18,
+            fontSize: 26,
+            fontWeight: 500,
+            letterSpacing: 7,
+            lineHeight: 1.1,
+            opacity: 0.62,
+            color: 'var(--text-primary)',
+          }}
+        >
+          {state.alpha ? 'RETHINK α' : 'RETHINK'}
+        </div>
+
         {/* Protection Row */}
         <div
           className="flex items-center gap-2"
-          style={{ paddingTop: 16, paddingLeft: 26, paddingRight: 26, minHeight: 40 }}
+          style={{ paddingTop: 6, paddingLeft: 24, paddingRight: 24, minHeight: 32 }}
         >
           <button
             type="button"
@@ -907,16 +912,14 @@ export const HomeScreen: React.FC = () => {
                 pushRoute({ name: 'appInfo', appId: state.apps[0]?.id ?? 1 });
               }
             }}
-            className="flex-1 text-left truncate uppercase font-medium cursor-pointer"
+            className="flex-1 text-left truncate uppercase font-bold cursor-pointer"
             style={{
-              fontSize: 12,
+              fontSize: 12.5,
               letterSpacing: '0.04em',
               color:
-                state.service === 'running'
-                  ? 'var(--text-primary)'
-                  : state.service === 'paused'
+                state.service === 'paused'
                   ? 'var(--accent-warning)'
-                  : 'var(--text-secondary)',
+                  : 'var(--text-primary)',
             }}
           >
             {protectionText}
@@ -929,9 +932,9 @@ export const HomeScreen: React.FC = () => {
             className="truncate text-right font-mono-num select-none"
             style={{
               maxWidth: 120,
-              fontSize: 10,
+              fontSize: 11,
               color: 'var(--text-secondary)',
-              opacity: 0.7,
+              opacity: 0.78,
             }}
           >
             {running ? formatUptime(state.uptimeSeconds) : state.service === 'paused' ? 'paused' : ''}

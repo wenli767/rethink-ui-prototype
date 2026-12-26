@@ -35,20 +35,22 @@ export const ActivityHeatmap: React.FC<{
   light: boolean;
   onCellClick: (intervalIndex: number) => void;
 }> = ({ intervals, blocked, light, onCellClick }) => {
-  const alphas = light ? [0x40, 0x80, 0x80, 0xb3, 0xe6] : [0x24, 0x52, 0x52, 0x85, 0xcc];
-  const fractions = [0.3, 0.78, 0.78, 1, 1];
+  const alphas = light ? [0.22, 0.55, 0.72, 0.88, 1] : [0.28, 0.55, 0.72, 0.88, 1];
+  const fractions = [0.38, 0.72, 0.85, 0.95, 1];
   const cols = 24;
   const rows = 6;
   const width = 320;
-  const height = 60;
+  const height = 96;
   const cellW = width / cols;
   const cellH = height / rows;
-  const baseRadius = 3.2;
+  const baseRadius = 4.5;
+  const activeColor = blocked ? 'var(--accent-bad)' : 'var(--accent)';
+  const emptyColor = light ? 'rgba(75, 80, 91, 0.35)' : 'rgba(138, 145, 156, 0.25)';
 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="w-full h-[60px] mt-1 cursor-pointer select-none"
+      className="w-full h-[96px] mt-1 cursor-pointer select-none"
       role="img"
       aria-label="Activity grid, tap to view details"
       onClick={(e) => {
@@ -66,7 +68,7 @@ export const ActivityHeatmap: React.FC<{
           const interval = intervals[col * rows + row];
           const count = interval ? (blocked ? interval.blocked : interval.allowed) : 0;
           const level = count <= 0 ? 0 : Math.min(4, Math.floor(Math.log10(count)) + 1);
-          const alpha = alphas[level] / 255;
+          const alpha = alphas[level];
           const r = baseRadius * fractions[level];
           return (
             <circle
@@ -74,8 +76,8 @@ export const ActivityHeatmap: React.FC<{
               cx={(col + 0.5) * cellW}
               cy={(row + 0.5) * cellH}
               r={r}
-              fill="currentColor"
-              fillOpacity={alpha}
+              fill={level === 0 ? emptyColor : activeColor}
+              fillOpacity={level === 0 ? 1 : alpha}
             />
           );
         })

@@ -1,66 +1,60 @@
 # RethinkDNS React Replica — Checklist
 
-This checklist tracks fidelity against the authoritative Android Kotlin/XML sources under `/reference/`, plus remaining gaps and un-audited screens.
+This checklist tracks visual and behavioral fidelity against the **26 Android captures** in [`reference/captures/README.md`](reference/captures/README.md) and the authoritative Kotlin/XML sources under `/reference/`.
 
-## Visual Comparison Status
-- [26 Android captures](reference/captures/README.md) available. Visual comparison pending. Record the capture name, preview width, state, differences and interaction result per comparison. Keep unseen states and masked details marked unverified.
-- Colors, spacing, typography, card radii (`8dp` default `MaterialCardView`, `16dp` Stats usage / Home Assist, `18dp` Home Proxy/Apps/Logs, `24dp` Home DNS), bottom navigation bar, and **122 extracted SVG icons** in `src/components/iconData.ts` are derived directly from `/reference/android/.../*.xml.txt` and `appearance.md`.
-- Local drawable bitmaps in `/public/assets/` come from `/reference/`. No generated images or external URLs are used.
-- Wait for user approval before redesigning anything.
+## Status Summary
+- All 26 Android captures inspected as visual baseline (no screenshots, privacy masks, or Android system bars rendered in the app).
+- Dark palette tokens, `18px` grouped cards with inset dividers, M3 `52×32px` switches, `RETHINK` spaced wordmark, and screen layouts aligned to the captures while preserving real interactive components, fictional local fixture data, and simulated actions.
+- All **95 icon names** used across `src/` match entries in `src/components/iconData.ts` (**122 extracted SVG icons; 0 missing**).
+- **Waiting for user approval before any redesign.**
 
 ## Hidden Simulation Controls
 - Press **Alt+D** (or **Ctrl+Shift+D**) or **hold the Home uptime text for 1 second** to open the simulation drawer.
-- All 26 scenarios from `/src/data/scenarios.json`, Reset, theme/font-scale toggles, network/DNS/handshake/permission toggles, system flags, and repeatable **"Simulate lookup (Reader → ads.example)"**.
+- Includes all 26 scenarios from `/src/data/scenarios.json`, Reset, theme/font-scale toggles, network/DNS/handshake/permission toggles, system flags, and repeatable **"Simulate lookup (Reader → ads.example)"**.
 - No visible demo toolbar in normal usage.
 
-## Audited Screens (Home, Configure, DNS, Stats)
-- [x] **Home** (`HomeContent.kt.txt`, `HomeScreenFragment.kt.txt`, `view_home_logs_traffic.xml.txt`)
-  - Real horizontal pointer swipe gestures on both the Firewall Rules pager (`>=32px`) and Logs pager (`>=36px`); removed invented always-visible `‹ ›` buttons on the Logs card.
-  - `disableLogsCard()`: hides the entire Logs card when stopped or `logging === false` (removed invented placeholder).
-  - `applyProxyHealthColorScheme()`: semantic accent colors only when `rpnActive` is true; stepped monochrome alpha (`1.0 / 0.6 / 0.35`) for non-RPN proxies; `Stopped` column always neutral `0.35` alpha.
-  - `disabledDnsCard()`: shows `DNS · off` at `0.75` alpha and hides latency.
-  - `disableAppsCard()`: dims 2×2 metric grid (`0.35` alpha), hides `APPS` label, leaves total blank.
-  - Rules card: `0.45` alpha and `0` counts when `!firewallActive`.
-  - Logs Activity & Top Apps pages: `0.7` alpha on unselected header, joined shared-stroke toggle pairs, pill legend swatches (`6×3`), `TrafficSplineChart` `1:2:2:2:1` bottom axis (`24h | 18h | 12h | 6h | now`), `"Nothing to show yet"` empty state.
-- [x] **Configure** (`SettingsMenus.kt.txt`, `SettingsComponents.kt.txt`)
-  - Default `SettingsCard` aligned to `8dp` corner radius, `5dp` vertical padding, `8dp` horizontal margin.
-  - Verbatim `strings.xml` titles/descriptions, `RETHINK` / `RETHINK α` (`24px`, `6px` tracking, `0.55` opacity), `11px` subtitle (`0.45` opacity), `56px` group label left inset, `16px` row padding, `16px` icon-to-text gap, `100px` bottom nav clearance, debug-gated `Advanced` row.
-- [x] **DNS** (`DnsSettingsScreen.kt.txt`, `DnsProtocolGrid.kt.txt`, `strings.xml.txt`)
-  - Removed invented 4-tab bar (`Configure | Providers | Blocklists | Logs`).
-  - Exact `Global` header row with Restore defaults confirmation dialog (`Cancel` / `Proceed`) and spinning Refresh action; conditional automation warning card.
-  - Radio card: `System DNS` (with `ic_info_white_16` info dialog + `Copy`/`Okay`), `Other DNS` → new `DnsProtocolGridScreen`, `Rethink DNS`, `Smart DNS`, and 50%-alpha connected status row.
-  - Exact `Rules`, `Filtering`, and `Advanced` cards with verbatim `strings.xml` copy, 7 newly extracted exact Android icons (`ic_info_white_16`, `ic_fav_icon`, `ic_prevent_dns_proxy`, `ic_undelegated_domain`, `ic_captive_portal_setting`, `ic_use_fallback_bypass`, `ic_arrow_down_small`), `60px` inset row dividers, inverted `Never proxy DNS`, and app-backed `DNSProxy` gating on `Never proxy DNS` and `Prevent DNS leaks`.
-  - New `DnsProtocolGridScreen`: 6 square cards (`DoH`, `DoT`, `DC`, `DNS 53`, `ODoH`, `RDNS`) with colored trait dots, 2-col (`<480px`) / 3-col (`>=480px`) grid, active border highlight, and `fast / private / secure / anonymous` legend.
-- [x] **Stats** (`SummaryStatisticsScreen.kt.txt`, `SummaryFilterSheetContent.kt.txt`, `strings.xml.txt`)
-  - Replaced invented `Stats` top bar, `"Open logs →"` shortcut, single donut card, and hardcoded country percentages.
-  - Exact `RETHINK` / `RETHINK α` header (`0.5` alpha) + `"Detect and block network security threats"`, joined `List | Insights` 32px icon buttons (`ic_view_list` / `ic_view_chart`), Filter button with red oval badge count, centered joined 3-segment time bar (`1 hr | 24 hr | 7 day`, defaulting to `1 hr`).
-  - `TrafficUsage` card (`16dp` radius, `1dp` accent border): 3 divider-separated KPI columns (`Unmetered | Metered | Overall`) in Insights mode; stacked progress bar + 3 `18px` circle legend rows in List mode.
-  - Exact 11 sections in `summarySectionOrder` gated by active filters + `dnsActive` / `firewallActive`, with `Close All` confirmation dialog on `Top Active Connections` and `Show All` buttons.
-  - Insights mode uses `96px` stepped-alpha donuts + `3px` progress bars; List mode renders compact rows.
-  - `SummaryStatsFilterSheet` matches `SummaryFilterSheetContent.kt.txt` (`Filter sections`, `select all`, flow chips for Apps/Countries/Providers/Blocklists/Domains/IPs, full-width `Apply`) synced directly with `SummaryStatsScreen`.
+## 26-Capture Visual Comparison Table
 
-## Known Gaps Within Audited Screens
-- Stats `Most Contacted Countries` Insights mode omits the Android `AppCountryMap` vector world map rather than inventing an inaccurate map silhouette.
-- Stats provider/country names are derived locally from sample event hostnames/IPs (no GeoIP/ASN database in browser).
-- Six extra DNS UI toggles (`Use in-app downloader`, `Prompt on blocklist updates`, `Advanced DNS filtering`, `Show website icon`, `Use System DNS for undelegated domains`, `Use System DNS on captive portals`, `DNS for bypass`) persist locally via `localStorage` and reset via DNS Restore Defaults, rather than being stored inside `scenarios.json`.
-- Native Android system fonts, dynamic Material You wallpaper theming, spring physics, and ripple animations are approximated with standard web CSS/Tailwind.
-- `DnsDetailScreen` still accepts optional `tab` in its route type for backwards compatibility with callers, though it always renders the single authoritative `DnsSettingsScreen` layout.
+Note: Captures show phone-width dark-theme Android UI. Preview comparison targets `390–430px` mobile viewport width; masked user details, real app/account data, and Android system bars are intentionally omitted and replaced with fictional local fixtures.
 
-## Screens Not Yet Audited Against Authoritative Android Source
-These screens exist and work from the initial replica pass, but have **not** yet gone through this line-by-line Android Kotlin/XML fidelity audit:
-- [ ] `Apps` (`AppListScreen`, `AppInfoScreen`, `AppRuleSheet`)
-- [ ] `Firewall` (`FirewallSettingsScreen`, `UniversalFirewallScreen`, `CustomRulesScreen`, `RulesImportSheet`)
-- [ ] `Proxy` & `WireGuard` (`ProxySettingsScreen`, `CustomProxyListScreen`, `CustomProxyEditorScreen`, `OrbotBottomSheet`, `WgMainScreen`, `WgDetailScreen`, `WgEditorScreen`, `WgIncludeAppsScreen`)
-- [ ] `Network` & `Settings` (`TunnelSettingsScreen`, `AntiCensorshipScreen`, `MiscSettingsScreen`, `AdvancedSettingsScreen`, `AutomationScreen`, `PingTestScreen`, `ConnectionCheckScreen`, backup/bug/pcap sheets)
-- [ ] `Logs` & `DetailedStats` (`DetailedStatsScreen`, `NetworkLogsScreen`, `ConnTrackerBottomSheet`, `ConsoleLogsScreen`, `EventsScreen`)
-- [ ] `RPN & Billing` (`RethinkPlusScreen`, `ServerSelectionScreen`, `RpnConfigDetailScreen`, `RpnBypassAppsScreen`, `RpnRemoteServiceScreen`, `RpnManagePurchaseScreen`, `PurchaseHistoryScreen`, `ServerOrderHistoryScreen`, `CheckoutScreen`, recovery/conflict/exclude sheets)
-- [ ] `About` & `Utilities` (`AboutScreen`, `WelcomeScreen`, `PauseScreen`, `AlertsScreen`, `AppLockScreen`, `SupportScreen`, `TcpProxyScreen`, `BubbleScreen`, `RethinkBasicConfigScreen`, `TourOverlay`)
+| Capture | Screen / State | Preview Width | Changes Applied & Differences | Interaction Status |
+|---|---|---|---|---|
+| `home-allowed.webp` | Home — running, Allowed selected | 390–430px | Added spaced `RETHINK` wordmark, bold `PROTECTED WITH RPN` / `NOT PROTECTED`, `ActivityHeatmap` `96px` `24×6` dot grid, separate rounded `Allowed` / `Blocked` pills with `1.5px` active border. Uses fixture counts instead of real traffic. | Simulated / interactive |
+| `home-allowed-alt.webp` | Home — running, Logs Activity page | 390–430px | Single big total + inline `• ALLOWED` / `• BLOCKED` legend + `24h 18h 12h 6h now` bottom axis; horizontal pointer swipe between Logs pages. | Simulated / interactive |
+| `home-blocked.webp` | Home — running, Blocked selected | 390–430px | Pink `--accent-bad` heatmap dots & active `Blocked` pill border; Assist card shows pink `Blocked` label when recent blocks exist. | Simulated / interactive |
+| `home-stopped.webp` | Home — stopped | 390–430px | Shows `NOT PROTECTED` and hides Logs card (`disableLogsCard`). Differs from native notification/VPN prompt (simulated dialog). | Simulated / interactive |
+| `home-paused.webp` | `PauseScreen` — paused countdown | 390–430px | No bottom nav; centered `RETHINK` + `taking a nap...`, bold white `PAUSED`, `64px` blue monospace countdown, 3 filled white circle buttons (`−`, larger `■`, `+`), `Resume now` button, firewall note text. | Simulated / interactive |
+| `home-mode.webp` | `HomeModeSheet` | 390–430px | Centered `Choose mode` + refresh icon, circle-slash warning with underlined `edit proxy settings`, 3 radio rows with colored left icons (green globe `DNS (battery saver)`, amber cloud `Firewall`, pink shield `DNS and Firewall (default)`). | Simulated / interactive |
+| `home-interval.webp` | `LogIntervalSheet` | 390–430px | Date range label, joined pill-ended `10 min \| 1 hr \| 24 hr` bar, two equal cyan-bordered summary boxes (`ALLOWED` / `BLOCKED`), expandable app rows with down chevron. | Simulated / interactive |
+| `blocked-apps.webp` | `FirewallAssistSheet` — Apps tab | 390–430px | Rounded icon square + bold `Recently Blocked` + refresh, joined pill `Apps (N) \| Domains (N)`, green-tinted `Allow (15 min)` and `Trust` pill buttons. Uses fictional app fixtures. | Simulated / interactive |
+| `blocked-domains.webp` | `FirewallAssistSheet` — Domains tab | 390–430px | Same header/tabs plus `Filter domains or apps` search box and green-tinted `Allow (15 min)` / `Trust` actions. Masked domains replaced by fixture `.example` hosts. | Simulated / interactive |
+| `configure.webp` | Configure tab | 390–430px | `RETHINK` wordmark, `18px` grouped cards with `56px` inset `1px` dividers (`var(--divider)`), M3 switches, `56px` group labels, debug-gated `Advanced`. | Simulated / interactive |
+| `dns.webp` | `DnsDetailScreen` | 390–430px | `18px` cards with `12px` horizontal margin, pink `Disabled` (or green `N enabled`) under `On-device blocklists`, verbatim Android labels and extracted icons, protocol grid route. | Simulated / interactive |
+| `dns-blocklists.webp` | `BlocklistsScreen` | 390–430px | Centered pill `Simple \| Advanced` selector, pink `Security` & `Privacy` headings, individual `16px` cards with `5px` left green/amber color strip & square checkboxes, fixed `Discard` / `Apply (RDNS Plus)` footer. | Simulated / interactive |
+| `stats.webp` | `SummaryStatsScreen` | 390–430px | Defaults to `Insights` mode, pill-ended `List \| Insights` and `1 hr \| 24 hr \| 7 day` toggles, green-tinted `Show All` pills, 11 sections with stepped-alpha donuts. **Gap:** omits `AppCountryMap` vector world map (no fake map silhouette invented). | Simulated / interactive |
+| `apps.webp` | `AppListScreen` | 390–430px | Pill search bar (`Search apps by uid, name`) with inline refresh & filter icons, horizontal chips (`All`, `Allowed`, `Blocked`, etc.), `Showing all apps` underlined status, info + 6-icon toolbar, `16px` individual app cards with paired bordered Wi-Fi & mobile signal buttons. Fictional app names/icons. | Simulated / interactive |
+| `firewall.webp` | `FirewallSettingsScreen` | 390–430px | Separate blue `Universal` and `Per App` headings, `18px` cards with `56px` inset divider (`Universal firewall rules`, `IP & Port rules`, `Per app IP / Domain rules`), icons left, chevrons right. | Simulated / interactive |
+| `firewall-universal.webp` | `UniversalFirewallScreen` | 390–430px | Unboxed rule list (no outer card), `Universal` heading + description, leading icons, right M3 switches, `• N >` counter rows, `3px` blue bottom bar on active rules. | Simulated / interactive |
+| `proxy.webp` | `ProxySettingsScreen` | 390–430px | Separate `RPN` (with refresh icon), `WireGuard`, `Orbot` (down-chevron disclosure), and `Other` (`SOCKS5 Proxy`, `HTTP Proxy` + inset divider) cards; existing `App Routing & Health` card kept below. | Simulated / interactive |
+| `anti-censorship.webp` | `AntiCensorshipScreen` | 390–430px | `TECHNIQUE` heading + description, `18px` radio card (`None`, `Auto`, `TCP`, `TCP/TLS`, `Desync`, `Hybrid`) with verbatim descriptions, `STRATEGY` heading + retry mode chips and split offset slider. | Simulated / interactive |
+| `logs-network.webp` | `NetworkLogsScreen` | 390–430px | Primary `Network \| DNS` tabs with blue bottom underline + right icon toggle for extra `Rethink`/`WireGuard` filters, pill search bar (`Search apps, IPs, domains`) with inline filter & trash icons, full-width stacked divider rows with down chevron and red dot for blocked rows. | Simulated / interactive |
+| `network.webp` | `TunnelSettingsScreen` | 390–430px | `Network` heading + right restore icon, top `18px` card with `Stall on network loss`, `Enable network visibility`, `Do not route Private IPs`, and `Do not route carrier IPs` with pink `NEW` pill badge; extra tunnel/diagnostic cards kept below. | Simulated / interactive |
+| `settings.webp` | `MiscSettingsScreen` | 390–430px | `General` heading + `18px` card (`Check for app updates`, `Backup & Restore` inline disclosure, `Remember uninstalled apps`, `Firewall Bubble`, `Show provider information` with IPinfo attribution), followed by `Logs`, `Appearance & Language`, `System & Security`, and `Preview Flags`. | Simulated / interactive |
+| `rpn-dashboard.webp` | `ServerSelectionScreen` | 390–430px | Green-tinted gradient dot-matrix activity card (`-24H / -12H / now`, account & settings icons), 4 equal shortcut tiles (`Relay`, `Bypass apps`, `Stats`, `Connect`), dashed `Add location` card, pill search + filter circle, alphabetical location rows with star/chevron, floating pink square-stop FAB. Uses fixture server list instead of 123 live locations. | Simulated / interactive |
+| `rpn-location.webp` | `RpnConfigDetailScreen` | 390–430px | `Actions` card with two green-tinted pills (`Apps... >`, `Logs >`), `Advanced` card (`Relay`, `Lockdown`, `Always-on`), `Automation` card (`Mobile only (experimental)`, `Wi-Fi only (experimental)`, `(All SSIDs)` input). | Simulated / interactive |
+| `rpn-account.webp` | `RpnManagePurchaseScreen` (account state) | 390–430px | Green gradient `CURRENT PLAN` card, `Run test` card, `PLAN DETAILS` card (`Manage Purchase`, `Order History`, `Server order history`, `Restore Defaults`), `CONTACT` card (`Contact Support`), local dolphin graphic. Real account details omitted/simulated. | Simulated / interactive |
+| `rpn-purchase.webp` | `RpnManagePurchaseScreen` (purchase state) | 390–430px | Same card structure with channel-gated `Resubscribe` row, local `/assets/dolphin_happy_globe.webp` + `"Leave only ripples."`. Real Google Play billing omitted (local simulation only). | Simulated / interactive |
+| `about.webp` | `AboutScreen` | 390–430px | Spaced `RETHINK` wordmark + `"Detect and block network security threats"`, `18px` intro card with verbatim copy + outlined `Manage RPN` button, paired `Telegram` (`help & feedback`) & `Bug report` (`email crash logs`) outlined pill buttons, `App` heading + `Check for app updates`. Tour, welcome & project links kept below. | Simulated / interactive |
 
-## Unresolved / Simulated-External Controls
-- External URLs, VPN tunnel, Always-on VPN settings, battery optimization, biometrics, automation intents, backup/restore, PCAP capture, QR scan, file import, Ping test, and Rethink+ billing are strictly local simulations with no network calls or device actions.
-- Language switcher updates the displayed language label only (copy remains English).
+## Remaining Known Gaps & Unverified States
+- **Omitted world map in Stats:** `Most Contacted Countries` Insights mode omits Android's `AppCountryMap` vector map rather than inventing an inaccurate silhouette.
+- **Channel / billing / device masks:** Google Play billing controls, masked user account emails/tokens, live 123-location RPN inventory, real GeoIP/ASN lookups, and Android system bars are intentionally not reproduced.
+- **Typography & motion:** Native Android system fonts, Material You wallpaper dynamic theming, spring physics, and ripple shaders are approximated with CSS/Tailwind.
+- **Extra local sub-screens not captured in the 26 screenshots** (`AppInfoScreen`, `CustomRulesScreen`, `CustomProxyListScreen`, `CustomProxyEditorScreen`, `WgMainScreen`, `WgDetailScreen`, `WgEditorScreen`, `WgIncludeAppsScreen`, `AdvancedSettingsScreen`, `AutomationScreen`, `PingTestScreen`, `ConnectionCheckScreen`, `DetailedStatsScreen`, `ConsoleLogsScreen`, `EventsScreen`, `CheckoutScreen`, `PurchaseHistoryScreen`, `ServerOrderHistoryScreen`, `WelcomeScreen`, `AlertsScreen`, `AppLockScreen`, `SupportScreen`, `TcpProxyScreen`, `BubbleScreen`, `RethinkBasicConfigScreen`) remain functional with simulated local data and shared theme tokens; they are **unverified visually** against captures because no capture exists for them.
+- **External actions:** External URLs, VPN tunnel creation, Always-on VPN settings, biometrics, automation intents, backup/restore, PCAP capture, QR scan, file import, Ping probes, and Rethink+ billing are local simulations only.
+- **Language switcher:** Updates the displayed label only (copy remains English).
 
 ## Verification Notes
 - All 95 icon names referenced across `src/` match entries in `src/components/iconData.ts` (122 total extracted icons; 0 missing).
 - `/reference/` directory left untouched; no `.kt.txt`/`.xml.txt` files bundled into the app.
-- Build and TypeScript check status: verified via co-executed `compile_applet` and `lint_applet` at the end of this pass.
+- Build and lint verified via co-executed `compile_applet` and `lint_applet`.
