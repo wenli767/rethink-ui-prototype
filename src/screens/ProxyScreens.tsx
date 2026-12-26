@@ -564,7 +564,7 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
       type: 'dialog',
       title: 'Manual intervention required',
       message: isOrbotDns
-        ? 'Rethink has stopped forwarding connections to Orbot, but Orbot maybe running in the background.\\n\\nRethink is setup to forward DNS queries to Orbot. Change as required.'
+        ? 'Rethink has stopped forwarding connections to Orbot, but Orbot maybe running in the background.\n\nRethink is setup to forward DNS queries to Orbot. Change as required.'
         : 'Rethink has stopped forwarding connections to Orbot, but Orbot maybe running in the background.',
       actions: [
         { label: 'Dismiss', onClick: closeTopOverlay },
@@ -626,7 +626,7 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
               onClick={() => openOverlay({
                 type: 'dialog',
                 title: 'Orbot and Proxies',
-                message: 'Orbot is a free proxy app that empowers other apps to use the Internet more securely.\\n\\nOrbot uses Tor to encrypt your Internet traffic which helps you bypass censorship and defend against forms of network surveillance that threaten personal freedom and privacy.\\n\\nTCP Proxy: Rethink forwards only TCP connections of included apps to Orbot.\\n\\nHTTP Proxy: Rethink establishes HTTP CONNECT tunnel to Orbot and forwards only TCP connections of included apps.',
+                message: 'Orbot is a free proxy app that empowers other apps to use the Internet more securely.\n\nOrbot uses Tor to encrypt your Internet traffic which helps you bypass censorship and defend against forms of network surveillance that threaten personal freedom and privacy.\n\nTCP Proxy: Rethink forwards only TCP connections of included apps to Orbot.\n\nHTTP Proxy: Rethink establishes HTTP CONNECT tunnel to Orbot and forwards only TCP connections of included apps.',
                 actions: [{ label: 'Dismiss', onClick: closeTopOverlay }],
               })}
               className="p-2 rounded-full cursor-pointer"
