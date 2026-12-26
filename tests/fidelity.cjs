@@ -170,10 +170,36 @@ if (output) fs.mkdirSync(output, {recursive:true});
     for (const [label,image] of Object.entries({Apps:'apps',Firewall:'firewall',DNS:'dns',Proxy:'proxy','Anti-censorship':'anti-censorship',Network:'network',Settings:'settings',Logs:'logs-network'})) {
       await click(label); await shot(image);
       if(label==='Firewall'){ await click('Universal firewall rules'); await shot('firewall-universal'); await back(); }
-      if(label==='DNS'){await click('On-device blocklists');await shot('dns-blocklists'); await back();}
+      if(label==='DNS'){
+        await click('Rethink DNS');
+        await click('Add server');
+        await shot('dns-blocklists');
+        await back();
+        await back();
+      }
+      if(label==='Anti-censorship'){
+        await p.getByRole('radio',{name:'Technique TCP'}).click();
+        assert.equal((await state()).preferences.antiCensorshipMode,'tcp');
+        await p.getByRole('radio',{name:'Retry Always'}).click();
+        assert.equal((await state()).preferences.antiCensorshipRetryStrategy,'afterSplit');
+        await p.getByRole('radio',{name:'Technique None'}).click();
+        assert.equal((await state()).preferences.antiCensorshipRetryStrategy,'never');
+      }
       await back();
     }
     await tap('Stats'); await shot('stats');
+    const donut = p.locator('.stats-insight-donut').first();
+    assert.equal(Math.round(await donut.evaluate(el=>el.getBoundingClientRect().width)),96);
+    const statsHeader = p.locator('.stats-section-header').first();
+    const headerSpacing = await statsHeader.evaluate(el=>({
+      top:getComputedStyle(el).paddingTop,
+      bottom:getComputedStyle(el).paddingBottom
+    }));
+    assert.deepEqual(headerSpacing,{top:'20px',bottom:'8px'});
+    const statsMap = p.getByRole('img',{name:'Most contacted countries'});
+    await statsMap.scrollIntoViewIfNeeded();
+    const statsMapBox = await statsMap.boundingBox();
+    assert.ok(Math.abs(statsMapBox.height/statsMapBox.width - 790/2000) < 0.01);
     await tap('About'); await shot('about');
     await tap('RPN'); await shot('rpn-dashboard');
     await p.getByRole('button',{name:/Mexico idle/i}).click();
@@ -239,7 +265,7 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await expectText('Most Blocked IPs'); await back();
     console.log('Filter rollback, scoped changes, log counters, network reset, country map and Show All passed');
     await scenario('capturedHome'); await tap('Configure'); await click('DNS');
-    await click('On-device blocklists');
+    await click('Rethink DNS'); await click('Add server');
     const baseLists = (await state()).blocklists;
     await click('Malware'); await tap('Advanced');
     const firstTag = btn('Toggle Malware 1');
@@ -250,11 +276,17 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await back(); await expectText('Save Changes'); await tap('Continue');
     await tap('Discard');
     assert.deepEqual((await state()).blocklists,baseLists);
-    await click('On-device blocklists'); await click('Spam'); await tap('Apply (RDNS Plus)');
-    await expectText('3 enabled');
-    assert.deepEqual((await state()).blocklists,baseLists.map(b=>b.source==='local'&&b.group==='spam'?{...b,enabled:true}:b));
-    await click('On-device blocklists'); await click('Spam'); await back(); await tap('Apply');
+    await click('Rethink DNS'); await click('Add server'); await click('Spam'); await tap('Apply (RDNS Plus)');
+    assert.deepEqual((await state()).blocklists,baseLists.map(b=>b.source==='remote'&&b.group==='spam'?{...b,enabled:true}:b));
+    await click('Add server'); await click('Spam'); await tap('Apply (RDNS Plus)');
     assert.deepEqual((await state()).blocklists,baseLists);
+    await back(); await click('On-device blocklists');
+    const localBase = (await state()).blocklists;
+    await click('Spam'); await tap('Apply (On-device)');
+    await expectText('3 enabled');
+    assert.deepEqual((await state()).blocklists,localBase.map(b=>b.source==='local'&&b.group==='spam'?{...b,enabled:true}:b));
+    await click('On-device blocklists'); await click('Spam'); await tap('Apply (On-device)');
+    assert.deepEqual((await state()).blocklists,localBase);
     await back(); await click('Proxy'); await click('Setup WireGuard');
     await tap('Add WireGuard profile'); await tap('Create profile');
     await p.locator('input:visible').first().fill('Test tunnel');
@@ -266,7 +298,7 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await click('Delete profile'); await tap('Cancel');
     await click('Delete profile'); await tap('Delete');
     assert.equal((await state()).profiles.some(profile=>profile.name==='Test tunnel'),false);
-    console.log('Blocklist drafts, scoped Apply, Discard, Back and WireGuard profile round trip passed');
+    console.log('Remote and local blocklist scopes, draft rollback, Apply and WireGuard profile round trip passed');
     await scenario('capturedHome'); await tap('RPN');
     await tap('Add location');
     assert.ok(await p.getByPlaceholder('Search countries or location...').evaluate(el=>el===document.activeElement));
