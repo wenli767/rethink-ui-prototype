@@ -29,6 +29,8 @@ export const ProxySettingsScreen: React.FC = () => {
   const httpEnabled = state.proxies.filter((proxy) => proxy.type === 'HTTP' && proxy.enabled);
   const orbot = state.proxies.find((proxy) => proxy.type === 'Orbot');
   const orbotMode = orbot?.orbotProxyType ?? (orbot?.enabled ? 'SOCKS5' : 'NONE');
+  const activeResolver = state.resolvers.find((resolver) => resolver.id === state.resolver);
+  const isOrbotDns = activeResolver?.type === 'DNSProxy' && activeResolver.appBacked === true;
   const isRpnOwned = state.rpnActive || state.subscription === 'valid';
   const canEnableProxy = state.mode !== 'dns';
   const proxyLockdown = Boolean(state.network.wgGlobalLockdown);
@@ -67,11 +69,11 @@ export const ProxySettingsScreen: React.FC = () => {
   const orbotDescription = !state.orbotInstalled
     ? 'Tap here to install Orbot'
     : orbotMode === 'SOCKS5'
-      ? 'Forwarding TCP connections to Orbot.'
+      ? `Forwarding ${isOrbotDns ? 'DNS and TCP' : 'TCP'} connections to Orbot.`
       : orbotMode === 'HTTP'
         ? 'HTTP Proxy is set.'
         : orbotMode === 'HTTP_SOCKS5'
-          ? 'Forwarding TCP to Orbot, HTTP Proxy also set.'
+          ? `Forwarding ${isOrbotDns ? 'DNS and TCP' : 'TCP'} to Orbot, HTTP Proxy also set.`
           : 'One-click Tor-as-a-Proxy (Orbot) setup.';
 
   return (
@@ -544,6 +546,10 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
   };
 
   const selectMode = (next: 'NONE' | 'SOCKS5' | 'HTTP' | 'HTTP_SOCKS5') => {
+    if (state.network.wgGlobalLockdown) {
+      showToast('Proxy Lockdown is enabled. This setting cannot be changed.');
+      return;
+    }
     if (next === mode) return;
     if (next !== 'NONE') {
       if (!state.hasTunnel) {
