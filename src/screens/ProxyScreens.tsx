@@ -329,7 +329,7 @@ export const CustomProxyEditorScreen: React.FC<{
 
   const toggleApp = (id: number) => {
     if (proxyLockdown) {
-      showToast('Per-app proxy assignment is disabled by Proxy Lockdown.');
+      showToast('Proxy Lockdown is enabled. This setting cannot be changed.');
       return;
     }
     setAssignedApps((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
