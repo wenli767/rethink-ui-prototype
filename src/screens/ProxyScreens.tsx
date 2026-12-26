@@ -324,14 +324,13 @@ export const CustomProxyEditorScreen: React.FC<{
   const [port, setPort] = useState(String(existing?.port ?? (proxyType === 'SOCKS5' ? 1080 : 8080)));
   const [username, setUsername] = useState(existing?.username ?? '');
   const [assignedApps, setAssignedApps] = useState<number[]>(existing?.assignedApps ?? []);
+  const [forwarderAppId, setForwarderAppId] = useState<number | null>(existing?.forwarderAppId ?? null);
+  const [forwarderPickerOpen, setForwarderPickerOpen] = useState(false);
+  const forwarderApp = state.apps.find((app) => app.id === forwarderAppId);
   const [enabled, setEnabled] = useState<boolean>(existing?.enabled ?? false);
   const [error, setError] = useState<string | null>(null);
 
   const toggleApp = (id: number) => {
-    if (proxyLockdown) {
-      showToast('Proxy Lockdown is enabled. This setting cannot be changed.');
-      return;
-    }
     setAssignedApps((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
@@ -352,7 +351,8 @@ export const CustomProxyEditorScreen: React.FC<{
       host: host.trim(),
       port: portNum,
       username: username.trim() || undefined,
-      assignedApps: proxyLockdown ? (existing?.assignedApps ?? []) : assignedApps,
+      assignedApps,
+      forwarderAppId,
       enabled,
     };
     upsertProxy(record);
@@ -443,12 +443,9 @@ export const CustomProxyEditorScreen: React.FC<{
         </SettingsCard>
 
         <GroupLabel>Per-app assignment</GroupLabel>
-        <div style={{ opacity: proxyLockdown ? 0.5 : 1 }}>
         <SettingsCard>
           <div className="px-4 py-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-            {proxyLockdown
-              ? 'Per-app proxy assignment is disabled while Proxy Lockdown is enabled.'
-              : 'Leave all unchecked to apply as a general proxy option, or select specific apps.'}
+            Leave all unchecked to apply as a general proxy option, or select specific apps.
           </div>
           {state.apps.map((app, i) => {
             const checked = assignedApps.includes(app.id);
@@ -481,7 +478,53 @@ export const CustomProxyEditorScreen: React.FC<{
             );
           })}
         </SettingsCard>
+
+        <GroupLabel>Forwarder</GroupLabel>
+        <div style={{ opacity: proxyLockdown ? 0.5 : 1 }}>
+          <SettingsCard>
+            <SettingsRow
+              icon="ic_apps"
+              title="Forwarder"
+              description={forwarderApp?.name ?? 'None'}
+              chevron
+              onClick={() => {
+                if (proxyLockdown) {
+                  showToast('Proxy Lockdown is enabled. This setting cannot be changed.');
+                  return;
+                }
+                setForwarderPickerOpen(true);
+              }}
+            />
+          </SettingsCard>
         </div>
+
+        {forwarderPickerOpen && (
+          <BottomSheet title="Choose forwarder" onClose={() => setForwarderPickerOpen(false)}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={forwarderAppId === null}
+              onClick={() => { setForwarderAppId(null); setForwarderPickerOpen(false); }}
+              className="w-full text-left px-4 py-3 cursor-pointer"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              None
+            </button>
+            {state.apps.map((app) => (
+              <button
+                key={app.id}
+                type="button"
+                role="radio"
+                aria-checked={forwarderAppId === app.id}
+                onClick={() => { setForwarderAppId(app.id); setForwarderPickerOpen(false); }}
+                className="w-full flex items-center gap-3 text-left px-4 py-3 cursor-pointer"
+              >
+                <AppAvatar name={app.name} size={32} />
+                <span className="text-sm" style={{ color: 'var(--text-primary)' }}>{app.name}</span>
+              </button>
+            ))}
+          </BottomSheet>
+        )}
 
         <div className="flex gap-2 px-3">
           <button
