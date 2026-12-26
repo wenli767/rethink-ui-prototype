@@ -291,10 +291,10 @@ export const TunnelSettingsScreen: React.FC = () => {
 export const AntiCensorshipScreen: React.FC = () => {
   const { state, popRoute, updateState, showToast } = useApp();
   const mode = state.preferences.antiCensorshipMode ?? 'none';
-  const value = state.preferences.antiCensorshipValue ?? 40;
-  const [strategy, setStrategy] = useState<'auto' | 'aggressive' | 'safe'>('auto');
+  const retry = state.preferences.antiCensorshipRetryStrategy ?? (mode === 'none' ? 'never' : 'withSplit');
+  const proxyLockdown = Boolean(state.network.wgGlobalLockdown);
 
-  const options = [
+  const techniques = [
     { id: 'none', title: 'None', desc: 'Do not alter packets.' },
     { id: 'auto', title: 'Auto', desc: 'Alter packets as necessary.' },
     { id: 'tcp', title: 'TCP', desc: 'Alter TCP packets.' },
@@ -302,122 +302,174 @@ export const AntiCensorshipScreen: React.FC = () => {
     { id: 'desync', title: 'Desync', desc: 'Send decoy packets as necessary.' },
     { id: 'hybrid', title: 'Hybrid', desc: 'Also uses proxy as necessary.' },
   ] as const;
+  const retryOptions = [
+    { id: 'never', title: 'None', desc: 'On failure, never retry anti-censorship techniques.' },
+    { id: 'withSplit', title: 'Auto', desc: 'Apply anti-censorship techniques when necessary.' },
+    { id: 'afterSplit', title: 'Always', desc: 'Always apply anti-censorship techniques.' },
+  ] as const;
 
-  const setMode = (next: (typeof options)[number]['id']) => {
+  const setMode = (next: (typeof techniques)[number]['id']) => {
+    if (proxyLockdown && next !== 'none' && next !== 'hybrid') {
+      showToast('Proxy Lockdown is enabled. This setting cannot be changed.');
+      return;
+    }
+    updateState((prev) => {
+      const currentRetry = prev.preferences.antiCensorshipRetryStrategy ??
+        ((prev.preferences.antiCensorshipMode ?? 'none') === 'none' ? 'never' : 'withSplit');
+      const nextRetry = next === 'none'
+        ? 'never'
+        : next === 'auto' || next === 'hybrid'
+          ? (proxyLockdown ? 'never' : 'withSplit')
+          : currentRetry;
+      return {
+        ...prev,
+        preferences: {
+          ...prev.preferences,
+          antiCensorshipMode: next,
+          antiCensorshipRetryStrategy: nextRetry,
+        },
+      };
+    });
+  };
+
+  const setRetry = (next: (typeof retryOptions)[number]['id']) => {
+    if (proxyLockdown && next !== 'never') {
+      showToast('Proxy Lockdown is enabled. This setting cannot be changed.');
+      return;
+    }
+    if (mode === 'none' && next !== 'never') {
+      showToast('Pick any anti-censorship option to choose strategy.');
+      return;
+    }
     updateState((prev) => ({
       ...prev,
-      preferences: { ...prev.preferences, antiCensorshipMode: next },
+      preferences: { ...prev.preferences, antiCensorshipRetryStrategy: next },
     }));
-    showToast(`Anti-censorship: ${next}`);
   };
+
+  const heading = (label: string) => (
+    <div
+      className="font-bold"
+      style={{
+        marginLeft: 55,
+        paddingTop: 20,
+        paddingLeft: 5,
+        paddingRight: 5,
+        paddingBottom: 5,
+        fontSize: 16,
+        lineHeight: '21px',
+        fontVariant: 'small-caps',
+        color: 'var(--accent-good)',
+      }}
+    >
+      {label}
+    </div>
+  );
+
+  const description = (text: string) => (
+    <div
+      className="text-xs leading-snug"
+      style={{ padding: 10, color: 'var(--text-secondary)' }}
+    >
+      {text}
+    </div>
+  );
+
+  const optionRow = (
+    id: string,
+    title: string,
+    desc: string,
+    selected: boolean,
+    onSelect: () => void,
+    bottom: number,
+    disabledByLockdown: boolean,
+    ariaLabel: string,
+  ) => (
+    <div
+      key={id}
+      role="radio"
+      aria-label={ariaLabel}
+      aria-checked={selected}
+      aria-disabled={disabledByLockdown}
+      tabIndex={0}
+      onClick={onSelect}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onSelect();
+        }
+      }}
+      className="flex items-center cursor-pointer active:opacity-75"
+      style={{
+        paddingTop: 5,
+        paddingBottom: bottom,
+        paddingLeft: 5,
+        paddingRight: 5,
+        marginBottom: 1,
+        opacity: disabledByLockdown ? 0.5 : 1,
+      }}
+    >
+      <span className="flex items-center justify-center shrink-0" style={{ width: 48, height: 48 }}>
+        <span
+          className="flex items-center justify-center rounded-full"
+          style={{
+            width: 22,
+            height: 22,
+            border: '2px solid ' + (selected ? 'var(--accent)' : 'var(--text-secondary)'),
+          }}
+        >
+          {selected && <span className="rounded-full" style={{ width: 10, height: 10, backgroundColor: 'var(--accent)' }} />}
+        </span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm" style={{ paddingTop: 5, paddingBottom: 5, color: 'var(--text-primary)' }}>
+          {title}
+        </span>
+        <span className="block text-xs" style={{ paddingBottom: 5, color: 'var(--text-secondary)' }}>
+          {desc}
+        </span>
+      </span>
+    </div>
+  );
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
-      <div className="rethink-scroll pb-8">
-        <div className="px-4 pt-5 pb-3">
-          <div className="ml-11 text-sm font-medium tracking-wider uppercase mb-4" style={{ color: 'var(--accent)' }}>
-            TECHNIQUE
-          </div>
-          <div className="text-[13px] mt-1.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
-            Anti-censorship tools can grant internet freedom, but those may not work everywhere. Only attempted on non-proxied connections.
-          </div>
-        </div>
-
-        <SettingsCard>
-          {options.map((item, i) => {
-            const selected = mode === item.id;
-            return (
-              <React.Fragment key={item.id}>
-
-                <div
-                  role="radio"
-                  aria-checked={selected}
-                  tabIndex={0}
-                  onClick={() => setMode(item.id)}
-                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setMode(item.id)}
-                  className="flex items-center gap-9 px-4 min-h-[88px] cursor-pointer active:opacity-75"
-                >
-                  <span
-                    className="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
-                    style={{
-                      border: `2px solid ${selected ? 'var(--accent)' : 'var(--text-secondary)'}`,
-                    }}
-                  >
-                    {selected && (
-                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[15.5px] font-normal leading-tight" style={{ color: 'var(--text-primary)' }}>
-                      {item.title}
-                    </div>
-                    <div className="text-[13px] mt-0.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
-                      {item.desc}
-                    </div>
-                  </div>
-                </div>
-              </React.Fragment>
+      <div className="rethink-scroll pb-16">
+        {heading('technique')}
+        {description('Anti-censorship tools can grant internet freedom, but those may not work everywhere. Only attempted on non-proxied connections.')}
+        <SettingsCard radius={12} paddingVertical={10} marginHorizontal={10}>
+          {techniques.map((item, index) => {
+            const disabled = proxyLockdown && item.id !== 'none' && item.id !== 'hybrid';
+            return optionRow(
+              item.id,
+              item.title,
+              item.desc,
+              mode === item.id,
+              () => setMode(item.id),
+              index >= 4 ? 20 : 5,
+              disabled,
+              'Technique ' + item.title,
             );
           })}
         </SettingsCard>
 
-        <div className="px-4 pt-6 pb-3">
-          <div className="ml-11 text-sm font-medium tracking-wider uppercase mb-4" style={{ color: 'var(--accent)' }}>
-            STRATEGY
-          </div>
-          <div className="text-[13px] mt-1.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
-            Set how retries work for censored connections.
-          </div>
-        </div>
-
-        <SettingsCard>
-          <div className="px-4 py-3.5 flex items-center justify-between gap-2">
-            <span className="text-[14.5px]" style={{ color: 'var(--text-primary)' }}>
-              Retry mode
-            </span>
-            <div className="flex gap-1.5">
-              {(['auto', 'safe', 'aggressive'] as const).map((st) => (
-                <SegmentedChip
-                  key={st}
-                  label={st.charAt(0).toUpperCase() + st.slice(1)}
-                  selected={strategy === st}
-                  onClick={() => {
-                    setStrategy(st);
-                    showToast(`Retry strategy: ${st}`);
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-          {mode !== 'none' && (
-            <>
-              <div style={{ height: 1, marginLeft: 16, marginRight: 16, backgroundColor: 'var(--divider)' }} />
-              <div className="px-4 py-4">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                    Split offset / jitter
-                  </span>
-                  <span className="text-xs font-mono-num" style={{ color: 'var(--accent)' }}>
-                    {value} bytes
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={8}
-                  max={120}
-                  value={value}
-                  onChange={(e) =>
-                    updateState((prev) => ({
-                      ...prev,
-                      preferences: { ...prev.preferences, antiCensorshipValue: Number(e.target.value) },
-                    }))
-                  }
-                  className="w-full accent-[#5bc0f8]"
-                />
-              </div>
-            </>
-          )}
+        {heading('strategy')}
+        {description('Set how retries work for censored connections.')}
+        <SettingsCard radius={12} paddingVertical={10} marginHorizontal={10}>
+          {retryOptions.map((item, index) => {
+            const disabled = proxyLockdown && item.id !== 'never';
+            return optionRow(
+              item.id,
+              item.title,
+              item.desc,
+              retry === item.id,
+              () => setRetry(item.id),
+              index === 2 ? 20 : 5,
+              disabled,
+              'Retry ' + item.title,
+            );
+          })}
         </SettingsCard>
       </div>
     </div>
