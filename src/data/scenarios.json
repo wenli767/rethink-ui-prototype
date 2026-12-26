@@ -4296,6 +4296,11 @@
         }
       ]
     },
+    "proxyLockdown": {
+      "wgGlobalLockdown": true,
+      "service": "running",
+      "hasTunnel": true
+    },
     "onboarding": {
       "service": "stopped",
       "hasTunnel": false,
