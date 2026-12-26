@@ -1,21 +1,206 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../store/useAppState';
 import { formatBytes, resolveReasonLabel } from '../store/scenarios';
 import {
   AppTopBar,
   SettingsCard,
-  GroupLabel,
   BottomSheet,
+  ModalDialog,
   SegmentedChip,
   AppAvatar,
 } from '../components/Controls';
-import { DonutChart } from '../components/HomeCharts';
 import { Icon } from '../components/Icon';
 import type { HistoryEvent } from '../types';
 
+type StatsSectionFilter = 'apps' | 'countries' | 'providers' | 'blocklists' | 'domains' | 'ips';
+type StatsMode = 'list' | 'insights';
+type StatsPeriod = '1h' | '24h' | '7d';
+
+const ALL_SECTION_FILTERS: StatsSectionFilter[] = [
+  'apps',
+  'countries',
+  'providers',
+  'blocklists',
+  'domains',
+  'ips',
+];
+
+const SECTION_FILTER_LABELS: Record<StatsSectionFilter, string> = {
+  apps: 'Apps',
+  countries: 'Countries',
+  providers: 'Providers',
+  blocklists: 'Blocklists',
+  domains: 'Domains',
+  ips: 'IPs',
+};
+
+// Shared filter selection so SummaryStatsScreen and SummaryStatsFilterSheet stay synchronized
+let sharedStatsFilters = new Set<StatsSectionFilter>(ALL_SECTION_FILTERS);
+const statsFilterListeners = new Set<(next: Set<StatsSectionFilter>) => void>();
+
+function useStatsFilters() {
+  const [selected, setSelected] = useState<Set<StatsSectionFilter>>(
+    () => new Set(sharedStatsFilters)
+  );
+  useEffect(() => {
+    const listener = (next: Set<StatsSectionFilter>) => setSelected(new Set(next));
+    statsFilterListeners.add(listener);
+    return () => {
+      statsFilterListeners.delete(listener);
+    };
+  }, []);
+  const apply = (next: Set<StatsSectionFilter>) => {
+    sharedStatsFilters = new Set(next);
+    statsFilterListeners.forEach((fn) => fn(sharedStatsFilters));
+  };
+  return { selected, apply };
+}
+
+type StatsSectionId =
+  | 'top_active_conns'
+  | 'most_allowed_apps'
+  | 'most_blocked_apps'
+  | 'most_contacted_countries'
+  | 'most_connected_asn'
+  | 'most_blocked_asn'
+  | 'most_blocked_blocklists'
+  | 'most_contacted_domains'
+  | 'most_blocked_domains'
+  | 'most_contacted_ips'
+  | 'most_blocked_ips';
+
+interface StatsRowItem {
+  id: string;
+  label: string;
+  metricValue: number;
+  metricText: string;
+  blocked: boolean;
+  appId?: number;
+}
+
+const SECTION_TITLES: Record<StatsSectionId, string> = {
+  top_active_conns: 'Top Active Connections',
+  most_allowed_apps: 'Most Allowed Apps',
+  most_blocked_apps: 'Most Blocked Apps',
+  most_contacted_countries: 'Most Contacted Countries',
+  most_connected_asn: 'Most Contacted Providers',
+  most_blocked_asn: 'Most Blocked Providers',
+  most_blocked_blocklists: 'Most Blocked by Blocklists',
+  most_contacted_domains: 'Most Contacted Domains',
+  most_blocked_domains: 'Most Blocked Domains',
+  most_contacted_ips: 'Most Contacted IPs',
+  most_blocked_ips: 'Most Blocked IPs',
+};
+
+const SUMMARY_SECTION_ORDER: StatsSectionId[] = [
+  'top_active_conns',
+  'most_allowed_apps',
+  'most_blocked_apps',
+  'most_contacted_countries',
+  'most_connected_asn',
+  'most_blocked_asn',
+  'most_blocked_blocklists',
+  'most_contacted_domains',
+  'most_blocked_domains',
+  'most_contacted_ips',
+  'most_blocked_ips',
+];
+
+function inferCountry(ip: string): { code: string; name: string } {
+  const first = Number(ip.split('.')[0]);
+  if (Number.isFinite(first)) {
+    if (first >= 1 && first < 64) return { code: 'US', name: 'US · United States' };
+    if (first >= 64 && first < 128) return { code: 'DE', name: 'DE · Germany' };
+    if (first >= 128 && first < 172) return { code: 'SG', name: 'SG · Singapore' };
+    if (first >= 172 && first < 200) return { code: 'NL', name: 'NL · Netherlands' };
+  }
+  return { code: 'US', name: 'US · United States' };
+}
+
+function inferProvider(evt: HistoryEvent): string {
+  const host = evt.host.toLowerCase();
+  if (host.includes('google') || host.includes('gstatic') || host.includes('youtube')) {
+    return 'Google LLC';
+  }
+  if (host.includes('cloudflare') || evt.ip.startsWith('1.1.')) return 'Cloudflare Inc.';
+  if (host.includes('apple') || host.includes('icloud')) return 'Apple Inc.';
+  if (host.includes('amazon') || host.includes('aws')) return 'Amazon AWS';
+  if (host.includes('meta') || host.includes('facebook') || host.includes('instagram')) {
+    return 'Meta Platforms';
+  }
+  if (host.includes('microsoft') || host.includes('azure')) return 'Microsoft Corp.';
+  return evt.resolver ? `${evt.resolver} Transit` : 'Regional ISP';
+}
+
+const StatsInsightDonut: React.FC<{
+  fractions: number[];
+  blocked: boolean;
+  totalLabel: string;
+}> = ({ fractions, blocked, totalLabel }) => {
+  const size = 96;
+  const ring = size * 0.14;
+  const radius = (size - ring) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const alphas = [1, 190 / 255, 140 / 255, 100 / 255, 70 / 255];
+  const color = blocked ? 'var(--accent-bad)' : 'var(--accent)';
+
+  const sum = fractions.slice(0, 5).reduce((a, b) => a + b, 0);
+  let cumulative = 0;
+
+  return (
+    <div
+      className="relative flex items-center justify-center shrink-0"
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="var(--surface-variant)"
+          strokeWidth={ring}
+        />
+        {sum > 0 &&
+          fractions.slice(0, 5).map((f, idx) => {
+            const share = f / sum;
+            const dash = Math.max(0, share * circumference - 1.5);
+            const offset = -(cumulative * circumference);
+            cumulative += share;
+            if (share * 360 <= 2) return null;
+            return (
+              <circle
+                key={idx}
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke={color}
+                strokeOpacity={alphas[idx] ?? 0.27}
+                strokeWidth={ring}
+                strokeDasharray={`${dash} ${circumference}`}
+                strokeDashoffset={offset}
+                transform={`rotate(-90 ${size / 2} ${size / 2})`}
+              />
+            );
+          })}
+      </svg>
+      <span
+        className="absolute font-mono-num text-center truncate px-2"
+        style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-primary)', maxWidth: size - ring * 2 }}
+      >
+        {totalLabel}
+      </span>
+    </div>
+  );
+};
+
 export const SummaryStatsScreen: React.FC = () => {
-  const { state, pushRoute, openOverlay } = useApp();
-  const [period, setPeriod] = useState<'1h' | '24h' | '7d'>('24h');
+  const { state, pushRoute, openOverlay, showToast } = useApp();
+  const [period, setPeriod] = useState<StatsPeriod>('1h');
+  const [mode, setMode] = useState<StatsMode>('list');
+  const [closeDialogOpen, setCloseDialogOpen] = useState(false);
+  const { selected: activeFilters } = useStatsFilters();
 
   const maxMinutes = period === '1h' ? 60 : period === '24h' ? 1440 : 10080;
   const filtered = useMemo(
@@ -23,250 +208,750 @@ export const SummaryStatsScreen: React.FC = () => {
     [state.history, maxMinutes]
   );
 
-  const allowed = filtered.filter((h) => h.decision === 'allowed').length;
-  const blocked = filtered.filter((h) => h.decision === 'blocked').length;
+  const dnsActive = state.mode !== 'firewall' && state.dns !== 'off';
+  const firewallActive = state.mode !== 'dns';
+
   const totalBytes = filtered.reduce((s, h) => s + (h.bytes || 0), 0);
-  const wifiBytes = filtered.filter((h) => h.network === 'wifi').reduce((s, h) => s + (h.bytes || 0), 0);
-  const mobileBytes = filtered.filter((h) => h.network === 'mobile').reduce((s, h) => s + (h.bytes || 0), 0);
+  const meteredBytes = filtered
+    .filter((h) => h.network === 'mobile')
+    .reduce((s, h) => s + (h.bytes || 0), 0);
+  const unmeteredBytes = Math.max(0, totalBytes - meteredBytes);
+  const unmeteredRatio = totalBytes > 0 ? unmeteredBytes / totalBytes : 0;
 
-  const topApps = useMemo(() => {
-    const map = new Map<number, { appId: number; name: string; count: number; blocked: number; bytes: number }>();
-    for (const h of filtered) {
-      const app = state.apps.find((a) => a.id === h.app);
-      const entry = map.get(h.app) ?? {
-        appId: h.app,
-        name: app?.name ?? `App ${h.app}`,
-        count: 0,
-        blocked: 0,
-        bytes: 0,
-      };
-      entry.count += 1;
-      if (h.decision === 'blocked') entry.blocked += 1;
-      entry.bytes += h.bytes || 0;
-      map.set(h.app, entry);
-    }
-    return Array.from(map.values()).sort((a, b) => b.count - a.count).slice(0, 5);
-  }, [filtered, state.apps]);
+  const badgeCount = useMemo(() => {
+    if (activeFilters.size === 0 || activeFilters.size === ALL_SECTION_FILTERS.length) return null;
+    return activeFilters.size;
+  }, [activeFilters]);
 
-  const topDomains = useMemo(() => {
-    const map = new Map<string, { host: string; count: number; blocked: boolean }>();
+  const sections = useMemo<Record<StatsSectionId, StatsRowItem[]>>(() => {
+    const appName = (id: number) => state.apps.find((a) => a.id === id)?.name ?? `App ${id}`;
+
+    const activeConnsMap = new Map<number, { count: number }>();
+    const allowedAppsMap = new Map<number, { bytes: number }>();
+    const blockedAppsMap = new Map<number, { count: number }>();
+    const countriesMap = new Map<string, { label: string; count: number }>();
+    const allowedAsnMap = new Map<string, number>();
+    const blockedAsnMap = new Map<string, number>();
+    const blocklistMap = new Map<string, number>();
+    const allowedDomainsMap = new Map<string, number>();
+    const blockedDomainsMap = new Map<string, number>();
+    const allowedIpsMap = new Map<string, number>();
+    const blockedIpsMap = new Map<string, number>();
+
     for (const h of filtered) {
-      const entry = map.get(h.host) ?? { host: h.host, count: 0, blocked: false };
-      entry.count += 1;
-      if (h.decision === 'blocked') entry.blocked = true;
-      map.set(h.host, entry);
+      if (h.kind === 'connection' && h.decision === 'allowed' && h.minutesAgo <= 60) {
+        const cur = activeConnsMap.get(h.app) ?? { count: 0 };
+        cur.count += 1;
+        activeConnsMap.set(h.app, cur);
+      }
+      if (h.decision === 'allowed') {
+        const cur = allowedAppsMap.get(h.app) ?? { bytes: 0 };
+        cur.bytes += h.bytes || 0;
+        allowedAppsMap.set(h.app, cur);
+      } else {
+        const cur = blockedAppsMap.get(h.app) ?? { count: 0 };
+        cur.count += 1;
+        blockedAppsMap.set(h.app, cur);
+      }
+
+      const country = inferCountry(h.ip);
+      const cEntry = countriesMap.get(country.code) ?? { label: country.name, count: 0 };
+      cEntry.count += 1;
+      countriesMap.set(country.code, cEntry);
+
+      const provider = inferProvider(h);
+      if (h.decision === 'allowed') {
+        allowedAsnMap.set(provider, (allowedAsnMap.get(provider) ?? 0) + 1);
+      } else {
+        blockedAsnMap.set(provider, (blockedAsnMap.get(provider) ?? 0) + 1);
+      }
+
+      if (h.decision === 'blocked') {
+        const blLabel = resolveReasonLabel(state, h.reasonId, h.reason);
+        blocklistMap.set(blLabel, (blocklistMap.get(blLabel) ?? 0) + 1);
+      }
+
+      if (h.decision === 'allowed') {
+        allowedDomainsMap.set(h.host, (allowedDomainsMap.get(h.host) ?? 0) + 1);
+        allowedIpsMap.set(h.ip, (allowedIpsMap.get(h.ip) ?? 0) + 1);
+      } else {
+        blockedDomainsMap.set(h.host, (blockedDomainsMap.get(h.host) ?? 0) + 1);
+        blockedIpsMap.set(h.ip, (blockedIpsMap.get(h.ip) ?? 0) + 1);
+      }
     }
-    return Array.from(map.values()).sort((a, b) => b.count - a.count).slice(0, 5);
-  }, [filtered]);
+
+    const top5 = (items: StatsRowItem[]) =>
+      items.sort((a, b) => b.metricValue - a.metricValue).slice(0, 5);
+
+    return {
+      top_active_conns: top5(
+        Array.from(activeConnsMap.entries()).map(([id, v]) => ({
+          id: `ac-${id}`,
+          label: appName(id),
+          metricValue: v.count,
+          metricText: String(v.count),
+          blocked: false,
+          appId: id,
+        }))
+      ),
+      most_allowed_apps: top5(
+        Array.from(allowedAppsMap.entries()).map(([id, v]) => ({
+          id: `aa-${id}`,
+          label: appName(id),
+          metricValue: v.bytes,
+          metricText: formatBytes(v.bytes),
+          blocked: false,
+          appId: id,
+        }))
+      ),
+      most_blocked_apps: top5(
+        Array.from(blockedAppsMap.entries()).map(([id, v]) => ({
+          id: `ba-${id}`,
+          label: appName(id),
+          metricValue: v.count,
+          metricText: String(v.count),
+          blocked: true,
+          appId: id,
+        }))
+      ),
+      most_contacted_countries: top5(
+        Array.from(countriesMap.entries()).map(([code, v]) => ({
+          id: `co-${code}`,
+          label: v.label,
+          metricValue: v.count,
+          metricText: String(v.count),
+          blocked: false,
+        }))
+      ),
+      most_connected_asn: top5(
+        Array.from(allowedAsnMap.entries()).map(([name, count]) => ({
+          id: `asn-a-${name}`,
+          label: name,
+          metricValue: count,
+          metricText: String(count),
+          blocked: false,
+        }))
+      ),
+      most_blocked_asn: top5(
+        Array.from(blockedAsnMap.entries()).map(([name, count]) => ({
+          id: `asn-b-${name}`,
+          label: name,
+          metricValue: count,
+          metricText: String(count),
+          blocked: true,
+        }))
+      ),
+      most_blocked_blocklists: top5(
+        Array.from(blocklistMap.entries()).map(([name, count]) => ({
+          id: `bl-${name}`,
+          label: name,
+          metricValue: count,
+          metricText: String(count),
+          blocked: true,
+        }))
+      ),
+      most_contacted_domains: top5(
+        Array.from(allowedDomainsMap.entries()).map(([host, count]) => ({
+          id: `da-${host}`,
+          label: host,
+          metricValue: count,
+          metricText: String(count),
+          blocked: false,
+        }))
+      ),
+      most_blocked_domains: top5(
+        Array.from(blockedDomainsMap.entries()).map(([host, count]) => ({
+          id: `db-${host}`,
+          label: host,
+          metricValue: count,
+          metricText: String(count),
+          blocked: true,
+        }))
+      ),
+      most_contacted_ips: top5(
+        Array.from(allowedIpsMap.entries()).map(([ip, count]) => ({
+          id: `ia-${ip}`,
+          label: ip,
+          metricValue: count,
+          metricText: String(count),
+          blocked: false,
+        }))
+      ),
+      most_blocked_ips: top5(
+        Array.from(blockedIpsMap.entries()).map(([ip, count]) => ({
+          id: `ib-${ip}`,
+          label: ip,
+          metricValue: count,
+          metricText: String(count),
+          blocked: true,
+        }))
+      ),
+    };
+  }, [filtered, state]);
+
+  const sectionAvailable = (id: StatsSectionId): boolean => {
+    const filterMap: Record<StatsSectionId, StatsSectionFilter> = {
+      top_active_conns: 'apps',
+      most_allowed_apps: 'apps',
+      most_blocked_apps: 'apps',
+      most_contacted_countries: 'countries',
+      most_connected_asn: 'providers',
+      most_blocked_asn: 'providers',
+      most_blocked_blocklists: 'blocklists',
+      most_contacted_domains: 'domains',
+      most_blocked_domains: 'domains',
+      most_contacted_ips: 'ips',
+      most_blocked_ips: 'ips',
+    };
+    if (!activeFilters.has(filterMap[id])) return false;
+    if (
+      id === 'most_blocked_blocklists' ||
+      id === 'most_contacted_domains' ||
+      id === 'most_blocked_domains'
+    ) {
+      return dnsActive;
+    }
+    return firewallActive;
+  };
+
+  const detailMetricFor = (id: StatsSectionId): string => {
+    if (id === 'most_contacted_domains' || id === 'most_blocked_domains') return 'domains';
+    if (id === 'most_contacted_countries') return 'countries';
+    return 'apps';
+  };
+
+  const heading = state.alpha ? 'RETHINK α' : 'RETHINK';
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar
-        title="Stats"
-        subtitle={`Summary · Last ${period}`}
-        actions={
-          <button
-            type="button"
-            aria-label="Filter statistics"
-            onClick={() => openOverlay({ type: 'statsFilterSheet' })}
-            className="p-2 rounded-full cursor-pointer"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            <Icon name="ic_filter" size={20} />
-          </button>
-        }
-      />
+      <div
+        className="flex-1 rethink-scroll"
+        style={{ paddingTop: 15, paddingBottom: 100 }}
+      >
+        {/* Header matching SummaryStatisticsScreen.kt.txt lines 55-83 */}
+        <div
+          className="flex items-center"
+          style={{ paddingLeft: 16, paddingRight: 12, paddingBottom: 10 }}
+        >
+          <div className="flex-1 min-w-0" style={{ opacity: 0.5 }}>
+            <div
+              className={state.alpha ? '' : 'small-caps'}
+              style={{
+                fontSize: 24,
+                fontWeight: 500,
+                letterSpacing: 6,
+                color: 'var(--text-primary)',
+                lineHeight: 1.15,
+              }}
+            >
+              {heading}
+            </div>
+            <div
+              className="truncate"
+              style={{
+                fontSize: 11,
+                marginTop: 2,
+                color: 'var(--text-primary)',
+              }}
+            >
+              Detect and block network security threats
+            </div>
+          </div>
 
-      <div className="rethink-scroll pb-24 pt-3 space-y-4">
-        {/* Period chips */}
-        <div className="flex items-center gap-2 px-3">
-          {(['1h', '24h', '7d'] as const).map((p) => (
-            <SegmentedChip key={p} label={p.toUpperCase()} selected={period === p} onClick={() => setPeriod(p)} />
-          ))}
-          <button
-            type="button"
-            onClick={() => pushRoute({ name: 'networkLogs', tab: 'network' })}
-            className="ml-auto text-xs font-medium cursor-pointer"
-            style={{ color: 'var(--accent)' }}
+          {/* Joined 32dp List / Insights mode toggle buttons */}
+          <div
+            className="flex items-center shrink-0"
+            role="group"
+            aria-label="Stats view mode"
+            style={{ marginLeft: 8 }}
           >
-            Open logs →
-          </button>
+            <button
+              type="button"
+              aria-label="List view"
+              aria-pressed={mode === 'list'}
+              onClick={() => setMode('list')}
+              className="flex items-center justify-center cursor-pointer active:opacity-80"
+              style={{
+                width: 34,
+                height: 32,
+                borderTopLeftRadius: 6,
+                borderBottomLeftRadius: 6,
+                border: '1px solid var(--border-subtle)',
+                backgroundColor: mode === 'list' ? 'var(--accent)' : 'var(--surface-variant)',
+                color: mode === 'list' ? 'var(--text-on-primary)' : 'var(--text-primary)',
+              }}
+            >
+              <Icon name="ic_view_list" size={18} />
+            </button>
+            <button
+              type="button"
+              aria-label="Insights view"
+              aria-pressed={mode === 'insights'}
+              onClick={() => setMode('insights')}
+              className="flex items-center justify-center cursor-pointer active:opacity-80"
+              style={{
+                width: 34,
+                height: 32,
+                marginLeft: -1,
+                borderTopRightRadius: 6,
+                borderBottomRightRadius: 6,
+                border: '1px solid var(--border-subtle)',
+                backgroundColor: mode === 'insights' ? 'var(--accent)' : 'var(--surface-variant)',
+                color: mode === 'insights' ? 'var(--text-on-primary)' : 'var(--text-primary)',
+              }}
+            >
+              <Icon name="ic_view_chart" size={18} />
+            </button>
+          </div>
+
+          {/* Filter button with optional red oval badge */}
+          <div className="relative shrink-0" style={{ marginLeft: 8 }}>
+            <button
+              type="button"
+              aria-label="Filter sections"
+              onClick={() => openOverlay({ type: 'statsFilterSheet' })}
+              className="flex items-center justify-center cursor-pointer active:opacity-75"
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 8,
+                color: 'var(--text-primary)',
+              }}
+            >
+              <Icon name="ic_filter" size={20} />
+            </button>
+            {badgeCount !== null && (
+              <span
+                className="pointer-events-none flex items-center justify-center rounded-full font-bold text-white"
+                style={{
+                  position: 'absolute',
+                  right: 3,
+                  bottom: 3,
+                  minWidth: 16,
+                  height: 16,
+                  paddingLeft: 4,
+                  paddingRight: 4,
+                  fontSize: 9,
+                  backgroundColor: 'var(--accent-bad)',
+                }}
+              >
+                {badgeCount}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Donut overview */}
-        <SettingsCard>
-          <div className="p-4 flex items-center gap-4">
-            <DonutChart
-              size={128}
-              centerLabel={String(filtered.length)}
-              centerSub="Events"
-              segments={[
-                { label: 'Allowed', value: allowed, color: 'var(--accent)' },
-                { label: 'Blocked', value: blocked, color: 'var(--accent-bad)' },
-              ]}
-            />
-            <div className="flex-1 min-w-0 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
-                  Allowed
-                </span>
-                <span className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  {allowed}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--accent-bad)' }} />
-                  Blocked
-                </span>
-                <span className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  {blocked}
-                </span>
-              </div>
-              <div className="pt-1 border-t text-xs flex items-center justify-between" style={{ borderColor: 'var(--divider)' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Total data</span>
-                <span className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  {formatBytes(totalBytes)}
-                </span>
-              </div>
-              <div className="text-[11px] flex items-center justify-between" style={{ color: 'var(--text-secondary)' }}>
-                <span>Wi-Fi {formatBytes(wifiBytes)}</span>
-                <span>Mobile {formatBytes(mobileBytes)}</span>
-              </div>
-            </div>
-          </div>
-        </SettingsCard>
-
-        {!state.logging && (
-          <div
-            className="mx-3 px-4 py-3 rounded-2xl text-xs"
-            style={{ backgroundColor: 'var(--chip-bg-highlight)', color: 'var(--text-primary)' }}
-          >
-            Logging is currently turned off. Existing sample entries are shown below.
-          </div>
-        )}
-
-        <GroupLabel>Top Apps</GroupLabel>
-        <SettingsCard>
-          {topApps.length === 0 ? (
-            <div className="p-4 text-xs text-center" style={{ color: 'var(--text-secondary)' }}>
-              No app activity in this period
-            </div>
-          ) : (
-            topApps.map((entry, i) => (
-              <React.Fragment key={entry.appId}>
-                {i > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
-                <button
-                  type="button"
-                  onClick={() => pushRoute({ name: 'detailedStats', metric: 'apps', period })}
-                  className="w-full px-4 py-3 flex items-center gap-3 text-left cursor-pointer"
-                >
-                  <AppAvatar name={entry.name} size={32} />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                      {entry.name}
-                    </div>
-                    <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                      {entry.count} req · {entry.blocked} blocked
-                    </div>
-                  </div>
-                  <div className="text-xs font-mono-num" style={{ color: 'var(--accent)' }}>
-                    {formatBytes(entry.bytes)}
-                  </div>
-                </button>
-              </React.Fragment>
-            ))
-          )}
-        </SettingsCard>
-
-        <GroupLabel>Top Domains</GroupLabel>
-        <SettingsCard>
-          {topDomains.length === 0 ? (
-            <div className="p-4 text-xs text-center" style={{ color: 'var(--text-secondary)' }}>
-              No domains recorded in this period
-            </div>
-          ) : (
-            topDomains.map((d, i) => (
-              <React.Fragment key={d.host}>
-                {i > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
-                <button
-                  type="button"
-                  onClick={() => pushRoute({ name: 'detailedStats', metric: 'domains', period })}
-                  className="w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer"
-                >
-                  <span className="text-sm font-mono-num truncate pr-3" style={{ color: d.blocked ? 'var(--accent-bad)' : 'var(--text-primary)' }}>
-                    {d.host}
-                  </span>
-                  <span className="text-xs font-mono-num shrink-0" style={{ color: 'var(--text-secondary)' }}>
-                    {d.count}x
-                  </span>
-                </button>
-              </React.Fragment>
-            ))
-          )}
-        </SettingsCard>
-
-        <GroupLabel>Countries (Simulated)</GroupLabel>
-        <SettingsCard>
-          {[
-            { code: 'US', label: 'United States', count: Math.max(1, Math.round(filtered.length * 0.5)) },
-            { code: 'DE', label: 'Germany', count: Math.round(filtered.length * 0.3) },
-            { code: 'MX', label: 'Mexico', count: Math.round(filtered.length * 0.2) },
-          ].map((c, i) => (
-            <React.Fragment key={c.code}>
-              {i > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
+        {/* Centered 3-segment joined time bar (1 hr | 24 hr | 7 day) */}
+        <div
+          className="flex justify-center overflow-x-auto no-scrollbar"
+          role="group"
+          aria-label="Time window"
+          style={{ paddingLeft: 16, paddingRight: 16 }}
+        >
+          {(
+            [
+              { id: '1h', label: '1 hr' },
+              { id: '24h', label: '24 hr' },
+              { id: '7d', label: '7 day' },
+            ] as const
+          ).map((seg, idx) => {
+            const active = period === seg.id;
+            return (
               <button
+                key={seg.id}
                 type="button"
-                onClick={() => pushRoute({ name: 'detailedStats', metric: 'countries', period })}
-                className="w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer"
+                aria-pressed={active}
+                onClick={() => setPeriod(seg.id)}
+                className="cursor-pointer whitespace-nowrap active:opacity-80"
+                style={{
+                  minWidth: 100,
+                  height: 34,
+                  marginLeft: idx > 0 ? -1 : 0,
+                  borderTopLeftRadius: idx === 0 ? 8 : 0,
+                  borderBottomLeftRadius: idx === 0 ? 8 : 0,
+                  borderTopRightRadius: idx === 2 ? 8 : 0,
+                  borderBottomRightRadius: idx === 2 ? 8 : 0,
+                  border: '1px solid var(--border-subtle)',
+                  backgroundColor: active ? 'var(--accent)' : 'var(--surface-variant)',
+                  color: active ? 'var(--text-on-primary)' : 'var(--text-primary)',
+                  fontSize: 13,
+                  fontWeight: 500,
+                }}
               >
-                <span className="text-sm" style={{ color: 'var(--text-primary)' }}>
-                  {c.label} ({c.code})
-                </span>
-                <span className="text-xs font-mono-num" style={{ color: 'var(--text-secondary)' }}>
-                  {c.count}
-                </span>
+                {seg.label}
               </button>
-            </React.Fragment>
-          ))}
-        </SettingsCard>
+            );
+          })}
+        </div>
+
+        {/* TrafficUsage card: 16dp radius, 1dp accent border */}
+        <div
+          style={{
+            marginLeft: 16,
+            marginRight: 16,
+            marginTop: 12,
+            borderRadius: 16,
+            border: '1px solid var(--accent)',
+            backgroundColor: 'var(--surface-container)',
+            boxShadow: 'var(--card-shadow)',
+          }}
+        >
+          {mode === 'insights' ? (
+            <div className="flex items-stretch" style={{ padding: 14 }}>
+              {[
+                { label: 'Unmetered', value: formatBytes(unmeteredBytes) },
+                { label: 'Metered', value: formatBytes(meteredBytes) },
+                { label: 'Overall', value: formatBytes(totalBytes) },
+              ].map((col, idx) => (
+                <React.Fragment key={col.label}>
+                  {idx > 0 && (
+                    <div
+                      style={{
+                        width: 1,
+                        marginLeft: 6,
+                        marginRight: 6,
+                        marginTop: 4,
+                        marginBottom: 4,
+                        backgroundColor: 'var(--accent)',
+                      }}
+                    />
+                  )}
+                  <div className="flex-1 min-w-0 flex flex-col items-center justify-center">
+                    <div
+                      className="font-mono-num font-bold truncate"
+                      style={{ fontSize: 16, color: 'var(--text-primary)' }}
+                    >
+                      {col.value}
+                    </div>
+                    <div
+                      className="truncate"
+                      style={{ marginTop: 2, fontSize: 11, color: 'var(--text-secondary)' }}
+                    >
+                      {col.label}
+                    </div>
+                  </div>
+                </React.Fragment>
+              ))}
+            </div>
+          ) : (
+            <div style={{ padding: 14 }}>
+              <div
+                className="w-full overflow-hidden rounded-sm"
+                style={{
+                  height: 4,
+                  backgroundColor: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+                }}
+              >
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${Math.round(unmeteredRatio * 100)}%`,
+                    backgroundColor: 'var(--accent)',
+                  }}
+                />
+              </div>
+              {[
+                { label: 'Unmetered', value: formatBytes(unmeteredBytes), opacity: 1 },
+                { label: 'Metered', value: formatBytes(meteredBytes), opacity: 0.5 },
+                { label: 'Overall', value: formatBytes(totalBytes), opacity: 1 },
+              ].map((row) => (
+                <div
+                  key={row.label}
+                  className="flex items-center"
+                  style={{ marginTop: 8, gap: 8 }}
+                >
+                  <span
+                    className="rounded-full shrink-0"
+                    style={{
+                      width: 18,
+                      height: 18,
+                      backgroundColor: 'var(--accent)',
+                      opacity: row.opacity,
+                    }}
+                  />
+                  <span style={{ fontSize: 13.5, color: 'var(--text-primary)' }}>
+                    {row.label}: {row.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Exact 11 sections in summarySectionOrder */}
+        {SUMMARY_SECTION_ORDER.map((sectionId) => {
+          if (!sectionAvailable(sectionId)) return null;
+          const items = sections[sectionId];
+          if (items.length === 0) return null;
+          const isBlocked =
+            sectionId === 'most_blocked_apps' ||
+            sectionId === 'most_blocked_asn' ||
+            sectionId === 'most_blocked_blocklists' ||
+            sectionId === 'most_blocked_domains' ||
+            sectionId === 'most_blocked_ips';
+          const isBytes = sectionId === 'most_allowed_apps';
+          const totalSum = items.reduce((s, item) => s + item.metricValue, 0);
+          const totalLabel = isBytes ? formatBytes(totalSum) : String(totalSum);
+          const maxVal = Math.max(1, ...items.map((x) => x.metricValue));
+
+          return (
+            <div key={sectionId}>
+              <div
+                className="flex items-center"
+                style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 20, paddingBottom: 8 }}
+              >
+                <div
+                  className="flex-1 min-w-0 font-medium truncate"
+                  style={{ fontSize: 16, color: 'var(--text-primary)' }}
+                >
+                  {SECTION_TITLES[sectionId]}
+                </div>
+                {sectionId === 'top_active_conns' && (
+                  <button
+                    type="button"
+                    onClick={() => setCloseDialogOpen(true)}
+                    className="px-3 py-1 rounded-full text-xs font-medium cursor-pointer shrink-0 active:opacity-75"
+                    style={{
+                      marginRight: 6,
+                      backgroundColor: 'var(--surface-variant)',
+                      color: 'var(--accent-bad)',
+                      border: '1px solid var(--border-subtle)',
+                    }}
+                  >
+                    Close All
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    pushRoute({
+                      name: 'detailedStats',
+                      metric: detailMetricFor(sectionId),
+                      period,
+                    })
+                  }
+                  className="px-3 py-1 rounded-full text-xs font-medium cursor-pointer shrink-0 active:opacity-75"
+                  style={{
+                    backgroundColor: 'var(--surface-variant)',
+                    color: isBlocked ? 'var(--accent-bad)' : 'var(--accent)',
+                    border: '1px solid var(--border-subtle)',
+                  }}
+                >
+                  Show All
+                </button>
+              </div>
+
+              {mode === 'insights' ? (
+                <div style={{ paddingLeft: 16, paddingRight: 16 }}>
+                  {sectionId === 'most_contacted_countries' ? (
+                    <div className="flex flex-col" style={{ gap: 8 }}>
+                      {items.map((item) => (
+                        <div key={item.id}>
+                          <div className="flex items-center text-xs">
+                            <span
+                              className="flex-1 truncate"
+                              style={{ color: 'var(--text-primary)' }}
+                            >
+                              {item.label}
+                            </span>
+                            <span
+                              className="font-mono-num shrink-0"
+                              style={{ marginLeft: 8, color: 'var(--text-primary)' }}
+                            >
+                              {item.metricText}
+                            </span>
+                          </div>
+                          <div
+                            className="w-full overflow-hidden rounded-full"
+                            style={{
+                              height: 3,
+                              marginTop: 5,
+                              backgroundColor: 'var(--surface-variant)',
+                            }}
+                          >
+                            <div
+                              style={{
+                                height: '100%',
+                                width: `${Math.round((item.metricValue / maxVal) * 100)}%`,
+                                backgroundColor: 'var(--accent)',
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex items-center">
+                      <StatsInsightDonut
+                        fractions={items.map((x) => x.metricValue)}
+                        blocked={isBlocked}
+                        totalLabel={totalLabel}
+                      />
+                      <div className="flex-1 min-w-0 flex flex-col" style={{ marginLeft: 14, gap: 8 }}>
+                        {items.map((item) => (
+                          <div key={item.id}>
+                            <div className="flex items-center text-xs">
+                              <span
+                                className="flex-1 truncate"
+                                style={{ color: 'var(--text-primary)' }}
+                              >
+                                {item.label}
+                              </span>
+                              <span
+                                className="font-mono-num shrink-0"
+                                style={{ marginLeft: 8, color: 'var(--text-primary)' }}
+                              >
+                                {item.metricText}
+                              </span>
+                            </div>
+                            <div
+                              className="w-full overflow-hidden rounded-full"
+                              style={{
+                                height: 3,
+                                marginTop: 5,
+                                backgroundColor: 'var(--surface-variant)',
+                              }}
+                            >
+                              <div
+                                style={{
+                                  height: '100%',
+                                  width: `${Math.round((item.metricValue / maxVal) * 100)}%`,
+                                  backgroundColor: item.blocked ? 'var(--accent-bad)' : 'var(--accent)',
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div style={{ paddingLeft: 16, paddingRight: 16 }}>
+                  {items.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        if (item.appId !== undefined) {
+                          pushRoute({ name: 'appInfo', appId: item.appId });
+                        } else {
+                          pushRoute({
+                            name: 'detailedStats',
+                            metric: detailMetricFor(sectionId),
+                            period,
+                          });
+                        }
+                      }}
+                      className="w-full flex items-center text-left cursor-pointer active:opacity-75"
+                      style={{ paddingTop: 8, paddingBottom: 8, gap: 10 }}
+                    >
+                      {item.appId !== undefined && <AppAvatar name={item.label} size={28} />}
+                      <span
+                        className="flex-1 min-w-0 truncate"
+                        style={{
+                          fontSize: 13.5,
+                          color: item.blocked ? 'var(--accent-bad)' : 'var(--text-primary)',
+                        }}
+                      >
+                        {item.label}
+                      </span>
+                      <span
+                        className="font-mono-num shrink-0"
+                        style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}
+                      >
+                        {item.metricText}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
+
+      {closeDialogOpen && (
+        <ModalDialog
+          title="Close Connections"
+          message="Close all connections for all apps?"
+          onDismiss={() => setCloseDialogOpen(false)}
+          actions={[
+            { label: 'Cancel', variant: 'neutral', onClick: () => setCloseDialogOpen(false) },
+            {
+              label: 'Proceed',
+              variant: 'primary',
+              onClick: () => {
+                setCloseDialogOpen(false);
+                showToast('Active connections closed (simulated)');
+              },
+            },
+          ]}
+        />
+      )}
     </div>
   );
 };
 
 export const SummaryStatsFilterSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { pushRoute, showToast } = useApp();
+  const { selected, apply } = useStatsFilters();
+  const [draft, setDraft] = useState<Set<StatsSectionFilter>>(() => new Set(selected));
+
+  const toggle = (f: StatsSectionFilter) => {
+    setDraft((prev) => {
+      const next = new Set(prev);
+      if (next.has(f)) next.delete(f);
+      else next.add(f);
+      return next;
+    });
+  };
+
   return (
-    <BottomSheet title="Stats Filter" onClose={onClose}>
-      <div className="space-y-2 py-1">
-        {[
-          { label: 'All Apps & Traffic', metric: 'apps' },
-          { label: 'Domains Overview', metric: 'domains' },
-          { label: 'Countries Breakdown', metric: 'countries' },
-        ].map((item) => (
-          <button
-            key={item.metric}
-            type="button"
-            onClick={() => {
-              onClose();
-              pushRoute({ name: 'detailedStats', metric: item.metric });
-            }}
-            className="w-full text-left px-4 py-3 rounded-xl text-sm cursor-pointer"
-            style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
+    <BottomSheet onClose={onClose}>
+      <div className="pt-1">
+        <div className="flex items-center">
+          <span style={{ color: 'var(--text-primary)' }} className="shrink-0 flex items-center">
+            <Icon name="ic_filter" size={22} />
+          </span>
+          <span
+            className="flex-1 font-medium"
+            style={{ paddingLeft: 8, fontSize: 16, color: 'var(--text-primary)' }}
           >
-            {item.label}
+            Filter sections
+          </span>
+          <button
+            type="button"
+            onClick={() => setDraft(new Set(ALL_SECTION_FILTERS))}
+            className="px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer active:opacity-75"
+            style={{ color: 'var(--accent)' }}
+          >
+            select all
           </button>
-        ))}
+        </div>
+
+        <div className="flex flex-wrap" style={{ marginTop: 10, gap: 8 }}>
+          {ALL_SECTION_FILTERS.map((filter) => (
+            <SegmentedChip
+              key={filter}
+              label={SECTION_FILTER_LABELS[filter]}
+              selected={draft.has(filter)}
+              onClick={() => toggle(filter)}
+            />
+          ))}
+        </div>
+
         <button
           type="button"
           onClick={() => {
-            showToast('Stats filter reset');
+            apply(draft.size === 0 ? new Set(ALL_SECTION_FILTERS) : draft);
             onClose();
           }}
-          className="w-full mt-2 py-2.5 rounded-full text-sm font-medium cursor-pointer"
-          style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
+          className="w-full py-2.5 rounded-full text-sm font-medium cursor-pointer active:opacity-85"
+          style={{
+            marginTop: 16,
+            backgroundColor: 'var(--accent)',
+            color: 'var(--text-on-primary)',
+          }}
         >
           Apply
         </button>

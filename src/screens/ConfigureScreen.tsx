@@ -1,6 +1,49 @@
 import React from 'react';
 import { useApp } from '../store/useAppState';
-import { GroupLabel, SettingsCard, SettingsRow } from '../components/Controls';
+import { GroupLabel, SettingsCard } from '../components/Controls';
+import { Icon } from '../components/Icon';
+
+const ConfigureMenuRow: React.FC<{
+  icon: string;
+  title: string;
+  description: string;
+  onClick: () => void;
+}> = ({ icon, title, description, onClick }) => (
+  <div
+    role="button"
+    tabIndex={0}
+    onClick={onClick}
+    onKeyDown={(e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onClick();
+      }
+    }}
+    className="flex items-center cursor-pointer active:opacity-75 transition-opacity"
+    style={{ padding: 16 }}
+  >
+    <span style={{ color: 'var(--text-secondary)' }} className="shrink-0 flex items-center">
+      <Icon name={icon} size={24} />
+    </span>
+    <div className="min-w-0 flex-1" style={{ paddingLeft: 16, paddingRight: 8 }}>
+      <div
+        className="leading-tight"
+        style={{ fontSize: 16, fontWeight: 400, color: 'var(--text-primary)' }}
+      >
+        {title}
+      </div>
+      <div
+        className="leading-snug"
+        style={{ marginTop: 2, fontSize: 14, color: 'var(--text-secondary)' }}
+      >
+        {description}
+      </div>
+    </div>
+    <span style={{ color: 'var(--text-secondary)' }} className="shrink-0 flex items-center">
+      <Icon name="ic_right_arrow_white" size={24} />
+    </span>
+  </div>
+);
 
 export const ConfigureScreen: React.FC = () => {
   const { state, pushRoute } = useApp();
@@ -8,7 +51,10 @@ export const ConfigureScreen: React.FC = () => {
   const heading = state.alpha ? 'RETHINK α' : 'RETHINK';
 
   return (
-    <div className="h-full rethink-scroll pb-4" style={{ backgroundColor: 'var(--bg)' }}>
+    <div
+      className="h-full rethink-scroll"
+      style={{ backgroundColor: 'var(--bg)', paddingBottom: 100 }}
+    >
       {/* Release Heading per SettingsMenus.kt.txt */}
       <div style={{ paddingLeft: 20, paddingTop: 20, paddingRight: 20, paddingBottom: 8 }}>
         <div
@@ -38,32 +84,28 @@ export const ConfigureScreen: React.FC = () => {
       {/* Protection & Routing */}
       <GroupLabel>Protection &amp; Routing</GroupLabel>
       <SettingsCard>
-        <SettingsRow
+        <ConfigureMenuRow
           icon="dns_home_screen"
           title="DNS"
           description="Monitor, block, and encrypt DNS requests."
-          chevron
           onClick={() => pushRoute({ name: 'dnsDetail', tab: 'configure' })}
         />
-        <SettingsRow
+        <ConfigureMenuRow
           icon="firewall_home_screen"
           title="Firewall"
           description="Monitor network activity and firewall any app or IP address."
-          chevron
           onClick={() => pushRoute({ name: 'firewall' })}
         />
-        <SettingsRow
+        <ConfigureMenuRow
           icon="ic_proxy"
           title="Proxy"
           description="WireGuard, SOCKS5, and HTTP proxy routing"
-          chevron
           onClick={() => pushRoute({ name: 'proxySettings' })}
         />
-        <SettingsRow
+        <ConfigureMenuRow
           icon="ic_anti_dpi"
           title="Anti-censorship"
           description="Choose from various Anti-censorship technique."
-          chevron
           onClick={() => pushRoute({ name: 'antiCensorship' })}
         />
       </SettingsCard>
@@ -71,18 +113,16 @@ export const ConfigureScreen: React.FC = () => {
       {/* Apps & Activity */}
       <GroupLabel>Apps &amp; Activity</GroupLabel>
       <SettingsCard>
-        <SettingsRow
+        <ConfigureMenuRow
           icon="ic_app_info_accent"
           title="Apps"
           description="Per-app firewall rules and network policy"
-          chevron
           onClick={() => pushRoute({ name: 'apps' })}
         />
-        <SettingsRow
+        <ConfigureMenuRow
           icon="ic_logs_accent"
           title="Logs"
           description="Review DNS queries and connection logs"
-          chevron
           onClick={() => pushRoute({ name: 'networkLogs', tab: 'network' })}
         />
       </SettingsCard>
@@ -90,26 +130,23 @@ export const ConfigureScreen: React.FC = () => {
       {/* System */}
       <GroupLabel>System</GroupLabel>
       <SettingsCard>
-        <SettingsRow
+        <ConfigureMenuRow
           icon="ic_network_tunnel"
           title="Network"
           description="VPN tunnel mode and network preferences"
-          chevron
           onClick={() => pushRoute({ name: 'tunnelSettings' })}
         />
-        <SettingsRow
+        <ConfigureMenuRow
           icon="ic_other_settings"
           title="Settings"
           description="Appearance, notifications, and more"
-          chevron
           onClick={() => pushRoute({ name: 'miscSettings' })}
         />
         {state.debug && (
-          <SettingsRow
+          <ConfigureMenuRow
             icon="ic_advanced_settings"
             title="Advanced"
             description="Developer tools and diagnostics"
-            chevron
             onClick={() => pushRoute({ name: 'advancedSettings' })}
           />
         )}

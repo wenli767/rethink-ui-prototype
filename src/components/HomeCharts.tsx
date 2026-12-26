@@ -296,22 +296,17 @@ export const TrafficSplineChart: React.FC<{
 
   return (
     <div className="flex flex-col w-full h-full justify-between" onClick={onCardClick}>
-      <div className="flex items-center justify-between text-[10px] mb-1 px-1" style={{ color: 'var(--text-secondary)' }}>
-        <span className="font-mono-num uppercase tracking-wider">
-          {selectedSlot !== null
-            ? `${slots[selectedSlot].hourLabel} ago · ↑ ${formatBytes(slots[selectedSlot].upload)} · ↓ ${formatBytes(slots[selectedSlot].download)}`
-            : 'Upload / Download · 24h'}
-        </span>
-      </div>
-      <div className="relative flex-1 min-h-[100px] flex items-center justify-center">
+      <div className="relative flex-1 min-h-[100px] mt-[2px] flex items-center justify-center">
         {!hasTraffic ? (
-          <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+          <div className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
             Nothing to show yet
           </div>
         ) : (
           <svg
             viewBox={`0 0 ${w} ${h}`}
-            className="w-full h-[108px] cursor-pointer"
+            className="w-full h-full min-h-[100px] cursor-pointer"
+            preserveAspectRatio="none"
+            aria-label="Device-wide upload on top and download on bottom over the last 24 hours"
             onClick={(e) => {
               e.stopPropagation();
               const rect = e.currentTarget.getBoundingClientRect();
@@ -320,10 +315,10 @@ export const TrafficSplineChart: React.FC<{
             }}
           >
             <line x1="0" y1={mid} x2={w} y2={mid} stroke="currentColor" strokeOpacity="0.16" strokeWidth="1" />
-            <path d={buildArea('upload', -1)} fill="var(--accent-upload)" fillOpacity="0.22" />
-            <path d={buildPath('upload', -1)} fill="none" stroke="var(--accent-upload)" strokeWidth="2" />
-            <path d={buildArea('download', 1)} fill="var(--accent-download)" fillOpacity="0.22" />
-            <path d={buildPath('download', 1)} fill="none" stroke="var(--accent-download)" strokeWidth="2" />
+            <path d={buildArea('upload', -1)} fill="var(--accent-warning)" fillOpacity="0.24" />
+            <path d={buildPath('upload', -1)} fill="none" stroke="var(--accent-warning)" strokeWidth="2" />
+            <path d={buildArea('download', 1)} fill="var(--accent)" fillOpacity="0.24" />
+            <path d={buildPath('download', 1)} fill="none" stroke="var(--accent)" strokeWidth="2" />
             {selectedSlot !== null && (
               <line
                 x1={(selectedSlot / (slots.length - 1)) * w}
@@ -337,16 +332,24 @@ export const TrafficSplineChart: React.FC<{
             )}
           </svg>
         )}
+        {hasTraffic && selectedSlot !== null && (
+          <div
+            className="pointer-events-none absolute top-1 left-1 px-2 py-0.5 rounded font-mono-num text-[10px]"
+            style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
+          >
+            {slots[selectedSlot].hourLabel} · ↑ {formatBytes(slots[selectedSlot].upload)} · ↓ {formatBytes(slots[selectedSlot].download)}
+          </div>
+        )}
       </div>
       <div
-        className="flex items-center justify-between px-1 pt-0.5 font-mono-num"
+        className="flex items-center mt-[2px] font-mono-num"
         style={{ fontSize: 8, color: 'var(--text-secondary)', opacity: 0.72, letterSpacing: '0.05em' }}
       >
-        <span>24h</span>
-        <span>18h</span>
-        <span>12h</span>
-        <span>6h</span>
-        <span>now</span>
+        <span className="ml-[4px] text-left" style={{ flex: 1 }}>24h</span>
+        <span className="text-center" style={{ flex: 2 }}>18h</span>
+        <span className="text-center" style={{ flex: 2 }}>12h</span>
+        <span className="text-center" style={{ flex: 2 }}>6h</span>
+        <span className="mr-[4px] text-right" style={{ flex: 1 }}>now</span>
       </div>
     </div>
   );

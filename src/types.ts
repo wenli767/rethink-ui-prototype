@@ -222,6 +222,7 @@ export type ScreenRoute =
   | { name: 'universalFirewall' }
   | { name: 'customRules'; tab?: 'ip' | 'domain'; scope: 'ALL_RULES' | 'APP_SPECIFIC_RULES'; appId: number | null }
   | { name: 'dnsDetail'; tab?: 'configure' | 'providers' | 'blocklists' | 'logs' }
+  | { name: 'dnsProtocolGrid' }
   | { name: 'dnsProviderList'; dnsType: string }
   | { name: 'blocklists'; source?: 'local' | 'remote' }
   | { name: 'proxySettings' }

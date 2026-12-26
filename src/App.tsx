@@ -17,6 +17,7 @@ import {
 } from './screens/AppsAndFirewall';
 import {
   DnsDetailScreen,
+  DnsProtocolGridScreen,
   DnsProviderListScreen,
   BlocklistsScreen,
   DnsBlocklistSheet,
@@ -154,6 +155,8 @@ const AppShell: React.FC = () => {
         );
       case 'dnsDetail':
         return <DnsDetailScreen initialTab={currentRoute.tab} />;
+      case 'dnsProtocolGrid':
+        return <DnsProtocolGridScreen />;
       case 'dnsProviderList':
         return <DnsProviderListScreen dnsType={currentRoute.dnsType} />;
       case 'blocklists':

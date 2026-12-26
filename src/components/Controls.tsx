@@ -49,14 +49,28 @@ export const AppTopBar: React.FC<{
 export const SettingsCard: React.FC<{
   children: React.ReactNode;
   className?: string;
-}> = ({ children, className = '' }) => (
+  radius?: number;
+  paddingVertical?: number;
+  marginHorizontal?: number;
+  border?: string;
+}> = ({
+  children,
+  className = '',
+  radius = 8,
+  paddingVertical = 5,
+  marginHorizontal = 8,
+  border,
+}) => (
   <div
     className={`overflow-hidden ${className}`}
     style={{
       backgroundColor: 'var(--surface-container)',
-      borderRadius: 16,
-      marginLeft: 12,
-      marginRight: 12,
+      borderRadius: radius,
+      marginLeft: marginHorizontal,
+      marginRight: marginHorizontal,
+      paddingTop: paddingVertical,
+      paddingBottom: paddingVertical,
+      border: border ?? undefined,
       boxShadow: 'var(--card-shadow)',
     }}
   >
