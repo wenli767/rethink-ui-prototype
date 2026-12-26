@@ -12,6 +12,7 @@ import type {
   ProxyRecord,
   HistoryEvent,
 } from '../types';
+import { withTagCatalog } from './blocklists';
 import { buildScenarioState } from './scenarios';
 
 const STORAGE_KEY = 'rethink_ui_proto_v1';
@@ -28,7 +29,7 @@ function loadInitialState(): PersistedData {
       const parsed = JSON.parse(raw) as PersistedData;
       if (parsed?.state?.version === 1 && Array.isArray(parsed.state.apps)) {
         return {
-          state: { ...parsed.state, sessionExited: false,
+          state: { ...parsed.state, sessionExited: false, blocklists:withTagCatalog(parsed.state.blocklists),
             rpnConnections: parsed.state.rpnConnections ?? {},
             apps: parsed.state.apps.some(a => a.packageName === 'com.celzero.bravedns') ? parsed.state.apps :
               [...parsed.state.apps, ...buildScenarioState('running').apps.filter(a => a.packageName === 'com.celzero.bravedns')],
@@ -286,6 +287,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [state.rpnActive, state.subscription, state.profiles, state.proxies, pushRoute]);
 
   const handleBack = useCallback(() => {
+    // A local sheet can be nested inside a route or a global overlay.
+    const scrim = Array.from(document.querySelectorAll<HTMLElement>('[data-dismiss-layer]'))
+      .filter(node => node.getClientRects().length).at(-1);
+    if (scrim) {
+      scrim.click();
+      return;
+    }
     // 1. Dismiss topmost dismissible overlay first
     if (overlays.length > 0) {
       const top = overlays[overlays.length - 1];
@@ -298,6 +306,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTourActive(false);
       return;
     }
+    const backHandler = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-back-handler]'))
+      .find(node => node.getClientRects().length);
+    if (backHandler) { backHandler.click(); return; }
     // 3. Pop nested screen
     if (routeStack.length > 0) {
       setRouteStack((prev) => prev.slice(0, -1));
@@ -318,16 +329,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if ((e.altKey && (e.key === 'd' || e.key === 'D')) || (e.ctrlKey && e.shiftKey && (e.key === 'd' || e.key === 'D'))) {
         e.preventDefault();
         setDemoOpen((prev) => !prev);
-      } else if (e.key === 'Escape') {
+      } else if (e.key === 'Escape' || (e.altKey && e.key === 'ArrowLeft')) {
         if (demoOpen) {
           setDemoOpen(false);
         } else if (!e.defaultPrevented) {
+          e.preventDefault();
           handleBack();
         }
       }
     };
+    let start: Touch | undefined;
+    const begin = (e: TouchEvent) => {
+      const point = e.touches[0];
+      start = e.touches.length === 1 && point.clientX < 18 ? point : undefined;
+    };
+    const end = (e: TouchEvent) => {
+      const origin = start;
+      start = undefined;
+      const point = e.changedTouches[0];
+      if (!origin || point.identifier !== origin.identifier || point.clientX - origin.clientX < 64 ||
+          Math.abs(point.clientY - origin.clientY) > 40) return;
+      if (demoOpen) setDemoOpen(false);
+      else handleBack();
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('touchstart', begin, {passive:true});
+    window.addEventListener('touchend', end, {passive:true});
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('touchstart', begin);
+      window.removeEventListener('touchend', end);
+    };
   }, [demoOpen, handleBack]);
 
   const completeStartVpn = useCallback(() => {
@@ -682,25 +714,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         defaultDns: 'dns.quad9.net',
         endpointIndependent: false,
         loopback: false,
-      },
-      preferences: {
-        logRetentionDays: 7,
-        notifications: true,
-        activitySummary: false,
-        autoStart: false,
-        automation: false,
-        biometrics: false,
-        language: 'English',
-        dnsCache: true,
-        preventDnsLeaks: true,
-        proxyDns: true,
-        splitDns: false,
-        blockUnknownDns: false,
-        pcapEnabled: false,
-        logLevel: 'INFO',
-        antiCensorshipMode: 'none',
-        antiCensorshipValue: 40,
-        remoteServiceEnabled: false,
       },
     }));
     showToast('Default settings restored');

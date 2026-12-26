@@ -32,7 +32,7 @@ export const TunnelSettingsScreen: React.FC = () => {
               openOverlay({
                 type: 'dialog',
                 title: 'Restore default settings?',
-                message: 'Your network and miscellaneous preferences will revert to defaults.',
+                message: 'Your network settings will revert to defaults.',
                 actions: [
                   { label: 'Cancel', variant: 'neutral', onClick: () => closeTopOverlay() },
                   {
@@ -106,7 +106,7 @@ export const TunnelSettingsScreen: React.FC = () => {
                   NEW
                 </span>
               </div>
-              <div className="mt-0.5 leading-snug" style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
+              <div className="mt-0.5 leading-snug" style={{ fontSize: 16, color: 'var(--text-secondary)' }}>
                 Exclude the Wi-Fi calling IP ranges of your SIM carrier from Rethink's VPN tunnel.
               </div>
             </div>
@@ -262,12 +262,12 @@ export const TunnelSettingsScreen: React.FC = () => {
           <SettingsRow
             icon="ic_restore"
             title="Restore default settings"
-            description="Reset network and preference toggles to factory defaults"
+            description="Reset network settings to factory defaults"
             onClick={() =>
               openOverlay({
                 type: 'dialog',
                 title: 'Restore default settings?',
-                message: 'Your network and miscellaneous preferences will revert to defaults.',
+                message: 'Your network settings will revert to defaults.',
                 actions: [
                   { label: 'Cancel', variant: 'neutral', onClick: () => closeTopOverlay() },
                   {

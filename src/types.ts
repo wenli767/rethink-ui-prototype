@@ -46,6 +46,7 @@ export interface RuleRecord {
 }
 
 export interface HistoryEvent {
+  active?: boolean;
   id: string;
   minutesAgo: number;
   universalRule?: keyof GlobalPolicies;
@@ -73,7 +74,18 @@ export interface ResolverRecord {
   appBacked?: boolean;
 }
 
+export interface DnsUiExtras {
+  inAppDownloader: boolean;
+  promptBlocklistUpdates: boolean;
+  advancedDnsFiltering: boolean;
+  showFavicon: boolean;
+  undelegatedSystemDns: boolean;
+  captivePortalSystemDns: boolean;
+  bypassDnsMode: string;
+}
+
 export interface BlocklistRecord {
+  group?: string;
   id: string;
   name: string;
   enabled: boolean;
@@ -163,6 +175,8 @@ export interface ConsoleLogEntry {
 }
 
 export interface SimulationState {
+  statsFilters?: string[];
+  dnsExtras?: DnsUiExtras;
   version: number;
   channel?: 'website' | 'play';
   scenarioName: string;

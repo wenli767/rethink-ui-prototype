@@ -144,7 +144,7 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
                 key={p.id}
                 type="button"
                 onClick={() => setPolicyFilter(p.id)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium shrink-0 cursor-pointer transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--chip-bg-highlight)' : 'transparent',
                   color: active ? 'var(--accent)' : 'var(--text-secondary)',

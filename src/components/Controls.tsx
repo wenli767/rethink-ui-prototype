@@ -157,7 +157,7 @@ export const SettingsRow: React.FC<{
             }
           : undefined
       }
-      className={`flex items-center gap-4 px-4 py-[21px] transition-opacity ${
+      className={`flex items-center gap-4 px-4 py-[23px] transition-opacity ${
         interactive ? 'cursor-pointer active:opacity-75' : ''
       } ${disabled ? 'opacity-50' : ''}`}
       style={{ minHeight: 56 }}
@@ -170,8 +170,8 @@ export const SettingsRow: React.FC<{
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span
-            className="font-medium leading-tight"
-            style={{ fontSize: 16, color: 'var(--text-primary)' }}
+            className="font-normal leading-tight"
+            style={{ fontSize: 18, color: 'var(--text-primary)' }}
           >
             {title}
           </span>
@@ -190,7 +190,7 @@ export const SettingsRow: React.FC<{
         {description && (
           <div
             className="mt-0.5 leading-snug"
-            style={{ fontSize: 15, lineHeight: 1.22, color: 'var(--text-secondary)' }}
+            style={{ fontSize: 16, lineHeight: 1.2, color: 'var(--text-secondary)' }}
           >
             {description}
           </div>
@@ -215,6 +215,7 @@ export const BottomSheet: React.FC<{
   <div
     className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in"
     style={{ backgroundColor: 'var(--scrim)' }}
+    data-dismiss-layer
     onClick={onClose}
   >
     <div
@@ -237,7 +238,7 @@ export const BottomSheet: React.FC<{
       {title && (
         <div
           className="px-5 pt-2 pb-3 font-medium shrink-0"
-          style={{ fontSize: 16, color: 'var(--text-primary)' }}
+          style={{ fontSize: 18, color: 'var(--text-primary)' }}
         >
           {title}
         </div>
@@ -257,6 +258,7 @@ export const ModalDialog: React.FC<{
   <div
     className="fixed inset-0 z-[60] flex items-center justify-center p-6 animate-fade-in"
     style={{ backgroundColor: 'var(--scrim)' }}
+    data-dismiss-layer
     onClick={() => dismissible && onDismiss()}
   >
     <div

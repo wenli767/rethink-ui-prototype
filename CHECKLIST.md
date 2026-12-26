@@ -1,6 +1,6 @@
 # Rethink fidelity branch
 
-**Next action** — Test Apps filter cancellation, bulk scope and the universal rule log counter. Restore the missing Stats map. Continue down the queue. First build from main 2128081. The results below apply to the code in this checklist's commit unless superseded.
+**Next action** — Rebuild RPN location details and SSID editing from RpnConfigDetailActivity and RpnSsidDialog. Exercise app inclusion and filtered logs. Continue down the queue. First build from main 2128081. The results below apply to the code in this checklist's commit unless superseded.
 
 [Android source pin](https://github.com/wenli767/rethink-app/tree/c9320978e83d1867ea1e17ab869d61eb3fdfc064) · [Capture guide](reference/captures/README.md) · [Source index](reference/index.md) · [Entry points](reference/screens.md)
 
@@ -50,6 +50,20 @@ Built and ran the same offline test in capturedHome for all 26 named renders. Th
 | playAccount → rpn-purchase | Audited. Footer alignment differs. | Verified Order History opens server history. Play management simulated only on Play fixture. | Other entitlements. |
 | about | Audited. Intro text too small. | Verified tab entry only. | Tour and dialogs. |
 
+## Third pass
+
+The browser rerun below supersedes corresponding earlier findings. Build and all earlier checks passed. Extended frames ending in -full are for scroll inspection, not pixel-equivalence evidence.
+
+| State | Appearance | Behavior verified in Chromium | Next |
+|---|---|---|---|
+| alternateHome → home-allowed-alt | Audited. Distinct activity density. | Verified named render opens. | Compare full chart window. |
+| capturedHome → apps | Audited. Wider chips, still some spacing differences. | AppList filter Back discards draft, user scope applies. Search Chat then bulk Wi-Fi cancellation preserves all apps, Apply changes only Chat, row button reverses it. Alt+Left returns. | Exercise edge Back, sorting, empty and system states. |
+| firewall-universal → logs-network | Audited. Rule filtered view lacks a capture. | UniversalFirewallSettingsActivity label off, switch on, positive counter opens scoped query. Cancel retains all logs. Delete leaves unrelated history intact. Empty counter disabled. | Accessibility and other rules. |
+| network | Audited. Larger shared row typography. | TunnelSettingsActivity.restoreDefaults cancellation leaves Stall on. Restore resets Stall without clearing preferences. | Compare exact default fields for each flavor. |
+| dns-blocklists → Advanced | Simple audited. Advanced appearance blocked. | BlocklistSelectionPresenter shared tag IDs. Select Malware then remove one in Advanced, pack clears. RethinkBlocklistFragment.showApplyChangesDialog Continue and Discard leave lists unchanged. Applying Spam sets only three local tags, reopening and removing via Back → Apply restores original state. | Check all provider flows. Catalog is fictional and partial. |
+| proxy → WireGuard | Blocked for profile, include apps and delete dialogs. | WgConfigEditorActivity flow creates a disabled profile, includes Chat, retains it on return, cancels then confirms deletion. | Validate fields, conflict branches and import. |
+| stats → countries | Audited. Removed spurious active section for historical events. Map area masked. | SummaryStatisticsScreen → AppCountryMap. Pinned util/WorldMapPaths.kt converted to 167 SVG groups, highlights follow CountryMapView. Render inspected. Country and blocked IP Show All open their own metric and preserve 1h. | Detail layouts blocked. Check list mode, Close All and log links. |
+
 ## Remaining queue
 
 | Order | Flow and priority checks | Capture names without .webp |
@@ -66,5 +80,5 @@ Built and ran the same offline test in capturedHome for all 26 named renders. Th
 
 At each checkpoint test affected callers, commit code and evidence together and verify the remote files. Reconcile every reachable Android destination with React before acceptance. All 26 matching renders, all conditional paths, clean rebuild, fresh browser run and zero unresolved reproducible mismatches are required for full acceptance. Missing captures remain blocked. Group capture requests by navigation path. No redesign or merge.
 
-Known gaps carried forward from main include missing Stats map, unverified secondary screens, fonts and native motion differences, locale copy, simulated account, device and external effects. Preserve prior evidence in Git history.
+Known gaps carried forward from main include unverified secondary screens, fonts and native motion differences, locale copy, simulated account, device and external effects. Preserve prior evidence in Git history.
 

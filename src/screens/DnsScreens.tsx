@@ -1,3 +1,4 @@
+import { BLOCKLIST_GROUPS } from '../store/blocklists';
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../store/useAppState';
 import {
@@ -10,19 +11,7 @@ import {
   SettingsSwitch,
 } from '../components/Controls';
 import { Icon } from '../components/Icon';
-import type { ResolverRecord } from '../types';
-
-const DNS_EXTRAS_STORAGE_KEY = 'rethink_dns_ui_extras_v1';
-
-interface DnsUiExtras {
-  inAppDownloader: boolean;
-  promptBlocklistUpdates: boolean;
-  advancedDnsFiltering: boolean;
-  showFavicon: boolean;
-  undelegatedSystemDns: boolean;
-  captivePortalSystemDns: boolean;
-  bypassDnsMode: string;
-}
+import type { ResolverRecord, DnsUiExtras } from '../types';
 
 const DEFAULT_DNS_EXTRAS: DnsUiExtras = {
   inAppDownloader: true,
@@ -34,32 +23,14 @@ const DEFAULT_DNS_EXTRAS: DnsUiExtras = {
   bypassDnsMode: 'System DNS',
 };
 
-function loadDnsExtras(): DnsUiExtras {
-  try {
-    const raw = window.localStorage.getItem(DNS_EXTRAS_STORAGE_KEY);
-    if (!raw) return DEFAULT_DNS_EXTRAS;
-    return { ...DEFAULT_DNS_EXTRAS, ...(JSON.parse(raw) as Partial<DnsUiExtras>) };
-  } catch {
-    return DEFAULT_DNS_EXTRAS;
-  }
-}
-
-function saveDnsExtras(next: DnsUiExtras) {
-  try {
-    window.localStorage.setItem(DNS_EXTRAS_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // ignore storage quota errors in restricted frames
-  }
-}
-
 const DnsHeading: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div
     className="font-medium"
     style={{
       paddingLeft: 60,
       paddingTop: 20,
-      paddingBottom: 10,
-      fontSize: 14,
+      paddingBottom: 21,
+      fontSize: 16,
       color: 'var(--accent)',
     }}
   >
@@ -85,7 +56,7 @@ const DnsChoiceRow: React.FC<{
 }> = ({ label, selected, onSelect, onInfo }) => (
   <div
     className="flex items-center"
-    style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 5, paddingBottom: 5 }}
+    style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 6, paddingBottom: 6 }}
   >
     <div
       role="radio"
@@ -118,7 +89,7 @@ const DnsChoiceRow: React.FC<{
       </span>
       <span
         className="flex-1 truncate"
-        style={{ fontSize: 15, color: 'var(--text-primary)' }}
+        style={{ fontSize: 16, color: 'var(--text-primary)' }}
       >
         {label}
       </span>
@@ -194,21 +165,21 @@ const DnsSettingRow: React.FC<{
       <div className="min-w-0 flex-1 pr-2">
         <div
           className="leading-tight font-medium"
-          style={{ fontSize: 15, color: 'var(--text-primary)' }}
+          style={{ fontSize: 16, color: 'var(--text-primary)' }}
         >
           {title}
         </div>
         {statusText && (
           <div
             className="leading-tight font-medium"
-            style={{ marginTop: 4, fontSize: 15, color: statusColor ?? 'var(--accent)' }}
+            style={{ marginTop: 4, fontSize: 16, color: statusColor ?? 'var(--accent)' }}
           >
             {statusText}
           </div>
         )}
         <div
           className="leading-snug"
-          style={{ marginTop: 4, fontSize: 15, color: 'var(--text-secondary)' }}
+          style={{ marginTop: 4, fontSize: 16, color: 'var(--text-secondary)' }}
         >
           {description}
         </div>
@@ -240,14 +211,9 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [systemDnsDialog, setSystemDnsDialog] = useState<string | null>(null);
   const [bypassDialogOpen, setBypassDialogOpen] = useState(false);
-  const [extras, setExtras] = useState<DnsUiExtras>(loadDnsExtras);
-
+  const extras = state.dnsExtras ?? DEFAULT_DNS_EXTRAS;
   const setExtra = <K extends keyof DnsUiExtras>(key: K, value: DnsUiExtras[K]) => {
-    setExtras((prev) => {
-      const next = { ...prev, [key]: value };
-      saveDnsExtras(next);
-      return next;
-    });
+    updateState(prev => ({...prev, dnsExtras: {...(prev.dnsExtras ?? DEFAULT_DNS_EXTRAS), [key]: value}}));
   };
 
   const activeResolver = useMemo(
@@ -306,10 +272,10 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
   const handleRestoreDefaults = () => {
     setRestoreOpen(false);
     const defaultExtras = { ...DEFAULT_DNS_EXTRAS };
-    setExtras(defaultExtras);
-    saveDnsExtras(defaultExtras);
+
     updateState((p) => ({
       ...p,
+      dnsExtras: defaultExtras,
       splitDns: false,
       proxyDnsInverted: false,
       preventDnsLeaks: false,
@@ -328,7 +294,7 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
       await navigator.clipboard.writeText(val);
       showToast('Copied to clipboard');
     } catch {
-      showToast('System DNS copied');
+      showToast('Could not copy to clipboard');
     }
     setSystemDnsDialog(null);
   };
@@ -343,7 +309,7 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
         >
           <div
             className="flex-1 font-medium"
-            style={{ padding: 5, fontSize: 14, color: 'var(--accent)' }}
+            style={{ padding: 5, fontSize: 16, color: 'var(--accent)' }}
           >
             Global
           </div>
@@ -900,46 +866,31 @@ export const DnsProviderListScreen: React.FC<{ dnsType: string }> = ({ dnsType }
   );
 };
 
-const BLOCKLIST_GROUPS = [
-  {
-    id: 'security',
-    title: 'Security',
-    subtitle: 'Block malware, ransomware, cryptoware, phishers, and other threats.',
-    items: [
-      { id: 'crypto', label: 'Crypto', count: '1 blocklists', strip: '#22c55e' },
-      { id: 'malware', label: 'Malware', count: '7 blocklists', strip: '#22c55e' },
-      { id: 'scams', label: 'Scams & phishing', count: '3 blocklists', strip: '#22c55e' },
-      { id: 'spam', label: 'Spam', count: '3 blocklists', strip: '#22c55e' },
-      { id: 'shorteners', label: 'Url-shorteners', count: '1 blocklists', strip: '#facc15' },
-    ],
-  },
-  {
-    id: 'privacy',
-    title: 'Privacy',
-    subtitle: 'Block attentionware, spyware, scareware, trackers, and analytics.',
-    items: [
-      { id: 'ads', label: 'Ads & Trackers', count: '8 blocklists', strip: '#22c55e' },
-      { id: 'telemetry', label: 'Telemetry', count: '4 blocklists', strip: '#22c55e' },
-    ],
-  },
-];
-
-export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> = () => {
-  const { state, popRoute, updateState, openOverlay, showToast } = useApp();
+export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> = ({initialSource='local'}) => {
+  const { state, popRoute, updateState, openOverlay, closeTopOverlay, showToast } = useApp();
   const [mode, setMode] = useState<'simple' | 'advanced'>('simple');
-  const [draftGroups, setDraftGroups] = useState<Set<string>>(() => new Set());
-  const [draftIds, setDraftIds] = useState<Set<string>>(
-    () => new Set(state.blocklists.filter((b) => b.enabled).map((b) => b.id))
-  );
-
-  const toggleGroup = (id: string) => {
-    setDraftGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const lists = state.blocklists.filter(b => b.source === initialSource);
+  const [draftIds, setDraftIds] = useState(() => new Set(lists.filter(b => b.enabled).map(b => b.id)));
+  const changed = lists.some(b => draftIds.has(b.id) !== b.enabled);
+  const apply = () => {
+    updateState(prev => ({...prev, blocklists:prev.blocklists.map(b =>
+      b.source === initialSource ? {...b,enabled:draftIds.has(b.id)} : b)}));
+    showToast('Applied blocklists (RDNS Plus)');
+    popRoute();
   };
+  const confirmBack = () => openOverlay({
+    type:'dialog', title:'Save Changes', message:'Do you want to apply newly configured blocklists?',
+    actions:[
+      {label:'Continue',onClick:closeTopOverlay},
+      {label:'Discard',onClick:()=>{ closeTopOverlay(); popRoute(); }},
+      {label:'Apply',variant:'primary',onClick:()=>{ closeTopOverlay(); apply(); }},
+    ],
+  });
+  const toggleGroup = (tags:string[], checked:boolean) => setDraftIds(prev => {
+    const next = new Set(prev);
+    for (const tag of tags) { if (checked) next.delete(tag); else next.add(tag); }
+    return next;
+  });
 
   const toggleList = (id: string) => {
     setDraftIds((prev) => {
@@ -952,6 +903,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
+      {changed && <button data-back-handler className="sr-only" onClick={confirmBack}>Back</button>}
       {/* Centered Simple / Advanced pill selector matching dns-blocklists.webp */}
       <div className="flex justify-center px-8 pt-4 pb-3 shrink-0">
         <div
@@ -1004,23 +956,25 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
               </div>
               <div className="flex flex-col gap-3">
                 {group.items.map((item) => {
-                  const checked = draftGroups.has(item.id);
+                  const tags = lists.filter(b => b.group === item.id).map(b => b.id);
+                  const checked = tags.length > 0 && tags.every(id => draftIds.has(id));
                   return (
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => toggleGroup(item.id)}
+                      aria-pressed={checked}
+                      onClick={() => toggleGroup(tags, checked)}
                       className="relative flex items-center justify-between overflow-hidden rounded-[16px] text-left cursor-pointer active:opacity-85"
                       style={{
-                        backgroundColor: 'var(--surface-container)',
-                        padding: '18px 20px 18px 22px',
+                        backgroundColor: 'color-mix(in srgb, var(--surface) 87%, var(--chip-bg-highlight))',
+                        padding: '19px 20px 19px 24px',
                         boxShadow: 'var(--card-shadow)',
                       }}
                     >
                       <span
                         aria-hidden="true"
                         className="absolute left-0 top-0 bottom-0"
-                        style={{ width: 5, backgroundColor: item.strip }}
+                        style={{ width: 6, backgroundColor: item.strip, opacity: checked || item.id === 'shorteners' ? 1 : 0.17 }}
                       />
                       <div className="min-w-0 pr-3">
                         <div className="text-[16px] font-semibold" style={{ color: 'var(--text-primary)' }}>
@@ -1050,7 +1004,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
           ))
         ) : (
           <div className="flex flex-col gap-3 pt-2">
-            {state.blocklists.map((bl) => {
+            {lists.map((bl) => {
               const checked = draftIds.has(bl.id);
               return (
                 <div
@@ -1069,7 +1023,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
                   />
                   <div
                     className="min-w-0 flex-1 pr-3 cursor-pointer"
-                    onClick={() => openOverlay({ type: 'dnsBlocklistSheet', listId: bl.id })}
+                    onClick={() => toggleList(bl.id)}
                   >
                     <div className="text-[15px] font-semibold truncate">{bl.name}</div>
                     <div className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>
@@ -1078,7 +1032,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
                   </div>
                   <button
                     type="button"
-                    aria-label={`Toggle ${bl.name}`}
+                    aria-pressed={checked} aria-label={`Toggle ${bl.name}`}
                     onClick={() => toggleList(bl.id)}
                     className="w-5 h-5 rounded-[3px] flex items-center justify-center shrink-0 cursor-pointer"
                     style={{
@@ -1117,22 +1071,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
         </button>
         <button
           type="button"
-          onClick={() => {
-            updateState((p) => ({
-              ...p,
-              blocklists: p.blocklists.map((b, i) => ({
-                ...b,
-                enabled:
-                  mode === 'simple'
-                    ? draftGroups.size > 0
-                      ? i < draftGroups.size
-                      : b.enabled
-                    : draftIds.has(b.id),
-              })),
-            }));
-            showToast('Applied blocklists (RDNS Plus)');
-            popRoute();
-          }}
+          onClick={apply}
           className="flex-1 h-full text-[15px] font-semibold cursor-pointer active:opacity-75"
           style={{ color: 'var(--accent)' }}
         >

@@ -1,3 +1,4 @@
+import { withTagCatalog } from './blocklists';
 import rawData from '../data/scenarios.json';
 import type { SimulationState, WireGuardProfile, ProxyRecord, AppRecord, ResolverRecord, BlocklistRecord } from '../types';
 
@@ -34,7 +35,8 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     scenarios: Record<string, Record<string, unknown>>;
   };
   const base = deepClone(data.base);
-  const override = deepClone(data.scenarios[scenarioName] ?? {});
+  const captured = scenarioName === 'capturedHome' || scenarioName === 'alternateHome';
+  const override = deepClone(data.scenarios[captured ? 'capturedHome' : scenarioName] ?? {});
 
   // Merge top-level fields from scenario override into base copy
   const merged: Record<string, unknown> = { ...base, ...override };
@@ -79,12 +81,12 @@ export function buildScenarioState(scenarioName: string): SimulationState {
 
   // Preserve the original event IDs and decisions while concentrating activity in the last six hours.
   const history = (merged.history as SimulationState['history']) ?? [];
-  if (scenarioName === 'capturedHome') {
+  if (captured) {
     resolvers.unshift({ id: 'rdns', name: 'RDNS Default', type: 'Rethink', address: 'https://dns.example/', latencyMs: 29 });
-    for (const event of history) event.minutesAgo = Math.floor(event.minutesAgo / 4);
+    for (const event of history) event.minutesAgo = Math.floor(event.minutesAgo / (scenarioName === 'alternateHome' ? 2 : 4));
     (merged.globalPolicies as SimulationState['globalPolicies']).blockWhenUnused = true;
   }
-  if (scenarioName === 'capturedHome') {
+  if (captured) {
     // A populated 10-minute bucket for the activity sheet and 15-minute Assist window.
     apps.push({id: 9, name: 'Journal', packageName: 'org.example.journal', wifi: true, mobile: true,
       background: true, policy: 'normal', isSystem: false});
@@ -109,7 +111,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
         : 'Remote malware and phishing protection list',
   }));
 
-  if (scenarioName === 'capturedHome') blocklists.forEach(list => { if (list.source === 'local') list.enabled = false; });
+  if (captured) blocklists.forEach(list => { if (list.source === 'local') list.enabled = false; });
   const extraServers: { id: string; name: string; city: string; latencyMs: number; ipVersion: string }[] = [
     { id: 'al', name: 'Albania', city: 'Tirana', latencyMs: 64, ipVersion: 'v4/v6' },
     { id: 'au', name: 'Australia', city: 'Sydney', latencyMs: 142, ipVersion: 'v4/v6' },
@@ -139,7 +141,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     version: 1,
     scenarioStartedAt: Date.now(),
     channel: merged.channel === 'play' ? 'play' : 'website',
-    accessibilityEnabled: scenarioName === 'capturedHome',
+    accessibilityEnabled: captured,
     scenarioName: data.scenarios[scenarioName] ? scenarioName : 'running',
     service: (merged.service as SimulationState['service']) ?? 'running',
     connectivity: (merged.connectivity as SimulationState['connectivity']) ?? 'online',
@@ -167,10 +169,10 @@ export function buildScenarioState(scenarioName: string): SimulationState {
       typeof merged.secondsRemaining === 'number' ? merged.secondsRemaining : 900,
     theme: (merged.theme as SimulationState['theme']) ?? 'dark',
     fontScale: 1,
-    splitDns: scenarioName === 'capturedHome' || Boolean(merged.splitDns),
+    splitDns: captured || Boolean(merged.splitDns),
     wireguardMode: (merged.wireguardMode as SimulationState['wireguardMode']) ?? 'advanced',
     resolvers,
-    blocklists,
+    blocklists: withTagCatalog(blocklists),
     proxies,
     network: {
       ...net,
@@ -184,7 +186,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
       dnsCache: true,
       preventDnsLeaks: true,
       proxyDns: true,
-      splitDns: scenarioName === 'capturedHome' || Boolean(merged.splitDns),
+      splitDns: captured || Boolean(merged.splitDns),
       blockUnknownDns: false,
       pcapEnabled: false,
       logLevel: 'INFO',

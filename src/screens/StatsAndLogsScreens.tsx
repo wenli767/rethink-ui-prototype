@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useApp } from '../store/useAppState';
 import { formatBytes, resolveReasonLabel } from '../store/scenarios';
 import {
@@ -10,7 +10,8 @@ import {
   AppAvatar,
 } from '../components/Controls';
 import { Icon } from '../components/Icon';
-import type { HistoryEvent } from '../types';
+import { CountryMap } from '../components/CountryMap';
+import type { HistoryEvent, SimulationState } from '../types';
 
 type StatsSectionFilter = 'apps' | 'countries' | 'providers' | 'blocklists' | 'domains' | 'ips';
 type StatsMode = 'list' | 'insights';
@@ -34,26 +35,12 @@ const SECTION_FILTER_LABELS: Record<StatsSectionFilter, string> = {
   ips: 'IPs',
 };
 
-// Shared filter selection so SummaryStatsScreen and SummaryStatsFilterSheet stay synchronized
-let sharedStatsFilters = new Set<StatsSectionFilter>(ALL_SECTION_FILTERS);
-const statsFilterListeners = new Set<(next: Set<StatsSectionFilter>) => void>();
-
 function useStatsFilters() {
-  const [selected, setSelected] = useState<Set<StatsSectionFilter>>(
-    () => new Set(sharedStatsFilters)
-  );
-  useEffect(() => {
-    const listener = (next: Set<StatsSectionFilter>) => setSelected(new Set(next));
-    statsFilterListeners.add(listener);
-    return () => {
-      statsFilterListeners.delete(listener);
-    };
-  }, []);
-  const apply = (next: Set<StatsSectionFilter>) => {
-    sharedStatsFilters = new Set(next);
-    statsFilterListeners.forEach((fn) => fn(sharedStatsFilters));
-  };
-  return { selected, apply };
+  const {state, updateState} = useApp();
+  const selected = new Set(ALL_SECTION_FILTERS.filter(key => !state.statsFilters || state.statsFilters.includes(key)));
+  const apply = (next: Set<StatsSectionFilter>) =>
+    updateState(prev => ({...prev, statsFilters: [...next]}));
+  return {selected, apply};
 }
 
 type StatsSectionId =
@@ -195,35 +182,7 @@ const StatsInsightDonut: React.FC<{
   );
 };
 
-export const SummaryStatsScreen: React.FC = () => {
-  const { state, pushRoute, openOverlay, showToast } = useApp();
-  const [period, setPeriod] = useState<StatsPeriod>('1h');
-  const [mode, setMode] = useState<StatsMode>('insights');
-  const [closeDialogOpen, setCloseDialogOpen] = useState(false);
-  const { selected: activeFilters } = useStatsFilters();
-
-  const maxMinutes = period === '1h' ? 60 : period === '24h' ? 1440 : 10080;
-  const filtered = useMemo(
-    () => state.history.filter((h) => h.minutesAgo <= maxMinutes),
-    [state.history, maxMinutes]
-  );
-
-  const dnsActive = state.mode !== 'firewall' && state.dns !== 'off';
-  const firewallActive = state.mode !== 'dns';
-
-  const totalBytes = filtered.reduce((s, h) => s + (h.bytes || 0), 0);
-  const meteredBytes = filtered
-    .filter((h) => h.network === 'mobile')
-    .reduce((s, h) => s + (h.bytes || 0), 0);
-  const unmeteredBytes = Math.max(0, totalBytes - meteredBytes);
-  const unmeteredRatio = totalBytes > 0 ? unmeteredBytes / totalBytes : 0;
-
-  const badgeCount = useMemo(() => {
-    if (activeFilters.size === 0 || activeFilters.size === ALL_SECTION_FILTERS.length) return null;
-    return activeFilters.size;
-  }, [activeFilters]);
-
-  const sections = useMemo<Record<StatsSectionId, StatsRowItem[]>>(() => {
+function aggregateStats(filtered: HistoryEvent[], state: SimulationState, limit?: number): Record<StatsSectionId, StatsRowItem[]> {
     const appName = (id: number) => state.apps.find((a) => a.id === id)?.name ?? `App ${id}`;
 
     const activeConnsMap = new Map<number, { count: number }>();
@@ -239,7 +198,7 @@ export const SummaryStatsScreen: React.FC = () => {
     const blockedIpsMap = new Map<string, number>();
 
     for (const h of filtered) {
-      if (h.kind === 'connection' && h.decision === 'allowed' && h.minutesAgo <= 60) {
+      if (h.kind === 'connection' && h.decision === 'allowed' && h.active) {
         const cur = activeConnsMap.get(h.app) ?? { count: 0 };
         cur.count += 1;
         activeConnsMap.set(h.app, cur);
@@ -280,11 +239,11 @@ export const SummaryStatsScreen: React.FC = () => {
       }
     }
 
-    const top5 = (items: StatsRowItem[]) =>
-      items.sort((a, b) => b.metricValue - a.metricValue).slice(0, 5);
+    const ranked = (items: StatsRowItem[]) =>
+      items.sort((a, b) => b.metricValue - a.metricValue).slice(0, limit);
 
     return {
-      top_active_conns: top5(
+      top_active_conns: ranked(
         Array.from(activeConnsMap.entries()).map(([id, v]) => ({
           id: `ac-${id}`,
           label: appName(id),
@@ -294,7 +253,7 @@ export const SummaryStatsScreen: React.FC = () => {
           appId: id,
         }))
       ),
-      most_allowed_apps: top5(
+      most_allowed_apps: ranked(
         Array.from(allowedAppsMap.entries()).map(([id, v]) => ({
           id: `aa-${id}`,
           label: appName(id),
@@ -304,7 +263,7 @@ export const SummaryStatsScreen: React.FC = () => {
           appId: id,
         }))
       ),
-      most_blocked_apps: top5(
+      most_blocked_apps: ranked(
         Array.from(blockedAppsMap.entries()).map(([id, v]) => ({
           id: `ba-${id}`,
           label: appName(id),
@@ -314,7 +273,7 @@ export const SummaryStatsScreen: React.FC = () => {
           appId: id,
         }))
       ),
-      most_contacted_countries: top5(
+      most_contacted_countries: ranked(
         Array.from(countriesMap.entries()).map(([code, v]) => ({
           id: `co-${code}`,
           label: v.label,
@@ -323,7 +282,7 @@ export const SummaryStatsScreen: React.FC = () => {
           blocked: false,
         }))
       ),
-      most_connected_asn: top5(
+      most_connected_asn: ranked(
         Array.from(allowedAsnMap.entries()).map(([name, count]) => ({
           id: `asn-a-${name}`,
           label: name,
@@ -332,7 +291,7 @@ export const SummaryStatsScreen: React.FC = () => {
           blocked: false,
         }))
       ),
-      most_blocked_asn: top5(
+      most_blocked_asn: ranked(
         Array.from(blockedAsnMap.entries()).map(([name, count]) => ({
           id: `asn-b-${name}`,
           label: name,
@@ -341,7 +300,7 @@ export const SummaryStatsScreen: React.FC = () => {
           blocked: true,
         }))
       ),
-      most_blocked_blocklists: top5(
+      most_blocked_blocklists: ranked(
         Array.from(blocklistMap.entries()).map(([name, count]) => ({
           id: `bl-${name}`,
           label: name,
@@ -350,7 +309,7 @@ export const SummaryStatsScreen: React.FC = () => {
           blocked: true,
         }))
       ),
-      most_contacted_domains: top5(
+      most_contacted_domains: ranked(
         Array.from(allowedDomainsMap.entries()).map(([host, count]) => ({
           id: `da-${host}`,
           label: host,
@@ -359,7 +318,7 @@ export const SummaryStatsScreen: React.FC = () => {
           blocked: false,
         }))
       ),
-      most_blocked_domains: top5(
+      most_blocked_domains: ranked(
         Array.from(blockedDomainsMap.entries()).map(([host, count]) => ({
           id: `db-${host}`,
           label: host,
@@ -368,7 +327,7 @@ export const SummaryStatsScreen: React.FC = () => {
           blocked: true,
         }))
       ),
-      most_contacted_ips: top5(
+      most_contacted_ips: ranked(
         Array.from(allowedIpsMap.entries()).map(([ip, count]) => ({
           id: `ia-${ip}`,
           label: ip,
@@ -377,7 +336,7 @@ export const SummaryStatsScreen: React.FC = () => {
           blocked: false,
         }))
       ),
-      most_blocked_ips: top5(
+      most_blocked_ips: ranked(
         Array.from(blockedIpsMap.entries()).map(([ip, count]) => ({
           id: `ib-${ip}`,
           label: ip,
@@ -387,7 +346,37 @@ export const SummaryStatsScreen: React.FC = () => {
         }))
       ),
     };
-  }, [filtered, state]);
+}
+
+export const SummaryStatsScreen: React.FC = () => {
+  const { state, updateState, pushRoute, openOverlay, showToast } = useApp();
+  const [period, setPeriod] = useState<StatsPeriod>('1h');
+  const [mode, setMode] = useState<StatsMode>('insights');
+  const [closeDialogOpen, setCloseDialogOpen] = useState(false);
+  const { selected: activeFilters } = useStatsFilters();
+
+  const maxMinutes = period === '1h' ? 60 : period === '24h' ? 1440 : 10080;
+  const filtered = useMemo(
+    () => state.history.filter((h) => h.minutesAgo <= maxMinutes),
+    [state.history, maxMinutes]
+  );
+
+  const dnsActive = state.mode !== 'firewall' && state.dns !== 'off';
+  const firewallActive = state.mode !== 'dns';
+
+  const totalBytes = filtered.reduce((s, h) => s + (h.bytes || 0), 0);
+  const meteredBytes = filtered
+    .filter((h) => h.network === 'mobile')
+    .reduce((s, h) => s + (h.bytes || 0), 0);
+  const unmeteredBytes = Math.max(0, totalBytes - meteredBytes);
+  const unmeteredRatio = totalBytes > 0 ? unmeteredBytes / totalBytes : 0;
+
+  const badgeCount = useMemo(() => {
+    if (activeFilters.size === 0 || activeFilters.size === ALL_SECTION_FILTERS.length) return null;
+    return activeFilters.size;
+  }, [activeFilters]);
+
+  const sections = useMemo(() => aggregateStats(filtered, state, 5), [filtered,state]);
 
   const sectionAvailable = (id: StatsSectionId): boolean => {
     const filterMap: Record<StatsSectionId, StatsSectionFilter> = {
@@ -412,12 +401,6 @@ export const SummaryStatsScreen: React.FC = () => {
       return dnsActive;
     }
     return firewallActive;
-  };
-
-  const detailMetricFor = (id: StatsSectionId): string => {
-    if (id === 'most_contacted_domains' || id === 'most_blocked_domains') return 'domains';
-    if (id === 'most_contacted_countries') return 'countries';
-    return 'apps';
   };
 
   const heading = state.alpha ? 'RETHINK α' : 'RETHINK';
@@ -721,7 +704,7 @@ export const SummaryStatsScreen: React.FC = () => {
                   onClick={() =>
                     pushRoute({
                       name: 'detailedStats',
-                      metric: detailMetricFor(sectionId),
+                      metric: sectionId,
                       period,
                     })
                   }
@@ -739,6 +722,7 @@ export const SummaryStatsScreen: React.FC = () => {
                 <div style={{ paddingLeft: 16, paddingRight: 16 }}>
                   {sectionId === 'most_contacted_countries' ? (
                     <div className="flex flex-col" style={{ gap: 8 }}>
+                      <CountryMap items={items} />
                       {items.map((item) => (
                         <div key={item.id}>
                           <div className="flex items-center text-xs">
@@ -832,7 +816,7 @@ export const SummaryStatsScreen: React.FC = () => {
                         } else {
                           pushRoute({
                             name: 'detailedStats',
-                            metric: detailMetricFor(sectionId),
+                            metric: sectionId,
                             period,
                           });
                         }
@@ -877,6 +861,7 @@ export const SummaryStatsScreen: React.FC = () => {
               variant: 'primary',
               onClick: () => {
                 setCloseDialogOpen(false);
+                updateState(prev => ({...prev, history:prev.history.map(h=>h.active ? {...h,active:false} : h)}));
                 showToast('Active connections closed (simulated)');
               },
             },
@@ -959,44 +944,13 @@ export const DetailedStatsScreen: React.FC<{ metric?: string; period?: string }>
   period = '24h',
 }) => {
   const { state, popRoute, pushRoute } = useApp();
-  const title =
-    metric === 'domains' ? 'Domain Statistics' : metric === 'countries' ? 'Country Statistics' : 'App Statistics';
-
+  const section = SUMMARY_SECTION_ORDER.find(key => key === metric) ??
+    (metric === 'countries' ? 'most_contacted_countries' : metric === 'domains' ? 'most_contacted_domains' : 'most_allowed_apps');
+  const title = SECTION_TITLES[section];
   const rows = useMemo(() => {
-    if (metric === 'domains') {
-      const m = new Map<string, { id: string; label: string; sub: string; value: string }>();
-      for (const h of state.history) {
-        const cur = m.get(h.host);
-        if (!cur) {
-          m.set(h.host, {
-            id: h.host,
-            label: h.host,
-            sub: `${h.decision} · ${h.resolver ?? 'system'}`,
-            value: formatBytes(h.bytes),
-          });
-        }
-      }
-      return Array.from(m.values());
-    }
-    if (metric === 'countries') {
-      return [
-        { id: 'us', label: 'United States', sub: 'AS15169 / Sample CDN', value: '62%' },
-        { id: 'de', label: 'Germany', sub: 'Sample EU Relay', value: '24%' },
-        { id: 'mx', label: 'Mexico', sub: 'Sample LatAm Relay', value: '14%' },
-      ];
-    }
-    return state.apps.map((app) => {
-      const events = state.history.filter((h) => h.app === app.id);
-      const bytes = events.reduce((s, h) => s + (h.bytes || 0), 0);
-      return {
-        id: String(app.id),
-        label: app.name,
-        sub: `${events.length} events · ${events.filter((e) => e.decision === 'blocked').length} blocked`,
-        value: formatBytes(bytes),
-        appId: app.id,
-      };
-    });
-  }, [metric, state.history, state.apps]);
+    const maxMinutes = period === '1h' ? 60 : period === '24h' ? 1440 : 10080;
+    return aggregateStats(state.history.filter(h => h.minutesAgo <= maxMinutes),state)[section];
+  }, [section, state, period]);
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
@@ -1012,7 +966,7 @@ export const DetailedStatsScreen: React.FC<{ metric?: string; period?: string }>
                   if ('appId' in r && typeof r.appId === 'number') {
                     pushRoute({ name: 'appInfo', appId: r.appId });
                   } else {
-                    pushRoute({ name: 'networkLogs', tab: metric === 'domains' ? 'dns' : 'network' });
+                    pushRoute({ name: 'networkLogs', tab: section.endsWith('_domains') || section.endsWith('_blocklists') ? 'dns' : 'network', filterDecision:r.blocked?'blocked':'allowed' });
                   }
                 }}
                 className="w-full px-4 py-3.5 flex items-center justify-between text-left cursor-pointer"
@@ -1021,12 +975,10 @@ export const DetailedStatsScreen: React.FC<{ metric?: string; period?: string }>
                   <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
                     {r.label}
                   </div>
-                  <div className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>
-                    {r.sub}
-                  </div>
+
                 </div>
                 <div className="text-xs font-mono-num shrink-0" style={{ color: 'var(--accent)' }}>
-                  {r.value}
+                  {r.metricText}
                 </div>
               </button>
             </React.Fragment>
