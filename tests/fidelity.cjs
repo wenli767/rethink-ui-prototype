@@ -345,11 +345,11 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await p.getByRole('button',{name:/SOCKS5 Proxy/}).click();
     await expectText('SOCKS5 Proxies');
     const lockedSocks = (await state()).proxies.find(proxy=>proxy.type==='SOCKS5');
-    const lockedAppsBefore = lockedSocks.assignedApps;
+    const lockedForwarderBefore = lockedSocks.forwarderAppId ?? null;
     await click(lockedSocks.name);
-    await p.getByRole('button',{name:/Maps/}).click();
+    await p.getByRole('button',{name:/Forwarder/}).click();
     await expectText('Proxy Lockdown is enabled. This setting cannot be changed.');
-    assert.deepEqual((await state()).proxies.find(proxy=>proxy.type==='SOCKS5').assignedApps,lockedAppsBefore);
+    assert.equal((await state()).proxies.find(proxy=>proxy.type==='SOCKS5').forwarderAppId ?? null,lockedForwarderBefore);
     await back(); await back(); await back();
 
     await scenario('capturedHome'); await tap('RPN');
