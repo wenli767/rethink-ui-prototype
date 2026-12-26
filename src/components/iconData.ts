@@ -97,16 +97,16 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "m59.7,52.42a50.1,50.1 0,0 0,-7.34 19.27c-3.57,23.53 11.19,47.31 30.28,58.73a59.12,59.12 0,0 0,8.4 4.16c14.26,5.71 30.78,2.39 40.93,-9.15a28.9,28.9 0,0 0,7.56 -17c1.05,-16.66 -15.86,-35.16 -39.28,-35.12a44.57,44.57 0,0 1,-15.7 -2.63,57.64 57.64,0 0,1 -9.25,-4.45 56.93,56.93 0,0 1,-15.6 -13.81z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 12.0,
+        "strokeWidth": 12,
         "strokeLinejoin": "round"
       },
       {
         "d": "m99.16,73.53a32,32 0,0 1,-0.92 -32.12c0.48,-0.87 9.07,-16 26.61,-16.51 14.68,-0.46 23.76,9.65 26.59,13.36a7.15,7.15 0,0 0,2.63 2.16,44.21 44.21,0 0,0 4.73,1.91l7.12,2.42 -4.17,11.12a7.13,7.13 0,0 0,0.27 5.67c12.77,26.07 10,56.08 -6.89,76.22a61,61 0,0 1,-17.25 14.13,66.46 66.46,0 0,1 -46.16,6.44c-0.57,-0.13 -1.16,-0.25 -1.74,-0.39 -4.37,-1 -8.4,-2.15 -12.06,-3.36a7.2,7.2 0,0 0,-6.87 1.36c-0.41,0.34 -0.83,0.7 -1.26,1.09 -3.53,3.14 -4.51,4.84 -6.42,6.42a14.63,14.63 0,0 1,-4.77 2.6,18.31 18.31,0 0,1 -10.6,0.17 35.29,35.29 0,0 1,-15.83 -9.22,36 36,0 0,1 -10.09,-23.86c-0.21,-2.81 -0.38,-10.4 4.59,-14.68 4.39,-3.79 10.48,-3 19.27,-1.84a72.14,72.14 0,0 1,13.34 3.08,7.2 7.2,0 0,0 7.35,-1.7l2.25,-2.25",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 12.0,
+        "strokeWidth": 12,
         "strokeLinejoin": "round"
       }
     ]
@@ -177,9 +177,9 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M9,18l6,-6l-6,-6",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -190,9 +190,9 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M7,5V19M17,5V19",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round"
       }
     ]
@@ -220,33 +220,33 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M2,8C4.8849,6.1012 8.317,5 12,5C15.683,5 19.1151,6.1012 22,8",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M4.9999,11.8774C7.0592,10.6054 9.4499,9.8774 12,9.8774C14.55,9.8774 16.9407,10.6054 19,11.8774",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M9.0736,15.4549C10.0119,15.0016 11.0216,14.7549 12.0735,14.7549C13.1255,14.7549 14.1352,15.0016 15.0735,15.4549",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M11.9181,19.1465L11.902,19.1304",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -257,41 +257,41 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M2,7.9265C3.2401,7.1303 4.5813,6.4779 6,5.9927M22,7.9265C19.1151,6.0742 15.683,5 12,5C11.6645,5 11.3311,5.0089 11,5.0265",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M5.1716,11.7046C6.6317,10.86 8.2627,10.2779 10,10.0229M18.8284,11.7046C17.9699,11.2079 17.0522,10.8021 16.0886,10.5001",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M9.0736,15.2544C9.9889,14.9309 10.9739,14.7549 12,14.7549C13.0261,14.7549 14.0111,14.9309 14.9265,15.2544",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M11.9181,19.1465L11.902,19.1304",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M2,2L22,22",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -374,7 +374,7 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M9,11L12,14L20,6",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -382,7 +382,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "M20,12C20,16.418 16.418,20 12,20C7.582,20 4,16.418 4,12C4,7.582 7.582,4 12,4C12.947,4 13.856,4.165 14.699,4.467",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -395,7 +395,7 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M9,11L12,14L20,6",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -403,7 +403,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "M20,12C20,16.418 16.418,20 12,20C7.582,20 4,16.418 4,12C4,7.582 7.582,4 12,4C12.947,4 13.856,4.165 14.699,4.467",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -418,7 +418,7 @@ export const ICONS: Record<string, IconDef> = {
         "d": "M19,12H5M12,19l-7,-7 7,-7",
         "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -429,49 +429,49 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M22,12l-3,3 -3,-3",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter"
       },
       {
         "d": "M2,12l3,-3 3,3",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter"
       },
       {
         "d": "M19.016,14v-1.95A7.05,7.05 0,0 0,8 6.22",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter"
       },
       {
         "d": "M16.016,17.845A7.05,7.05 0,0 1,5 12.015V10",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter"
       },
       {
         "d": "M5,10V9",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "miter"
       },
       {
         "d": "M19,15v-1",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "miter"
       }
@@ -491,7 +491,7 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M10,12.261L4.028,3.972h16L14,12.329V17l-4,3z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "square",
@@ -504,17 +504,17 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M17,12L7,12M12,17L12,7",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter"
       },
       {
         "d": "M12,12m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter"
       }
@@ -525,7 +525,7 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M19,6L5,6M14,5L10,5M6,10L6,20C6,20.6667 6.3333,21 7,21 7.6667,21 11,21 17,21 17.6667,21 18,20.6667 18,20 18,19.3333 18,16 18,10",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "square",
@@ -547,23 +547,23 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "m248,64c-101.61,0 -184,82.39 -184,184s82.39,184 184,184 184,-82.39 184,-184 -82.39,-184 -184,-184z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 32.0
+        "strokeWidth": 32
       },
       {
         "d": "m220,220h32v116",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 32.0,
+        "strokeWidth": 32,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "m208,340h88",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 32.0,
+        "strokeWidth": 32,
         "strokeLinecap": "round"
       },
       {
@@ -613,23 +613,23 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "m123.64,123.51a26.61,26.61 0,0 1,5.67 32.78,26.61 26.61,0 0,1 -30.75,12.7 26.61,26.61 0,0 1,-19.11 -27.23,26.61 26.61,0 0,1 22.4,-24.6m-22.99,-2.9a24.35,24.35 0,0 1,-11.31 -29.34,24.35 24.35,0 0,1 27.06,-16.03 24.35,24.35 0,0 1,20.31 24.01m-46.23,37.38s-7.07,1.52 -12.14,4.61",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 12.0,
+        "strokeWidth": 12,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "m102.06,116.96s29.15,-7.4 29.89,-34.1c0,0 1.28,-12.93 -10.28,-22.15l-17.78,-15.61s-7.13,-9.83 8.91,-15.86",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 12.0,
+        "strokeWidth": 12,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "m102.13,49.82h-8.77l6.09,-3.52m-1.38,-4.28h-11.38l11.85,-6.98m0.28,-1.21s-3.66,-4.16 -6.96,-4.13c0,0 4.07,-2.93 10.45,-0.78m3.44,-3.03 l-6.74,-4.17 10.1,2.63",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 2.06751,
         "strokeLinecap": "round",
@@ -637,7 +637,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "m111.47,23.77 l-14.1,-6.8 18.94,7.35s4.57,5.61 8.43,5.61h14.21s3.04,0.22 3.04,3.04h-14.91s-1.07,1.1 0,2.17h12.41l-3.05,3.71s-2.08,1.75 -3.83,0h-24.28",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 2.06751,
         "strokeLinecap": "round",
@@ -645,7 +645,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "m116.19,30.08h8.33l-3.91,4.17z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 2.06751,
         "strokeLinecap": "round",
@@ -653,33 +653,33 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "m90.58,40.97c0.03,-0.03 6.48,-3.83 6.49,-3.82 0,0 -0.02,0.14 -0.04,0.31 -0.1,0.62 -0.16,1.49 -0.18,2.49l-0.02,1.03h-3.13c-1.72,0 -3.12,-0.01 -3.11,-0.02zM98.34,31.87c-1,-0.9 -1.9,-1.57 -2.87,-2.13l-0.43,-0.25 0.49,-0.09c0.87,-0.17 1.08,-0.19 2.22,-0.18 1.12,0 1.37,0.02 2.32,0.2l0.43,0.08 -0.34,0.45a16.5,16.5 0,0 0,-1.19 1.81c-0.13,0.23 -0.24,0.42 -0.25,0.42s-0.17,-0.14 -0.36,-0.31zM134.12,38.54c-0.21,-0.04 -0.45,-0.18 -0.71,-0.4a2.63,2.63 0,0 0,-0.36 -0.26l-0.15,-0.08 -11.54,-0.02 -11.54,-0.02 0.16,-0.22c0.09,-0.12 0.29,-0.34 0.46,-0.5 0.76,-0.71 1.88,-1.25 3.54,-1.7 1.15,-0.31 1.72,-0.56 2.46,-1.09a7.77,7.77 0,0 0,1.15 -1.07l0.16,-0.19 1.1,1.04c1.24,1.18 1.32,1.24 1.74,1.24 0.49,0 0.41,0.08 2.59,-2.26l1.94,-2.07 6.96,0.01 6.96,0.01 0.32,0.1c0.43,0.14 0.78,0.32 1.03,0.56 0.12,0.11 0.21,0.21 0.21,0.22 0,0.02 -2.99,0.04 -6.89,0.04l-6.89,0.01 -0.16,0.08c-0.24,0.11 -0.41,0.27 -0.62,0.6 -0.62,0.95 -0.65,1.98 -0.08,2.84 0.18,0.27 0.45,0.54 0.64,0.64l0.16,0.08 5.25,0.02 5.24,0.02 -0.78,0.95c-0.86,1.04 -0.92,1.1 -1.45,1.29 -0.32,0.12 -0.66,0.16 -0.9,0.11z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 3.0,
+        "strokeWidth": 3,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "m122.73,35.73c0.3,-0.3 0.72,-0.73 0.93,-0.96l0.38,-0.41 0.02,0.17c0.06,0.45 0.2,0.9 0.41,1.32l0.21,0.42h-2.5zM116.38,36.09a9.18,9.18 0,0 0,1.23 -0.8l0.2,-0.17 0.07,0.08c0.09,0.1 0.86,0.81 1.04,0.95l0.14,0.12h-3.02z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "m119,28.72a3.58,3.58 0,0 1,-0.01 -0.3c0,-0 0.18,0.13 0.4,0.3l0.39,0.3h-0.75zM97.3,48.78a33.29,33.29 0,0 1,1.12 -0.64c0.01,-0 0.12,0.14 0.24,0.33l0.22,0.33h-0.8c-0.44,0 -0.79,-0.01 -0.78,-0.01z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 1.0,
+        "strokeWidth": 1,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "m106.44,25.11a6.11,6.11 0,0 0,-0.5 -0.34,4.18 4.18,0 0,1 -0.4,-0.26c0.01,-0.01 1.45,0.36 1.54,0.39 0.02,0.01 -0.06,0.07 -0.23,0.15a2.62,2.62 0,0 1,-0.29 0.14,0.4 0.4,0 0,1 -0.12,-0.08z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 1.0,
+        "strokeWidth": 1,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -699,7 +699,7 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M17.9,16A8,8 0,1 1,17.9 8",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.8,
         "strokeLinecap": "round",
@@ -707,7 +707,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "M11,4C13.6,6.5 13.6,17.5 11,20M11,4C8.4,6.5 8.4,17.5 11,20",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.8,
         "strokeLinecap": "round",
@@ -715,7 +715,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "M3,12H21M18,9L21,12L18,15",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.8,
         "strokeLinecap": "round",
@@ -728,57 +728,57 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M34.4166,14.6311l4.3043,-6.1339a20.0263,20.0263 0,0 0,-1.22 2.2393c-2.7869,6.1037 2.1232,6.3747 2.1232,6.3747C51.1091,18.61 59.9359,27.59 59.9359,38.4438c0,11.9029 -10.615,21.5522 -23.7093,21.5522S12.5173,50.3467 12.5173,38.4438c0,-8.2317 5.0767,-15.3855 12.5394,-19.0154a24.8313,24.8313 0,0 1,3.0884 -1.2525q0.1238,-0.0406 0.2481,-0.08 0.1619,-0.0515 0.3249,-0.1009a25.4857,25.4857 0,0 1,3.2831 -0.7619",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 3.0,
+        "strokeWidth": 3,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M35.9929,60.2041l-5.797,2.59Z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 3.0,
+        "strokeWidth": 3,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M40.931,62.794l-4.938,-2.59l0,2.59",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 3.0,
+        "strokeWidth": 3,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M32.3755,53.4552c-2.33,-2.343 -3.9821,-8.237 -3.9821,-15.1375 0,-5.8044 1.1693,-10.8967 2.9272,-13.7624",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 3.0,
+        "strokeWidth": 3,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M23.7259,49.8921c-1.7551,-1.7652 -3,-6.2059 -3,-11.4048 0,-4.3732 0.881,-8.21 2.2054,-10.3689",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 3.0,
+        "strokeWidth": 3,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M49.28,49.8921c1.7551,-1.7652 3,-6.2059 3,-11.4048 0,-4.3732 -0.8811,-8.21 -2.2055,-10.3689",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 3.0,
+        "strokeWidth": 3,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M39.2155,53.4552c2.33,-2.343 3.9822,-8.237 3.9822,-15.1375 0,-5.8044 -1.1693,-10.8967 -2.9273,-13.7624",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 3.0,
+        "strokeWidth": 3,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -798,17 +798,17 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M12,12m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "m8.399,4.849c-3.027,-2.267 -5.426,-3.36 -6.168,-2.618 -1.174,1.174 2.248,6.499 7.644,11.895 5.395,5.396 10.721,8.818 11.895,7.644 0.431,-0.431 0.243,-1.421 -0.436,-2.769",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -836,13 +836,13 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M2,15V9C2,5.686 4.686,3 8,3H16C19.314,3 22,5.686 22,9V15C22,18.314 19.314,21 16,21H8C4.686,21 2,18.314 2,15Z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5
       },
       {
         "d": "M12,9V15",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -850,7 +850,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "M9,9V15",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -858,7 +858,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "M12,12H14.5C15.328,12 16,11.328 16,10.5V10.5C16,9.672 15.328,9 14.5,9L12,9",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -871,7 +871,7 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M6,13C4.333,13 1,14 1,18C1,22 4.333,23 6,23H18C19.667,23 23,22 23,18C23,14 19.667,13 18,13",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -879,7 +879,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "M12,12C13.657,12 15,10.657 15,9C15,7.343 13.657,6 12,6C10.343,6 9,7.343 9,9C9,10.657 10.343,12 12,12Z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -887,7 +887,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "M19,9L20,9",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -895,7 +895,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "M12,2V1",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -903,7 +903,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "M18.5,3.5L17.5,4.5",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -911,7 +911,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "M5.5,3.5L6.5,4.5",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -919,7 +919,7 @@ export const ICONS: Record<string, IconDef> = {
       },
       {
         "d": "M4,9L5,9",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
         "strokeWidth": 1.5,
         "strokeLinecap": "round",
@@ -932,9 +932,9 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M19,14.7368C19,17.1228 16.6667,19.2105 12,21C7.3333,19.2105 5,17.1228 5,14.7368C5,12.3509 5,9.3684 5,5.7895C8.1361,4.5965 10.4694,4 12,4C13.5306,4 15.8639,4.5965 19,5.7895C19,9.3684 19,12.3509 19,14.7368Z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter"
       }
@@ -963,17 +963,17 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M4,12a8,8 0,0 1,16 0z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M12,12v6a2,2 0,0 0,4 0",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -1026,7 +1026,7 @@ export const ICONS: Record<string, IconDef> = {
         "d": "M11,21l1.5,-3m8.5,3l-1.5,-3m-7,0l3.5,-7 3.5,7m-7,0h7M3,5h6m6,0h-2.5M3,18c3.167,-1.667 9.5,-6.6 9.5,-13m0,0H9m2,9L7,9m2,-4V3",
         "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -1046,17 +1046,17 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M22,11.08V12a10,10 0,1 1,-5.93 -9.14",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M22,4l-10,10.01l-3,-3",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -1067,36 +1067,36 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M0,0h48v48h-48z",
-        "fill": "currentColor",
+        "fill": "none",
         "fillOpacity": 0.01
       },
       {
         "d": "M40,12C42.2091,12 44,10.2091 44,8C44,5.7909 42.2091,4 40,4C37.7909,4 36,5.7909 36,8C36,10.2091 37.7909,12 40,12Z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 4.0,
+        "strokeWidth": 4,
         "strokeLinejoin": "round"
       },
       {
         "d": "M8,44C10.2091,44 12,42.2091 12,40C12,37.7909 10.2091,36 8,36C5.7909,36 4,37.7909 4,40C4,42.2091 5.7909,44 8,44Z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 4.0,
+        "strokeWidth": 4,
         "strokeLinejoin": "round"
       },
       {
         "d": "M40,20V40H20",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 4.0,
+        "strokeWidth": 4,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M8,28V8H28",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 4.0,
+        "strokeWidth": 4,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -1151,41 +1151,41 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M4,8v-2a2,2 0,0 1,2 -2h2",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M4,16v2a2,2 0,0 0,2 2h2",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M16,4h2a2,2 0,0 1,2 2v2",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M16,20h2a2,2 0,0 0,2 -2v-2",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M12,12m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -1214,9 +1214,9 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M9,19c-5,1.5 -5,-2.5 -7,-3m14,6v-3.87a3.37,3.37 0,0 0,-0.94 -2.61c3.14,-0.35 6.44,-1.54 6.44,-7A5.44,5.44 0,0 0,20 4.77,5.07 5.07,0 0,0 19.91,1S18.73,0.65 16,2.48a13.38,13.38 0,0 0,-7 0C6.27,0.65 5.09,1 5.09,1A5.07,5.07 0,0 0,5 4.77a5.44,5.44 0,0 0,-1.5 3.78c0,5.42 3.3,6.61 6.44,7A3.37,3.37 0,0 0,9 18.13V22",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round",
         "strokeOpacity": 0.5
@@ -1228,27 +1228,27 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M12,12m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round",
         "strokeOpacity": 0.5
       },
       {
         "d": "M2,12L22,12",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round",
         "strokeOpacity": 0.5
       },
       {
         "d": "M12,2a15.3,15.3 0,0 1,4 10,15.3 15.3,0 0,1 -4,10 15.3,15.3 0,0 1,-4 -10,15.3 15.3,0 0,1 4,-10z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round",
         "strokeOpacity": 0.5
@@ -1260,27 +1260,27 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M12,14C12,12 13.576,11.6653 14.1187,11.124 14.6631,10.5809 15,9.8298 15,9 15,7.3431 13.6569,6 12,6 11.1041,6 10.2999,6.3927 9.7502,7.0154 9.496,7.3033 9.2962,7.6404 9.167,8.0106",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter",
         "strokeOpacity": 0.5
       },
       {
         "d": "M12,17L12,17",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter",
         "strokeOpacity": 0.5
       },
       {
         "d": "M12,12m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter",
         "strokeOpacity": 0.5
@@ -1292,18 +1292,18 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M12,6s-2,-2 -4,-2 -5,2 -5,2v14s3,-2 5,-2 4,2 4,2c1.333,-1.333 2.667,-2 4,-2 1.333,0 3,0.667 5,2V6c-2,-1.333 -3.667,-2 -5,-2 -1.333,0 -2.667,0.667 -4,2z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter",
         "strokeOpacity": 0.5
       },
       {
         "d": "M12,6v14",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "miter",
         "strokeOpacity": 0.5
@@ -1345,17 +1345,17 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M4,4h16c1.1,0 2,0.9 2,2v12c0,1.1 -0.9,2 -2,2H4c-1.1,0 -2,-0.9 -2,-2V6c0,-1.1 0.9,-2 2,-2z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M22,6l-10,7l-10,-7",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -1455,17 +1455,17 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M5,11L19,11A2,2 0,0 1,21 13L21,20A2,2 0,0 1,19 22L5,22A2,2 0,0 1,3 20L3,13A2,2 0,0 1,5 11z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M7,11V7a5,5 0,0 1,10 0v4",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -1476,17 +1476,17 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M12,12m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter"
       },
       {
         "d": "M5,5L19,19",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter"
       }
@@ -1497,17 +1497,17 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "m2,12 l5.25,5s1.419,-1.622 2.625,-3m6.125,-7 l-3.5,4",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "m8,12 l5.25,5 8.75,-10",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -1518,33 +1518,33 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M21,17h-5.397a5,5 0,0 1,-4.096 -2.133l-0.514,-0.734a5,5 0,0 0,-4.096 -2.133h-3.897",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M21,7h-5.395a5,5 0,0 0,-4.098 2.135l-0.51,0.73a5,5 0,0 1,-4.097 2.135h-3.9",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M18,10l3,-3l-3,-3",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
       {
         "d": "M18,20l3,-3l-3,-3",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -1602,7 +1602,7 @@ export const ICONS: Record<string, IconDef> = {
         "d": "M24,4v4m10,-1.32l-2,3.464M41.32,14l-3.464,2M44,24h-4m1.32,10l-3.464,-2M34,41.32l-2,-3.464M24,44v-4m-10,1.32l2,-3.464M6.68,34l3.464,-2M4,24h4M6.68,14l3.464,2M14,6.68l2,3.464",
         "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 4.0,
+        "strokeWidth": 4,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -1662,9 +1662,9 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M19.89,3.5a1,1 0,0 0,-1 0.86l-0.77,5.43a15.4,15.4 0,0 0,-3.46 2L9.54,9.75a1,1 0,0 0,-1.25 0.44l-4.1,7.11a1,1 0,0 0,0.25 1.31L8.76,22a17,17 0,0 0,-0.14 2a17,17 0,0 0,0.14 2l-4.32,3.39a1,1 0,0 0,-0.25 1.31l4.1,7.11a1,1 0,0 0,1.25 0.44l4.82,-2l6.07,-10.07L12,20.12l19,-9.78c-0.38,-0.2 -0.76,-0.38 -1.16,-0.55l-0.77,-5.43a1.05,1.05 0,0 0,-1 -0.86ZM38.81,9.68a1,1 0,0 0,-0.35 0.07l-4.82,1.95l-6.07,10.07L36,27.88l-19,9.78c0.38,0.2 0.76,0.38 1.16,0.55l0.77,5.43a1,1 0,0 0,1 0.86h8.2a1,1 0,0 0,1 -0.86l0.77,-5.43a15.4,15.4 0,0 0,3.46 -2l5.11,2.06a1,1 0,0 0,1.25 -0.44l4.1,-7.11a1,1 0,0 0,-0.25 -1.31L39.23,26a17,17 0,0 0,0.14 -2a17,17 0,0 0,-0.14 -2l4.33,-3.39a1,1 0,0 0,0.25 -1.31l-4.1,-7.11a1,1 0,0 0,-0.9 -0.51",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 3.0,
+        "strokeWidth": 3,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -1804,27 +1804,27 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M21,16l0,-4l-9,0",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter",
         "strokeOpacity": 0.5
       },
       {
         "d": "M7,12m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter",
         "strokeOpacity": 0.5
       },
       {
         "d": "M17,15L17,12",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter",
         "strokeOpacity": 0.5
@@ -1854,9 +1854,9 @@ export const ICONS: Record<string, IconDef> = {
     "paths": [
       {
         "d": "M12,17.844l-5.817,3.058l1.111,-6.477l-4.706,-4.587l6.504,-0.945l2.908,-5.893l2.908,5.893l6.504,0.945l-4.706,4.587l1.111,6.477z",
-        "fill": "currentColor",
+        "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter",
         "strokeOpacity": 0.5
@@ -1879,13 +1879,13 @@ export const ICONS: Record<string, IconDef> = {
         "d": "m248,64c-101.61,0 -184,82.39 -184,184s82.39,184 184,184 184,-82.39 184,-184 -82.39,-184 -184,-184z",
         "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 32.0
+        "strokeWidth": 32
       },
       {
         "d": "m220,220h32v116",
         "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 32.0,
+        "strokeWidth": 32,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
@@ -1893,7 +1893,7 @@ export const ICONS: Record<string, IconDef> = {
         "d": "m208,340h88",
         "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 32.0,
+        "strokeWidth": 32,
         "strokeLinecap": "round"
       },
       {
@@ -1909,7 +1909,7 @@ export const ICONS: Record<string, IconDef> = {
         "d": "M6,5h12l3,5l-8.5,9.5a0.7,0.7 0,0 1,-1 0l-8.5,-9.5l3,-5",
         "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       },
@@ -1917,7 +1917,7 @@ export const ICONS: Record<string, IconDef> = {
         "d": "M10,12l-2,-2.2l0.6,-1",
         "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "round",
         "strokeLinejoin": "round"
       }
@@ -1930,7 +1930,7 @@ export const ICONS: Record<string, IconDef> = {
         "d": "m78.65,58.81h58.33v-24.67l33.02,32.86 -33.04,32.68v-24.34h-58.31z",
         "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 12.0,
+        "strokeWidth": 12,
         "strokeLinecap": "round",
         "strokeLinejoin": "round",
         "strokeOpacity": 0.6
@@ -1939,7 +1939,7 @@ export const ICONS: Record<string, IconDef> = {
         "d": "m112.58,124.24h-58.16v24.86l-32.42,-33.1 32.49,-32.33v23.97h58.09z",
         "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 12.0,
+        "strokeWidth": 12,
         "strokeLinecap": "round",
         "strokeLinejoin": "round",
         "strokeOpacity": 0.6
@@ -1981,9 +1981,73 @@ export const ICONS: Record<string, IconDef> = {
         "d": "M6,10l6,6l6,-6",
         "fill": "none",
         "stroke": "currentColor",
-        "strokeWidth": 2.0,
+        "strokeWidth": 2,
         "strokeLinecap": "square",
         "strokeLinejoin": "miter"
+      }
+    ]
+  },
+  "ic_telegram": {
+    "viewBox": "0 0 24 24",
+    "paths": [
+      {
+        "d": "M22,2L11,13",
+        "fill": "none",
+        "stroke": "currentColor",
+        "strokeWidth": 2,
+        "strokeLinecap": "round",
+        "strokeLinejoin": "round"
+      },
+      {
+        "d": "M22,2l-7,20l-4,-9l-9,-4l20,-7z",
+        "fill": "none",
+        "stroke": "currentColor",
+        "strokeWidth": 2,
+        "strokeLinecap": "round",
+        "strokeLinejoin": "round"
+      }
+    ]
+  },
+  "ic_android_icon": {
+    "viewBox": "0 0 512 512",
+    "paths": [
+      {
+        "d": "m256,0c-141.4,0 -256,114.6 -256,256s114.6,256 256,256 256,-114.6 256,-256 -114.6,-256 -256,-256zM415.8,415.7c-20.8,20.8 -44.9,37.1 -71.8,48.4 -27.8,11.8 -57.4,17.7 -88,17.7 -30.5,0 -60.1,-6 -88,-17.7 -26.9,-11.4 -51.1,-27.7 -71.8,-48.4 -20.8,-20.8 -37.1,-44.9 -48.4,-71.8 -11.8,-27.8 -17.8,-57.4 -17.8,-87.9s6,-60.1 17.7,-88c11.4,-26.9 27.7,-51.1 48.4,-71.8 20.9,-20.8 45,-37.1 71.9,-48.5 27.9,-11.7 57.5,-17.7 88,-17.7s60.1,6 88,17.7c26.9,11.4 51.1,27.7 71.8,48.4 20.8,20.8 37.1,44.9 48.4,71.8 11.8,27.8 17.7,57.4 17.7,88 0,30.5 -6,60.1 -17.7,88 -11.4,26.9 -27.7,51.1 -48.4,71.8z",
+        "fill": "currentColor"
+      },
+      {
+        "d": "m294.2,150.3 l2.8,-4.2 2.8,-4.1 6.2,-9.3c0.8,-1.1 0.5,-2.7 -0.7,-3.4 -1.1,-0.8 -2.7,-0.5 -3.4,0.7l-6.6,9.9 -2.8,4.2 -2.8,4.2c-9,-3.5 -18.9,-5.4 -29.5,-5.4 -10.5,0 -20.5,1.9 -29.5,5.4l-2.8,-4.2 -2.8,-4.2 -6.6,-9.9c-0.8,-1.1 -2.3,-1.4 -3.4,-0.7 -1.1,0.8 -1.4,2.3 -0.7,3.4l6.2,9.3 2.8,4.1 2.8,4.2c-21,9.8 -35.3,28.3 -35.3,49.6h138.7c-0.1,-21.3 -14.3,-39.8 -35.4,-49.6zM230.4,180c-4.1,0 -7.4,-3.3 -7.4,-7.4s3.3,-7.4 7.4,-7.4 7.4,3.3 7.4,7.4 -3.3,7.4 -7.4,7.4zM289.8,180c-4.1,0 -7.4,-3.3 -7.4,-7.4s3.3,-7.4 7.4,-7.4 7.4,3.3 7.4,7.4c0.1,4.1 -3.2,7.4 -7.4,7.4z",
+        "fill": "currentColor"
+      },
+      {
+        "d": "m191.8,209.8h-1.1v12.3,10.1 86.6c0,8.7 7,15.7 15.7,15.7h11.3c-0.4,1.3 -0.6,2.7 -0.6,4.1v0.8,5 25.6c0,8.2 6.7,14.9 14.9,14.9s14.9,-6.7 14.9,-14.9v-25.6,-5 -0.8c0,-1.4 -0.2,-2.8 -0.6,-4.1h27.6c-0.4,1.3 -0.6,2.7 -0.6,4.1v0.8,5 25.6c0,8.2 6.7,14.9 14.9,14.9s14.9,-6.7 14.9,-14.9v-25.6,-5 -0.8c0,-1.4 -0.2,-2.8 -0.6,-4.1h11.3c8.7,0 15.7,-7 15.7,-15.7v-86.6,-10.1 -12.4h-1.1,-136.6z",
+        "fill": "currentColor"
+      },
+      {
+        "d": "m166,209.8c-8.2,0 -14.9,6.7 -14.9,14.9v63.6c0,8.2 6.7,14.9 14.9,14.9s14.9,-6.7 14.9,-14.9v-63.6c-0.1,-8.3 -6.7,-14.9 -14.9,-14.9z",
+        "fill": "currentColor"
+      },
+      {
+        "d": "m354.3,209.8c-8.2,0 -14.9,6.7 -14.9,14.9v63.6c0,8.2 6.7,14.9 14.9,14.9s14.9,-6.7 14.9,-14.9v-63.6c-0.1,-8.3 -6.7,-14.9 -14.9,-14.9z",
+        "fill": "currentColor"
+      }
+    ]
+  },
+  "ic_minus": {
+    "viewBox": "0 0 512 512",
+    "paths": [
+      {
+        "d": "M256,8C119,8 8,119 8,256s111,248 248,248 248,-111 248,-248S393,8 256,8zM124,296c-6.6,0 -12,-5.4 -12,-12v-56c0,-6.6 5.4,-12 12,-12h264c6.6,0 12,5.4 12,12v56c0,6.6 -5.4,12 -12,12H124z",
+        "fill": "currentColor"
+      }
+    ]
+  },
+  "ic_plus": {
+    "viewBox": "0 0 16 16",
+    "paths": [
+      {
+        "d": "M8,0c-4.4,0 -8,3.6 -8,8s3.6,8 8,8 8,-3.6 8,-8 -3.6,-8 -8,-8zM13,9h-4v4h-2v-4h-4v-2h4v-4h2v4h4v2z",
+        "fill": "currentColor"
       }
     ]
   }

@@ -85,12 +85,27 @@ export function buildScenarioState(scenarioName: string): SimulationState {
         : 'Remote malware and phishing protection list',
   }));
 
-  const servers = (merged.servers as { id: string; name: string }[]).map((s) => ({
+  const extraServers: { id: string; name: string; city: string; latencyMs: number; ipVersion: string }[] = [
+    { id: 'al', name: 'Albania', city: 'Tirana', latencyMs: 64, ipVersion: 'v4/v6' },
+    { id: 'au', name: 'Australia', city: 'Sydney', latencyMs: 142, ipVersion: 'v4/v6' },
+    { id: 'ca', name: 'Canada', city: 'Toronto', latencyMs: 28, ipVersion: 'v4/v6' },
+    { id: 'de', name: 'Germany', city: 'Frankfurt', latencyMs: 44, ipVersion: 'v4/v6' },
+    { id: 'fr', name: 'France', city: 'Paris', latencyMs: 49, ipVersion: 'v4/v6' },
+    { id: 'jp', name: 'Japan', city: 'Tokyo', latencyMs: 118, ipVersion: 'v4/v6' },
+    { id: 'nl', name: 'Netherlands', city: 'Amsterdam', latencyMs: 46, ipVersion: 'v4/v6' },
+    { id: 'sg', name: 'Singapore', city: 'Singapore', latencyMs: 136, ipVersion: 'v4/v6' },
+    { id: 'gb', name: 'United Kingdom', city: 'London', latencyMs: 41, ipVersion: 'v4/v6' },
+  ];
+  const baseServers = (merged.servers as { id: string; name: string }[]).map((s) => ({
     ...s,
-    city: s.id === 'us' ? 'New York' : 'Mexico City',
-    latencyMs: s.id === 'us' ? 32 : 58,
+    city: s.id === 'us' ? 'New York' : s.id === 'mx' ? 'Mexico City' : s.name,
+    latencyMs: s.id === 'us' ? 32 : s.id === 'mx' ? 58 : 45,
     ipVersion: 'v4/v6',
   }));
+  const servers = [
+    ...baseServers,
+    ...extraServers.filter((es) => !baseServers.some((bs) => bs.id === es.id)),
+  ].sort((a, b) => a.name.localeCompare(b.name));
 
   const net = merged.network as SimulationState['network'];
   const prefs = merged.preferences as SimulationState['preferences'];
@@ -206,9 +221,10 @@ export function formatUptime(seconds: number): string {
 
 export function formatCountdown(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
-  const m = Math.floor(s / 60);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
   const rem = s % 60;
-  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
 }
 
 export function computeProxyHealth(state: SimulationState) {

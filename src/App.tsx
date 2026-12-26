@@ -127,7 +127,7 @@ const AppShell: React.FC = () => {
       if (rootTab === 'stats') return <SummaryStatsScreen />;
       if (rootTab === 'rpn') {
         if (state.subscription === 'valid' || state.subscription === 'expired') {
-          return <ServerSelectionScreen />;
+          return <ServerSelectionScreen isRoot />;
         }
         return <RethinkPlusScreen />;
       }

@@ -162,16 +162,7 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
           >
             <Icon name="ic_info_white_16" size={18} />
           </button>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-label="Sort apps"
-              onClick={() => setShowFilter(true)}
-              className="p-1.5 rounded-full cursor-pointer"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <Icon name="ic_filter" size={18} />
-            </button>
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               aria-label="Universal firewall rules"
@@ -179,7 +170,7 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
               className="p-1.5 rounded-full cursor-pointer"
               style={{ color: 'var(--text-secondary)' }}
             >
-              <Icon name="ic_global_lockdown" size={18} />
+              <Icon name="ic_firewall_lockdown_on" size={19} />
             </button>
             <button
               type="button"
@@ -188,37 +179,43 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
               className="p-1.5 rounded-full cursor-pointer"
               style={{ color: 'var(--text-secondary)' }}
             >
-              <Icon name="ic_ip_address" size={18} />
+              <Icon name="ic_adv_dns_filter" size={19} />
             </button>
             <button
               type="button"
-              aria-label="Network logs"
-              onClick={() => pushRoute({ name: 'networkLogs', tab: 'network' })}
+              aria-label="Bypass apps filter"
+              onClick={() => setPolicyFilter(policyFilter === 'bypass' ? 'all' : 'bypass')}
               className="p-1.5 rounded-full cursor-pointer"
-              style={{ color: 'var(--text-secondary)' }}
+              style={{ color: policyFilter === 'bypass' ? 'var(--accent)' : 'var(--text-secondary)' }}
             >
-              <Icon name="ic_logs_accent" size={18} />
+              <Icon name="ic_firewall_bypass_on" size={19} />
             </button>
             <button
               type="button"
-              aria-label="Clear filter"
-              onClick={() => {
-                setSearch('');
-                setPolicyFilter('all');
-              }}
+              aria-label="Allowed apps filter"
+              onClick={() => setPolicyFilter(policyFilter === 'normal' ? 'all' : 'normal')}
               className="p-1.5 rounded-full cursor-pointer"
-              style={{ color: 'var(--text-secondary)' }}
+              style={{ color: policyFilter === 'normal' ? 'var(--accent)' : 'var(--text-secondary)' }}
             >
-              <Icon name="ic_delete" size={18} />
+              <Icon name="ic_check_circle" size={19} />
             </button>
             <button
               type="button"
-              aria-label="Refresh list"
-              onClick={() => showToast('Refreshed app firewall list')}
+              aria-label="Wi-Fi policy info"
+              onClick={() => showToast('Tap Wi-Fi icons below to toggle per-app Wi-Fi access')}
               className="p-1.5 rounded-full cursor-pointer"
               style={{ color: 'var(--text-secondary)' }}
             >
-              <Icon name="ic_refresh_white" size={18} />
+              <Icon name="ic_firewall_wifi_on" size={19} />
+            </button>
+            <button
+              type="button"
+              aria-label="Mobile data policy info"
+              onClick={() => showToast('Tap mobile icons below to toggle per-app cellular access')}
+              className="p-1.5 rounded-full cursor-pointer"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              <Icon name="ic_firewall_data_on" size={19} />
             </button>
           </div>
         </div>
@@ -700,13 +697,23 @@ export const UniversalFirewallScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Universal firewall rules" onBack={popRoute} />
+      <header className="flex items-center gap-2 px-3 pt-3 pb-1 shrink-0" style={{ backgroundColor: 'var(--bg)' }}>
+        <button
+          type="button"
+          onClick={popRoute}
+          aria-label="Back"
+          className="p-2 rounded-full cursor-pointer active:opacity-70"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          <Icon name="ic_arrow_back" size={22} />
+        </button>
+        <div className="text-[16px] font-semibold" style={{ color: 'var(--accent)' }}>
+          Universal
+        </div>
+      </header>
       <div className="flex-1 rethink-scroll pb-8">
-        <div className="px-4 pt-4 pb-3">
-          <div className="text-[14px] font-medium" style={{ color: 'var(--accent)' }}>
-            Universal
-          </div>
-          <div className="text-[13px] mt-1 leading-snug" style={{ color: 'var(--text-secondary)' }}>
+        <div className="px-4 pt-1 pb-4">
+          <div className="text-[13.5px] leading-snug" style={{ color: 'var(--text-secondary)' }}>
             Apply firewall rules on all applications based on device events, for example, firewall when the device is locked or when a particular app is not in use.
           </div>
         </div>
@@ -742,23 +749,23 @@ export const UniversalFirewallScreen: React.FC = () => {
                       }
                     }
                   }}
-                  className="flex items-start gap-4 px-4 py-3.5 cursor-pointer active:opacity-75"
+                  className="flex items-start gap-4 px-4 py-4 cursor-pointer active:opacity-75"
                 >
                   <span
                     className="shrink-0 mt-0.5 flex items-center"
                     style={{ color: active ? 'var(--accent)' : 'var(--text-secondary)' }}
                   >
-                    <Icon name={r.icon} size={22} />
+                    <Icon name={r.icon} size={23} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div
-                      className="text-[15.5px] font-normal leading-tight"
+                      className="text-[16px] font-normal leading-snug"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {r.title}
                     </div>
                     <div
-                      className="text-[12.5px] mt-1 leading-snug"
+                      className="text-[13px] mt-1 leading-snug"
                       style={{ color: 'var(--text-secondary)' }}
                     >
                       {r.desc}

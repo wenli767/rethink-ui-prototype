@@ -433,15 +433,15 @@ export const SummaryStatsScreen: React.FC = () => {
           className="flex items-center"
           style={{ paddingLeft: 16, paddingRight: 12, paddingBottom: 10 }}
         >
-          <div className="flex-1 min-w-0" style={{ opacity: 0.5 }}>
+          <div className="flex-1 min-w-0" style={{ opacity: 0.62 }}>
             <div
               className={state.alpha ? '' : 'small-caps'}
               style={{
-                fontSize: 24,
+                fontSize: 28,
                 fontWeight: 500,
-                letterSpacing: 6,
+                letterSpacing: 7,
                 color: 'var(--text-primary)',
-                lineHeight: 1.15,
+                lineHeight: 1.12,
               }}
             >
               {heading}
@@ -449,9 +449,9 @@ export const SummaryStatsScreen: React.FC = () => {
             <div
               className="truncate"
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 marginTop: 2,
-                color: 'var(--text-primary)',
+                color: 'var(--text-secondary)',
               }}
             >
               Detect and block network security threats
@@ -1117,9 +1117,9 @@ export const NetworkLogsScreen: React.FC<{
           aria-label="Toggle extra log views"
           onClick={() => setShowFilters((v) => !v)}
           className="p-2.5 rounded-full cursor-pointer active:opacity-70 shrink-0"
-          style={{ color: tab === 'rethink' || tab === 'wireguard' ? 'var(--accent)' : 'var(--text-secondary)' }}
+          style={{ color: tab === 'rethink' || tab === 'wireguard' ? 'var(--accent)' : 'var(--accent)' }}
         >
-          <Icon name="ic_app_info_accent" size={20} />
+          <Icon name="ic_android_icon" size={22} />
         </button>
       </div>
 

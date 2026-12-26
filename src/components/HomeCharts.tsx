@@ -40,17 +40,17 @@ export const ActivityHeatmap: React.FC<{
   const cols = 24;
   const rows = 6;
   const width = 320;
-  const height = 96;
+  const height = 104;
   const cellW = width / cols;
   const cellH = height / rows;
-  const baseRadius = 4.5;
+  const baseRadius = 4.6;
   const activeColor = blocked ? 'var(--accent-bad)' : 'var(--accent)';
   const emptyColor = light ? 'rgba(75, 80, 91, 0.35)' : 'rgba(138, 145, 156, 0.25)';
 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="w-full h-[96px] mt-1 cursor-pointer select-none"
+      className="w-full h-[104px] mt-1 cursor-pointer select-none"
       role="img"
       aria-label="Activity grid, tap to view details"
       onClick={(e) => {
@@ -344,8 +344,8 @@ export const TrafficSplineChart: React.FC<{
         )}
       </div>
       <div
-        className="flex items-center mt-[2px] font-mono-num"
-        style={{ fontSize: 8, color: 'var(--text-secondary)', opacity: 0.72, letterSpacing: '0.05em' }}
+        className="flex items-center mt-1.5 font-mono-num"
+        style={{ fontSize: 10.5, color: 'var(--text-secondary)', opacity: 0.78, letterSpacing: '0.04em' }}
       >
         <span className="ml-[4px] text-left" style={{ flex: 1 }}>24h</span>
         <span className="text-center" style={{ flex: 2 }}>18h</span>

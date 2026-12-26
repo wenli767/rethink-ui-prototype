@@ -446,7 +446,7 @@ export const MiscSettingsScreen: React.FC = () => {
         <GroupLabel>General</GroupLabel>
         <SettingsCard>
           <SettingsRow
-            icon="ic_refresh_white"
+            icon="ic_update"
             title="Check for app updates"
             description="Notify when a newer version is available"
             trailing={

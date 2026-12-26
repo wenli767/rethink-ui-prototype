@@ -56,14 +56,14 @@ export const ConfigureScreen: React.FC = () => {
       style={{ backgroundColor: 'var(--bg)', paddingBottom: 100 }}
     >
       {/* Release Heading per SettingsMenus.kt.txt */}
-      <div style={{ paddingLeft: 20, paddingTop: 20, paddingRight: 20, paddingBottom: 8 }}>
+      <div style={{ paddingLeft: 20, paddingTop: 22, paddingRight: 20, paddingBottom: 8 }}>
         <div
           className={state.alpha ? '' : 'small-caps'}
           style={{
-            fontSize: 24,
+            fontSize: 28,
             fontWeight: 500,
-            letterSpacing: 6,
-            opacity: 0.55,
+            letterSpacing: 7,
+            opacity: 0.65,
             color: 'var(--text-primary)',
           }}
         >
@@ -72,9 +72,9 @@ export const ConfigureScreen: React.FC = () => {
         <div
           style={{
             marginTop: 2,
-            fontSize: 11,
-            opacity: 0.45,
-            color: 'var(--text-primary)',
+            fontSize: 12.5,
+            opacity: 0.62,
+            color: 'var(--text-secondary)',
           }}
         >
           A highly customizable DNS and Firewall
