@@ -1,6 +1,6 @@
 # Rethink fidelity branch
 
-**Next action** — Correct AntiCensorshipActivity retry options and ProxySettingsActivity Orbot and lockdown paths. Recheck Stats section heights. Continue down the queue. First build from main 2128081. The results below apply to the code in this checklist's commit unless superseded.
+**Next action** — Run `npm ci`, `npm run build` and `node tests/fidelity.cjs` on the latest fidelity branch; inspect fresh renders and resolve any failures before continuing the queue. These changes have been written and read back from GitHub, but the build and browser suite have not been executed in this Work Chat session. Base commit: 2128081. The results below apply to the code in this checklist's commit unless superseded.
 
 [Android source pin](https://github.com/wenli767/rethink-app/tree/c9320978e83d1867ea1e17ab869d61eb3fdfc064) · [Capture guide](reference/captures/README.md) · [Source index](reference/index.md) · [Entry points](reference/screens.md)
 
@@ -37,13 +37,13 @@ Built and ran the same offline test in capturedHome for all 26 named renders. Th
 | firewall | Audited. Description wraps too early. | Verified Universal entry and return. | IP and domain editors. |
 | firewall-universal | Audited. Icon and line differences. | Implemented positive counter → filtered network logs per UniversalFirewallSettingsActivity.startActivity, not the app list suggested in notes. | Test counter and permission branches. |
 | dns | Audited. Denser than capture. | Verified entry to on-device lists and return. | Provider changes and custom records. |
-| dns-blocklists | Audited. Group markers too bright. | Verified Simple opens. | Advanced, draft and apply. |
-| proxy | Audited. Extra spacing needed. | Verified entry and return only. | Tunnel creation, assignment and conflicts. |
+| dns-blocklists | Audited. Group markers too bright. | Screenshot path corrected to Rethink DNS → Add server (remote/RDNS Plus); separate On-device editor and footer retained. Playwright coverage added but not rerun. | Recheck both editors, advanced tags, draft rollback and apply. |
+| proxy | Audited. Extra spacing needed. | Orbot install, no-tunnel, app inclusion, HTTP/SOCKS5/Both/None, stop dialog and Proxy Lockdown paths implemented; custom proxy forwarder selection now respects lockdown. Playwright coverage added but not rerun. | Verify browser flow; continue WireGuard, SOCKS5/HTTP editing and conflicts. |
 | network | Audited. Paragraphs wrap too tightly. | Verified entry and return only. | Reset scope and dependencies. |
-| anti-censorship | Audited. Option heights compared. | Verified entry and return only. | Retry and choices. |
+| anti-censorship | Audited. Option heights compared. | Replaced placeholder controls with source-defined six techniques and three retry choices; defaulting, incompatibility and Proxy Lockdown rules implemented. Playwright coverage added but not rerun. | Verify render and interaction tests; check Android-version gating for Desync. |
 | settings | Audited. Text smaller than reference. | Verified entry and return only. | Persistence and restore. |
 | logs-network | Audited. Search, tabs and row heights differ. | Verified entry and return only. | Filtered delete and details. |
-| stats | Audited. Extra active connections, missing map. | Verified tab entry only. | Fix Show All groups and map. |
+| stats | Audited. Removed spurious active section for historical events. Map restored from source. | Source review confirms 96 dp donut and 2000:790 country-map ratio; removed extra 8 dp below section headers. DOM assertions added, not rerun. | Verify fresh render, section heights, list mode and detail return positions. |
 | rpn-dashboard | Audited. Cards too short. | Verified opening idle Mexico and returning. | Selection and settings. |
 | rpn-location | Audited. Masked upper area missing. | Verified entry only. | Advanced state and SSIDs. |
 | rpn-account | Audited. Compared plan card, actions and footer. | Verified Manage Purchase opens, website omits Play. Run test opens Ping Test. | Restore and support. |
@@ -79,6 +79,19 @@ Full build and browser run passed. The Android full manifest and full/res/naviga
 | Settings → Backup & Restore | Blocked for sheet. | BackupRestoreBottomSheet. Missing file shows failure, cancellation retains state. Include logs saves current history. Restore reverts update preference and returns Home. | Single local snapshot only. Picker, migrations, worker and version outcomes unverified. |
 | running → Stats | Blocked for active connections. | Close All → Cancel retains active section. Proceed clears live flags. | Test with concurrent events. |
 | capturedHome → blocked-apps, Apps | Audited against existing references. | 15-minute allowance expires. Chromium left-edge swipe from Apps returns to Configure. | Native gestures and animation. |
+
+## Fifth pass — continuation (December 26, 2026)
+
+The following corrections are committed on `fidelity` and verified by fetching the updated files from GitHub. They are **implemented, not browser-verified** until the commands in Next action pass.
+
+| Area | Change |
+|---|---|
+| DNS blocklists | The Rethink DNS radio now opens a Rethink endpoint list. Its Add server action opens the remote/RDNS Plus blocklist editor. The On-device blocklists row continues to open the local editor, whose footer now says Apply (On-device). The screenshot test now captures the remote route and tests both scopes independently. |
+| Anti-censorship | Replaced the placeholder slider/chips with the six Android techniques (None, Auto, TCP, TCP/TLS, Desync, Hybrid) and three retry strategies (None, Auto, Always). Selecting None resets retry to None; incompatible retry choices and Proxy Lockdown restrictions follow the Android handlers. |
+| Proxy / Orbot | Removed the invented App Routing & Health section. Orbot now follows the install dialog, tunnel requirement, app inclusion, HTTP/TCP-only/TCP+HTTP/None choices and stop/manual-intervention flow. Proxy Lockdown disables Orbot and blocks custom-proxy forwarder selection without incorrectly blocking per-app inclusion. |
+| Statistics | Rechecked the source-backed geometry. Donuts are 96 dp, the country map preserves its 2000:790 aspect ratio, and the React section header's extra bottom spacing was removed. Assertions were added to the browser suite. |
+
+**Verification limitation:** GitHub writes were read back successfully. This session did not have a runnable checkout with the project's Playwright/Chromium dependencies, so no new build, lint or browser result is claimed. Existing historical test results remain valid only for the commits on which they were run.
 
 ## Remaining queue
 
