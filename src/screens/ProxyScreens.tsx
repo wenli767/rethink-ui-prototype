@@ -314,6 +314,7 @@ export const CustomProxyEditorScreen: React.FC<{
 }> = ({ proxyType, proxyId }) => {
   const { state, popRoute, upsertProxy, showToast } = useApp();
   const existing = proxyId ? state.proxies.find((p) => p.id === proxyId) : undefined;
+  const proxyLockdown = Boolean(state.network.wgGlobalLockdown);
 
   // Draft copy so Cancel discards edits
   const [name, setName] = useState(existing?.name ?? `${proxyType} Endpoint`);
@@ -325,6 +326,10 @@ export const CustomProxyEditorScreen: React.FC<{
   const [error, setError] = useState<string | null>(null);
 
   const toggleApp = (id: number) => {
+    if (proxyLockdown) {
+      showToast('Per-app proxy assignment is disabled by Proxy Lockdown.');
+      return;
+    }
     setAssignedApps((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
@@ -345,7 +350,7 @@ export const CustomProxyEditorScreen: React.FC<{
       host: host.trim(),
       port: portNum,
       username: username.trim() || undefined,
-      assignedApps,
+      assignedApps: proxyLockdown ? (existing?.assignedApps ?? []) : assignedApps,
       enabled,
     };
     upsertProxy(record);
@@ -436,9 +441,12 @@ export const CustomProxyEditorScreen: React.FC<{
         </SettingsCard>
 
         <GroupLabel>Per-app assignment</GroupLabel>
+        <div style={{ opacity: proxyLockdown ? 0.5 : 1 }}>
         <SettingsCard>
           <div className="px-4 py-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Leave all unchecked to apply as a general proxy option, or select specific apps.
+            {proxyLockdown
+              ? 'Per-app proxy assignment is disabled while Proxy Lockdown is enabled.'
+              : 'Leave all unchecked to apply as a general proxy option, or select specific apps.'}
           </div>
           {state.apps.map((app, i) => {
             const checked = assignedApps.includes(app.id);
@@ -471,6 +479,7 @@ export const CustomProxyEditorScreen: React.FC<{
             );
           })}
         </SettingsCard>
+        </div>
 
         <div className="flex gap-2 px-3">
           <button
