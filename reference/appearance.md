@@ -36,6 +36,10 @@ Read compose/chrome/HomeChromeLayout and HomeChrome, compose/home/HomeContent, H
 
 Read compose/settings/SettingsMenus and SettingsComponents, then fragment/ConfigureFragment. Release heading RETHINK uses small caps, 24 sp medium, 6 sp tracking, 55% opacity, 20 dp side/top inset. Subtitle 11 sp, 45%, 2 dp below. Accent group labels start at 56 dp with 16 dp above and 8 below. One rounded group surface per category. Each row uses 16 dp padding, 24 dp leading icon, 16 dp gap to the text, 2 dp between title and description and a 24 dp trailing chevron. Resolve descriptions verbatim from strings.xml. See screens.md for order and gating.
 
-## Comparison
+## Comparison and acceptance
 
-At compact width and on either side of 600 dp, check clipping, scroll clearance, card order, text baselines, empty states and enabled states. Repeat in light mode and with enlarged text. Check source geometry separately from visual comparison. Label a source-only result visually unverified until compared with the same channel, state, width and theme on Android.
+The target is **strong visual similarity**, not pixel-perfect duplication. A screen should read immediately as the same Rethink screen: preserve its overall composition, hierarchy, card order, proportions, density, dominant colors, typography scale, icons and navigation. Use the source dimensions and styles as guidance, not as a reason to chase tiny differences.
+
+Prioritize high-impact mismatches: missing or invented elements, wrong screen structure, misplaced controls, materially incorrect proportions, color balance, typography scale or spacing that changes the overall impression. Accept minor dp differences, antialiasing, font-rendering differences and small icon variations when the screen is otherwise convincingly similar. Do not block progress on cosmetic micro-adjustments.
+
+At compact width and on either side of 600 dp, check clipping, scroll clearance, card order, text hierarchy, empty states and enabled states. Check source geometry separately from visual similarity. A source-only review is not a rendered visual check. A before-and-after presentation is not required; use the reference and preview to guide corrections and record only material gaps.
