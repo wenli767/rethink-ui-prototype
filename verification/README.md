@@ -6,7 +6,7 @@ GitHub Actions is the authoritative build and acceptance pipeline. After source,
 
 1. The workflow installs the exact `package-lock.json` dependencies with `npm ci`, runs `npm run lint`, and builds `rethink-standalone.html`.
 2. Playwright/Chromium runs `tests/fidelity.cjs` against that **freshly generated candidate**. A failing check stops delivery; the existing committed standalone and Pages preview remain unchanged.
-3. On success, the workflow uploads the tested candidate, verifies its SHA-256, checks that no build/test inputs advanced, and commits the exact artifact to `main` as a separate GitHub Actions bot commit. It never force-pushes.
+3. On success, the workflow uploads the tested candidate, verifies its SHA-256, checks that no build/test inputs advanced, and updates `main` with the exact artifact. It creates a separate GitHub Actions bot commit only if the committed file differs; if it already matches, no redundant commit is made. It never force-pushes.
 4. The Pages job verifies that main contains the same tested artifact and that the source inputs are still current, then publishes that same artifact as `gh-pages/index.html`.
 
 The workflow serializes runs per ref and cancels superseded runs. It retries a generated-file push once if main moves during the write, but aborts if build inputs changed. The generated-file bot commit uses `GITHUB_TOKEN`, so it does not recursively trigger another push workflow. Documentation-only commits do not trigger this pipeline. Build/test jobs have read-only repository permissions; write permissions are limited to the generated-file and Pages jobs.

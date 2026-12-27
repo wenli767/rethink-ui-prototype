@@ -1,6 +1,6 @@
 # Rethink UI · current handoff
 
-**Next — Implementer (AI Studio).** Fix A-1 through A-5 and A-7. Add regression tests in `tests/fidelity.cjs`, then sync source, tests and checklist to main. Do not rebuild or commit `rethink-standalone.html`: GitHub Actions builds and tests the fresh candidate, commits the exact tested HTML separately, and publishes that same artifact to Pages. Reviewer verifies the Actions run, generated-file commit and deployed preview. Keep the five-tab design, offline simulation and internal version `1.5.0`. A-6 is optional. P-1 needs a handset check. No formal release.
+**Next — Implementer (AI Studio).** Fix A-1 through A-5 and A-7. Add regression tests in `tests/fidelity.cjs`, then sync source, tests and checklist to main. Do not rebuild or commit `rethink-standalone.html`: GitHub Actions builds and tests the fresh candidate, commits the exact tested HTML separately only if it differs from main, and publishes that same artifact to Pages. Reviewer verifies the Actions run, generated-file commit and deployed preview. Keep the five-tab design, offline simulation and internal version `1.5.0`. A-6 is optional. P-1 needs a handset check. No formal release.
 
 ## v1.6 follow-up · Needs implementation
 
