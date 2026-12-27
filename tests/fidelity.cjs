@@ -429,6 +429,8 @@ const { pathToFileURL } = require('node:url');
     await tap('Edit SSIDs');
     const ssid = activeView().getByPlaceholder('Enter Wi-Fi identifier (SSID)').filter({visible:true}).first();
     await ssid.fill('Lab'); await tap('Add SSID'); await tap('Cancel');
+    await expectText('Unsaved SSID changes');
+    await p.getByRole('dialog').getByRole('button',{name:'Discard',exact:true}).click();
     assert.equal((await state()).locationSettings.mx.ssids,undefined);
     await tap('Edit SSIDs');
     await p.getByRole('combobox').last().selectOption('partial');
