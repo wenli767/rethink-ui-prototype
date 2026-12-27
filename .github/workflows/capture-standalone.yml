@@ -59,21 +59,30 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # The first two complete sets predate versioned manifests.
+          # Archive only the artifacts of the two pre-versioning builds.
+          manifest=verification/captures/manifest.json
           tags=()
           backfill() {
             local ref="refs/tags/$1"
             if git show-ref --verify --quiet "$ref"; then
-              [[ "$(git rev-parse "$ref^{commit}")" == "$2" ]] || { echo "Unexpected target for $ref"; exit 1; }
-            else
-              git tag "$1" "$2"
-              tags+=("$ref")
+              git show "$ref:$manifest" | jq -e --arg v "$1" --arg c "$2" '.version == $v and .captureCommit == $c' >/dev/null
+              return
             fi
+            (
+              export GIT_INDEX_FILE="$RUNNER_TEMP/$1.index"
+              git read-tree --empty
+              git restore --source="$2" --staged -- rethink-standalone.html reference/LICENSE 'reference/captures/*.webp' 'verification/captures/*.png'
+              blob=$(git show "$2:$manifest" | jq --arg v "$1" --arg c "$2" '. + {version: $v, captureCommit: $c}' | git hash-object -w --stdin)
+              git update-index --add --cacheinfo "100644,$blob,$manifest"
+              tree=$(git write-tree)
+              archive=$(git commit-tree "$tree" -m "Archive $1 from $2")
+              git tag "$1" "$archive"
+            )
+            tags+=("$ref")
           }
           backfill screenshots-v1 bf41b1c255ec9c1a6228b647377dc57ce4b67fc0
           backfill screenshots-v2 17d09bf60b4609c49a42d8c8de11886c78eeb8cc
 
-          manifest=verification/captures/manifest.json
           version=$(git tag -l 'screenshots-v*' | grep -Ex 'screenshots-v[1-9][0-9]*' | sort -V | tail -1)
           previous=$(git show "HEAD:$manifest" | jq -r '.version // "screenshots-v2"')
           if [[ "$previous" != "$version" ]]; then

@@ -14,7 +14,7 @@ Read `version` in the [current manifest](captures/manifest.json). For “compare
 
 [All tags](https://github.com/wenli767/rethink-ui-prototype/tags) · [v1](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v1/verification/captures) · [v2](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v2/verification/captures)
 
-The first two tags point to the original capture commits, whose manifests predate the version field. GitHub Actions increments the number when the standalone HTML, any PNG or any Android WebP changes. Identical rebuilds keep the same tag and can refresh the source commit in the main manifest. The workflow publishes new tags and the capture commit together. Never move an existing tag.
+The v1 and v2 tags are artifact archives. Each manifest includes the original `captureCommit` for access to the full repository at that point. Subsequent tags point to the publishing commits. GitHub Actions increments the number when the standalone HTML, any PNG or any Android WebP changes. Identical rebuilds keep the same tag and can refresh the source commit in the main manifest. The workflow publishes new tags and the capture commit together. Never move an existing tag.
 
 ## Before reviewing
 
