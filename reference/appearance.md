@@ -18,6 +18,8 @@ Read paths relative to android/app/src/main/java/com/celzero/bravedns/ui/ unless
 | Primary and secondary text | #ECEFF4 and #A8B0BC |
 | Accent, error, warning | #42C8DA, #F57D92, #E0AD46 |
 
+The dp/sp values in the following sections are **reference guidance**, not pixel-level acceptance tolerances. Use them to understand the original proportions and hierarchy, then make practical adjustments for the Studio preview. A small measurement difference is acceptable when the overall screen looks substantially like the Android reference.
+
 ## Home
 
 Read compose/chrome/HomeChromeLayout and HomeChrome, compose/home/HomeContent, HomeCardSpacing, HomePresentation and HomeDialogs. The navigation bar reserves its space and keeps labels visible under 24 dp icons. Copy its indicator and text styles. Scrolling content ends above the action row. Use safe insets once.
