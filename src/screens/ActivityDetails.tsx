@@ -103,7 +103,10 @@ export function ActivityDetailsScreen() {
       ...(logsPage === 0
         ? { filterDecision: activityBlocked ? 'blocked' : 'allowed' }
         : logsPage === 1 && firewallActive
-        ? { filterDecision: topAppsBlocked ? 'blocked' : 'allowed' }
+        ? {
+            filterDecision: topAppsBlocked ? 'blocked' : 'allowed',
+            ...(selectedAppEntry ? { appId: selectedAppEntry.appId } : {}),
+          }
         : {}),
     });
   };

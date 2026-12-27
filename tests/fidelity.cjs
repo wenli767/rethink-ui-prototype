@@ -809,15 +809,22 @@ const { pathToFileURL } = require('node:url');
     await back(); await back();
 
     // ActivityDetails is a true 24h view: exclude the exact 24h boundary and include DNS in chart drill-down.
-    await p.evaluate(() => {
+    const appIds = await p.evaluate(() => {
       const key = 'rethink_ui_proto_v1';
       const data = JSON.parse(localStorage.getItem(key));
+      const chat = data.state.apps.find(app => app.name === 'Chat');
+      const reader = data.state.apps.find(app => app.name === 'Reader');
+      if (!chat || !reader) return null;
       data.state.history.unshift(
-        { id:'a8-recent-dns', minutesAgo:10, app:3, host:'a8-recent-dns.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:100, kind:'dns', resolver:'r1', background:false, ip:'198.51.100.90', upload:40, download:60 },
-        { id:'a8-boundary-dns', minutesAgo:1440, app:3, host:'a8-boundary-dns.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:999, kind:'dns', resolver:'r1', background:false, ip:'198.51.100.91', upload:500, download:499 }
+        { id:'a8-recent-dns', minutesAgo:10, app:chat.id, host:'a8-recent-dns.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:100, kind:'dns', resolver:'r1', background:false, ip:'198.51.100.90', upload:40, download:60 },
+        { id:'a8-boundary-dns', minutesAgo:1440, app:chat.id, host:'a8-boundary-dns.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:999, kind:'dns', resolver:'r1', background:false, ip:'198.51.100.91', upload:500, download:499 },
+        { id:'a9-chat', minutesAgo:5, app:chat.id, host:'a9-chat.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:100, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.92', upload:50, download:50 },
+        { id:'a9-reader', minutesAgo:5, app:reader.id, host:'a9-reader.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:100, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.93', upload:50, download:50 }
       );
       localStorage.setItem(key, JSON.stringify(data));
+      return { chat:chat.id, reader:reader.id };
     });
+    assert.ok(appIds && appIds.chat !== appIds.reader);
     await p.reload();
     await tap('Home');
     const activityHistory = (await state()).history.filter(h => h.minutesAgo >= 0 && h.minutesAgo < 1440);
@@ -850,6 +857,17 @@ const { pathToFileURL } = require('node:url');
     const divColor = await activeView().locator('span[aria-hidden="true"]').filter({ hasText: '|' }).first().evaluate(el => getComputedStyle(el).color);
     assert.ok(divColor && divColor !== '' && divColor !== 'rgba(0, 0, 0, 0)');
     await back();
+    await expectText('Last 24 hours');
+    await tap('Top apps');
+    await activeView().getByRole('button', { name: 'Chat', exact: true }).click();
+    const selectedAppLogs = activeView().getByRole('button', { name: /View allowed logs/i });
+    await selectedAppLogs.focus();
+    await selectedAppLogs.press('Enter');
+    await expectText('Chat ×');
+    await expectText('a9-chat.example');
+    assert.equal(await activeView().getByText('a9-reader.example', { exact: true }).filter({ visible: true }).count(), 0);
+    await back();
+    await expectText('Last 24 hours');
     await tap('Traffic');
     const slider = activeView().getByRole('slider', { name: /Device-wide upload and download/i });
     await slider.focus();
