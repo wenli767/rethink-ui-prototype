@@ -7,7 +7,7 @@ on:
     paths:
       - ".github/workflows/ui-fidelity.yml"
       - "src/**"
-      - "tests/fidelity.cjs"
+      - "tests/**"
       - "index.html"
       - "public/**"
       - "package.json"
@@ -19,50 +19,51 @@ on:
 permissions:
   contents: read
 
+# One release pipeline at a time. A newer main push supersedes an older candidate.
+concurrency:
+  group: ui-fidelity-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  chromium:
+  verify:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      source_sha: ${{ github.sha }}
+      standalone_sha256: ${{ steps.digest.outputs.sha256 }}
     steps:
-      - name: Check out committed source
+      - name: Check out source
         uses: actions/checkout@v4
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: npm ci
-      - name: Check committed standalone against a clean build
+      - name: Build the candidate standalone
         run: |
-          cp rethink-standalone.html "$RUNNER_TEMP/committed.html"
           npm run lint
           npm run build
-          if cmp -s "$RUNNER_TEMP/committed.html" rethink-standalone.html; then
-            echo "STANDALONE_MATCH=true" >> "$GITHUB_ENV"
-          else
-            echo "STANDALONE_MATCH=false" >> "$GITHUB_ENV"
-            echo "::warning::Committed standalone differs from the rebuilt source"
-            wc -c "$RUNNER_TEMP/committed.html" rethink-standalone.html
-          fi
-          cp "$RUNNER_TEMP/committed.html" rethink-standalone.html
       - name: Install Playwright (runner only)
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Exercise standalone in Chromium
+      - name: Test the freshly built candidate in Chromium
         run: node tests/fidelity.cjs
-      - name: Require current standalone HTML
-        if: always()
+      - name: Calculate tested artifact digest
+        id: digest
         run: |
-          if [ "${STANDALONE_MATCH:-}" != "true" ]; then
-            echo "::error::Committed standalone is stale or build verification failed"
-            exit 1
-          fi
-      - name: Upload tested standalone HTML
+          SHA256="$(sha256sum rethink-standalone.html | cut -d ' ' -f1)"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "Tested standalone SHA-256: $SHA256"
+      - name: Upload the exact tested candidate
         uses: actions/upload-artifact@v4
         with:
-          name: verified-standalone
+          name: verified-standalone-${{ github.run_id }}
           path: |
             rethink-standalone.html
             public/manifest.webmanifest
@@ -71,10 +72,85 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  deploy:
-    name: Update GitHub Pages
-    needs: chromium
+  sync-standalone:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download the tested candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: verified-standalone-${{ github.run_id }}
+          path: .verified
+      - name: Verify artifact integrity
+        env:
+          EXPECTED_SHA256: ${{ needs.verify.outputs.standalone_sha256 }}
+        run: |
+          ACTUAL_SHA256="$(sha256sum .verified/rethink-standalone.html | cut -d ' ' -f1)"
+          test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
+          echo "Candidate artifact integrity verified: $ACTUAL_SHA256"
+      - name: Commit the tested standalone to main
+        env:
+          SOURCE_SHA: ${{ needs.verify.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+
+          verify_source_inputs() {
+            if ! git merge-base --is-ancestor "$SOURCE_SHA" origin/main; then
+              echo "::error::The tested source commit is no longer an ancestor of main."
+              return 1
+            fi
+            if ! git diff --quiet "$SOURCE_SHA" origin/main -- \
+              .github/workflows/ui-fidelity.yml \
+              src tests index.html public package.json package-lock.json \
+              'vite.config.*' 'tsconfig*.json'; then
+              echo "::error::Build or test inputs changed after this candidate was created. A newer run must verify the new source."
+              return 1
+            fi
+          }
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Retry once if a documentation-only commit races this write. Never force-push.
+          for attempt in 1 2; do
+            git fetch origin main
+            git checkout -B main origin/main
+            verify_source_inputs
+
+            cp .verified/rethink-standalone.html rethink-standalone.html
+            git add rethink-standalone.html
+
+            if git diff --cached --quiet; then
+              echo "main already contains the exact tested standalone."
+              exit 0
+            fi
+
+            git commit -m "build: regenerate standalone for ${SOURCE_SHA:0:7}"
+            if git push origin HEAD:main; then
+              echo "Committed the exact tested standalone to main."
+              exit 0
+            fi
+
+            echo "::warning::main moved during the generated-file commit attempt $attempt."
+          done
+
+          echo "::error::Could not safely update main. No force push was attempted."
+          exit 1
+
+  deploy-pages:
+    if: github.ref == 'refs/heads/main'
+    needs: [verify, sync-standalone]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: write
       pages: write
@@ -83,12 +159,39 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: gh-pages
-      - name: Download the tested standalone
+          fetch-depth: 0
+      - name: Download the same tested candidate
         uses: actions/download-artifact@v4
         with:
-          name: verified-standalone
+          name: verified-standalone-${{ github.run_id }}
           path: .verified
-      - name: Update the Pages entry file if changed
+      - name: Verify main still matches the tested candidate
+        env:
+          SOURCE_SHA: ${{ needs.verify.outputs.source_sha }}
+          EXPECTED_SHA256: ${{ needs.verify.outputs.standalone_sha256 }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+
+          if ! git merge-base --is-ancestor "$SOURCE_SHA" origin/main; then
+            echo "::error::The tested source commit is no longer an ancestor of main."
+            exit 1
+          fi
+          if ! git diff --quiet "$SOURCE_SHA" origin/main -- \
+            .github/workflows/ui-fidelity.yml \
+            src tests index.html public package.json package-lock.json \
+            'vite.config.*' 'tsconfig*.json'; then
+            echo "::error::Build or test inputs changed before Pages deployment."
+            exit 1
+          fi
+
+          ARTIFACT_SHA256="$(sha256sum .verified/rethink-standalone.html | cut -d ' ' -f1)"
+          MAIN_SHA256="$(git show origin/main:rethink-standalone.html | sha256sum | cut -d ' ' -f1)"
+          test "$ARTIFACT_SHA256" = "$EXPECTED_SHA256"
+          test "$MAIN_SHA256" = "$EXPECTED_SHA256"
+          echo "main contains the exact tested standalone: $EXPECTED_SHA256"
+
+      - name: Update the Pages entry files from the tested candidate
         run: |
           cp .verified/rethink-standalone.html index.html
           cp .verified/public/manifest.webmanifest manifest.webmanifest
@@ -99,7 +202,29 @@ jobs:
             git -c user.name="github-actions[bot]" \
                 -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
                 commit -m "pages: sync verified HTML from ${GITHUB_SHA}"
+          fi
+
+      - name: Recheck source before publishing
+        env:
+          SOURCE_SHA: ${{ needs.verify.outputs.source_sha }}
+          EXPECTED_SHA256: ${{ needs.verify.outputs.standalone_sha256 }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+          git diff --quiet "$SOURCE_SHA" origin/main -- \
+            .github/workflows/ui-fidelity.yml \
+            src tests index.html public package.json package-lock.json \
+            'vite.config.*' 'tsconfig*.json'
+          MAIN_SHA256="$(git show origin/main:rethink-standalone.html | sha256sum | cut -d ' ' -f1)"
+          test "$MAIN_SHA256" = "$EXPECTED_SHA256"
+
+      - name: Push the verified Pages preview
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/gh-pages)" ]; then
             git push origin HEAD:gh-pages
+          else
+            echo "Pages files are already current."
           fi
       - name: Request Pages build
         env:

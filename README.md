@@ -14,11 +14,13 @@ Swipe horizontally, tap the yellow pager or use left and right arrows within the
 
 ## Run and test
 
-Open the synced project in [AI Studio Build](https://aistudio.google.com/apps) or use Node 22 at the project root. Run `npm ci` to install locked dependencies and `npm run dev` to start Vite on port 3000. Use `npm run lint` for type checking and `npm run build` to generate [the standalone HTML](rethink-standalone.html).
+Use [AI Studio Build](https://aistudio.google.com/apps) for implementation and its live preview for rapid visual and interaction feedback. The owner must sync Studio changes to GitHub; Studio does not pull later GitHub commits automatically. Do not rebuild or manually commit `rethink-standalone.html`.
+
+For independent local development, use Node 22: run `npm ci` and `npm run dev` to start Vite on port 3000. Optional local diagnostics are `npm run lint` and `npm run build`; the latter overwrites the generated standalone in the working tree and is not the delivery step. The GitHub Actions pipeline is the authoritative build and acceptance gate.
 
 Start at 390 × 780, English, dark theme. Fresh sessions use the populated `running` Home. For the protected Android Home comparison select `capturedHome`. Open simulation controls with **Ctrl+Shift+D**, **Alt+D** in the focused preview, or a one-second hold on Home uptime. Reset returns to `running`. Keep demo controls off the visible app surface.
 
-Use the [fixtures](reference/scenarios.json), [simulation rules](reference/simulation.md) and [screen map](reference/screens.md) for behavior checks. The [verification guide](verification/README.md) covers offline checks and the archived baseline. Commit the rebuilt HTML together with its source. [GitHub Actions](.github/workflows/ui-fidelity.yml) checks that a clean build matches that committed file, runs Chromium interaction tests, and publishes the verified file as the GitHub Pages preview. It does not commit generated files or produce screenshots. The public preview implements the v1.6 navigation plan; the internal package version remains `1.5.0` until formally approved.
+Use the [fixtures](reference/scenarios.json), [simulation rules](reference/simulation.md) and [screen map](reference/screens.md) for behavior checks. The [verification guide](verification/README.md) covers the authoritative CI process and optional local diagnostics. When source or test changes are synced to main, [GitHub Actions](.github/workflows/ui-fidelity.yml) installs locked dependencies, type-checks, builds a fresh standalone candidate, and runs Chromium interaction tests against that candidate. Only after success does it commit the exact tested standalone to main in a separate bot commit and publish the same artifact to GitHub Pages. The bot commit does not recursively trigger the workflow; documentation-only changes do not run the build. The workflow serializes runs and aborts if build inputs advance during verification. It does not generate screenshots. The public preview implements the v1.6 navigation plan; the internal package version remains `1.5.0` until formally approved.
 
 ## Reference authority
 

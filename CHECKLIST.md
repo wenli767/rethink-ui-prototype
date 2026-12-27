@@ -1,6 +1,6 @@
 # Rethink UI · current handoff
 
-**Next — Implementer.** Fix A-1 through A-5 and A-7. Add regression tests in `tests/fidelity.cjs` and commit the fixes, matching standalone HTML and updated checklist together. Keep the five-tab design, offline simulation and internal version `1.5.0`. A-6 is optional. P-1 needs a handset check. No formal release.
+**Next — Implementer (AI Studio).** Fix A-1 through A-5 and A-7. Add regression tests in `tests/fidelity.cjs`, then sync source, tests and checklist to main. Do not rebuild or commit `rethink-standalone.html`: GitHub Actions builds and tests the fresh candidate, commits the exact tested HTML separately, and publishes that same artifact to Pages. Reviewer verifies the Actions run, generated-file commit and deployed preview. Keep the five-tab design, offline simulation and internal version `1.5.0`. A-6 is optional. P-1 needs a handset check. No formal release.
 
 ## v1.6 follow-up · Needs implementation
 
@@ -16,7 +16,7 @@
 
 **P-1 · Android device check pending.** On the installed fullscreen Pages preview, try Android system Back with an open menu, a child page, an unsaved editor and Home. Navigation uses in-memory history. Chromium checks of Escape and edge gestures do not establish handset behavior. Record the observed result before classifying this as a defect.
 
-**Verification before owner review.** Follow the [verification guide](verification/README.md). Run the clean build and expanded Chromium suite against the committed standalone. Mark implemented items **Pending review** and record the revision and any remaining limits. The Reviewer should confirm the workflow passed, compare the live Pages HTML with the tested build and recheck the affected return paths.
+**Verification before owner review.** Follow the [verification guide](verification/README.md). The GitHub Actions run is authoritative: confirm clean install, type check, production build and expanded Chromium tests all passed against the freshly built candidate. Confirm the synchronization job committed that exact tested HTML to main and the Pages job published the same artifact. Record the source revision, Actions run and any remaining limits. The Reviewer should recheck affected return paths. Studio should not rebuild or manually commit the generated standalone.
 
 ## v1.6 · Earlier navigation checks · Owner acceptance pending
 
