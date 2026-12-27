@@ -306,7 +306,9 @@ const { pathToFileURL } = require('node:url');
     await tap('Simple');
     assert.equal(await txt('Malware').locator('xpath=ancestor::button').getAttribute('aria-pressed'),'false');
     await back(); await expectText('Save Changes'); await tap('Continue');
-    await tap('Discard');
+    // Footer Discard on a dirty editor reopens the confirmation; confirm it explicitly.
+    await tap('Discard'); await expectText('Save Changes'); await tap('Discard');
+    await expectText('Add server');
     assert.deepEqual((await state()).blocklists,baseLists);
     // Discard returns to Rethink DNS configuration, not the parent DNS mode selector.
     await click('Add server'); await click('Spam'); await tap('Apply (RDNS Plus)');
