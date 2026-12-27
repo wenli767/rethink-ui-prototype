@@ -1,15 +1,18 @@
 # Rethink UI prototype
 
-Open the existing React project in [AI Studio Build](https://aistudio.google.com/apps). Confirm the workspace includes the [26 Android captures](reference/captures/README.md) and use [BUILD_PROMPT.md](BUILD_PROMPT.md). If the folder is missing, sync the current main branch before starting.
+Open the existing project in [AI Studio Build](https://aistudio.google.com/apps). Follow [BUILD_PROMPT.md](BUILD_PROMPT.md) for corrections and [CHECKLIST.md](CHECKLIST.md) for the active queue.
 
-## First preview
+## Corrections and verification
+
+1. **AI Studio** implements requested changes in the relevant React files, checks affected interactions in the preview, runs lint and rebuilds `rethink-standalone.html`. Use local fictional data and simulated actions only. Preserve the existing UI outside the requested fixes. Do not run Kotlin, request device permissions, use real services or bundle reference images.
+2. **Sync** the changed source and regenerated HTML together to main. [GitHub Actions](verification/README.md) renders the committed HTML and saves the captures. Source changes alone do not refresh the images.
+3. **Independent review** checks that `standaloneBlob` in [the manifest](verification/captures/manifest.json) matches the HTML blob on main. Compare the affected PNGs with matching [Android references](reference/captures/README.md) at comparable content width. Ignore system bars, masks, fictional values and minor font differences. Report material issues or missing evidence. Record only current work in the checklist.
+
+## Preview and behavior
 
 Open directly on populated Home, website release, English, dark theme, compact width. Use the regular full phone/tablet UI. Preserve the existing working implementation and use **Alt+D** in the focused preview, or hold the Home uptime text for one second on touch, for simulation controls, scenario selection and Reset. These are demo gestures. Keep them off the visible app surface. Provide a keyboard-accessible simulation command for browsers that reserve Alt+D.
 
-1. Read [CHECKLIST.md](CHECKLIST.md) first. It is a progress map, not proof that the current implementation is correct. For the next screen, open its matching image from the [capture guide](reference/captures/README.md), set the corresponding fixture/state using the hidden simulation controls, and inspect the existing React screen in the Studio preview at a comparable phone size. Compare the overall composition, hierarchy, card order, proportions, density, dominant colors, typography scale, icons and navigation. If the screenshot or equivalent preview state cannot be inspected, mark it blocked rather than guessing. Classify the screen as substantially similar, materially deficient, or blocked. Leave substantially similar screens unchanged; correct only conspicuous differences. Use Home and the [protected Home screenshot](reference/captures/home-allowed.webp) as the initial example, preserving the bottom bar and root Back behavior.
-2. Use the [local fixtures](reference/scenarios.json) with [simulation rules](reference/simulation.md). Continue through the screen guide in order. The [source index](reference/index.md) identifies the relevant source for each flow. Read only the files for the current screen. Follow the exact code behind controls, including visibility and disabled states. Do not assume that each class is an active screen.
-3. Update CHECKLIST.md outside the rendered app. Record material visual mismatches, important interaction checks and unresolved gaps. Aim for an overall appearance that is recognizably the same as the Android app; minor spacing, alignment and rendering differences are acceptable. Do not spend time on pixel-level polishing once a screen is substantially similar. Keep a working preview between passes.
-4. Leave reference/ untouched. Use React components and local assets. Do not execute Kotlin, bundle reference text into the app, call real services, add analytics, open device settings, request permissions or use actual user data. No generated mockup images or before-and-after presentation deliverables. Do not redesign.
+Use [fixtures](reference/scenarios.json), [simulation rules](reference/simulation.md) and the [source index](reference/index.md) as needed. Check important control behavior separately from appearance.
 
 ## Reference authority
 

@@ -1,7 +1,5 @@
-Continue the existing React recreation of RethinkDNS. First read README.md and CHECKLIST.md, then the capture guide, screen map and appearance guidance. Treat checklist entries as historical progress, not proof that the current screen is correct.
+Implement the user's latest requested corrections in the existing React app. For “continue” or “retry”, use the open items in CHECKLIST.md. A previous review never overrides a new request.
 
-For each next screen, inspect its matching Android capture and render the equivalent existing React screen in the Studio preview using the matching fixture/state. Compare overall composition, hierarchy, card order, proportions, density, dominant colors, typography scale, icons and navigation. If either reference or preview cannot be inspected, mark the assessment blocked rather than guessing.
+Preserve existing edits and behavior. Read only relevant source files. If a read fails, record the path, skip repeated attempts and continue independent fixes. Leave reference/, verification/ and the capture workflow alone. No redesign.
 
-Classify the screen: substantially similar (leave it alone), materially deficient (correct conspicuous differences), or blocked. Minor spacing, alignment and rendering differences are acceptable. Check important interactions against the pinned Android handlers. Preserve working code; do not rebuild screens that pass. Move to the next screen when it is recognizably similar.
-
-Use fictional local data and simulated actions only. Run `npm run build` and `npm run lint`, use the existing Studio preview, and update CHECKLIST.md with material findings and behavior checks. No redesign, before/after presentations, extra test infrastructure, commits or merges.
+Run npm run lint and npm run build. Report each item's outcome, changed files and blockers. Leave the rebuilt standalone HTML ready for sync. GitHub Actions generates screenshots after sync. The reviewer handles visual acceptance.
