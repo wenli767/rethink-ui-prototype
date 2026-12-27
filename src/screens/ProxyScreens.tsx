@@ -555,6 +555,7 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
   const existing = state.proxies.find((proxy) => proxy.type === 'Orbot');
   const mode = existing?.orbotProxyType ?? (existing?.enabled ? 'SOCKS5' : 'NONE');
   const assignedApps = existing?.assignedApps ?? [];
+  const appCountText = assignedApps.length === 1 ? '1 app' : `${assignedApps.length} apps`;
   const activeResolver = state.resolvers.find((resolver) => resolver.id === state.resolver);
   const isOrbotDns = activeResolver?.type === 'DNSProxy' && activeResolver.appBacked === true;
 
@@ -691,7 +692,7 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
             className="w-full flex items-center justify-between gap-3 rounded-xl px-3 py-3 text-left cursor-pointer"
             style={{ backgroundColor: 'var(--surface-variant)' }}
           >
-            <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Add / Remove ({assignedApps.length} apps)</span>
+            <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Add / Remove ({appCountText})</span>
             <span className="flex items-center text-xs" style={{ color: 'var(--text-secondary)' }}>
               <Icon name="ic_right_arrow_white" size={18} />
             </span>
