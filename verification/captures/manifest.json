@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "bd070cde29b572d8bfe97b3480b02e89e83a5e99",
+  "sourceCommit": "9625b865df26c4122cf641d8b1db5c1a786767ce",
   "standaloneBlob": "b221e4a79dd80cfad5ece103f25666329f7f2248",
   "viewport": {
     "width": 390,
@@ -34,5 +34,5 @@
     "settings.png",
     "stats.png"
   ],
-  "version": "screenshots-v2"
+  "version": "screenshots-v3"
 }
