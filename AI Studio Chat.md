@@ -35,3 +35,16 @@ Fixed both major findings from the Reviewer handoff on commit `3772e37` without 
 - `git hash-object rethink-standalone.html`: `b4159f94892c8c707bd565971287fff3f08c7010`.
 - `node --check tests/fidelity.cjs`: **passed**.
 - **Limitation:** Playwright and Chromium are not installed here, so `tests/fidelity.cjs` and runtime browser checks could not be executed. No current guarded editor pushes a child route directly in the UI, so the guarded-parent-with-child path is enforced in `selectRootTab`'s `runNext` loop and awaits Reviewer runtime verification. Changes remain local for user GitHub sync.
+
+## 2026-12-27 — Reviewer finding N-3 test correction
+
+Fixed N-3 in `tests/fidelity.cjs` without modifying app source or the `1.5.0` version label:
+- Replaced the hard-coded `{x:313,y:86}` heatmap click in the N-2 regression block with a position calculated from the live SVG bounding box (`x: gridBox.width * (23.5 / 24)`, `y: gridBox.height * (5.5 / 6)`), targeting column 23, row 5 (interval 143, 0–10 minutes ago) to match `ActivityHeatmap`'s `getBoundingClientRect()` click math.
+- Seeded `dual.example` with distinct IPs in the same 0–10 minute window (`203.0.113.51` allowed at 2m ago; `203.0.113.52` blocked at 3m ago) and asserted in `NetworkLogsScreen` that each drill-down renders the matching event's IP and excludes the opposite-decision IP (`count() === 0`), replacing the non-rendered `domain rule` check.
+- Updated `CHECKLIST.md` to mark N-3 **Pending review** and returned to Reviewer (GPT-6) for Chromium verification.
+
+### Verification
+- `node --check tests/fidelity.cjs`: **passed**.
+- `lint_applet` (`tsc --noEmit`): **passed** (0 errors).
+- `cmp dist/index.html rethink-standalone.html`: **byte-identical** at blob `b4159f94892c8c707bd565971287fff3f08c7010` (app source unchanged).
+- **Limitation:** Playwright and Chromium are not installed in this environment, so `tests/fidelity.cjs` could not be executed. Changes remain local for user GitHub sync.

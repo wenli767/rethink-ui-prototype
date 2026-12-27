@@ -615,8 +615,8 @@ const { pathToFileURL } = require('node:url');
       const key = 'rethink_ui_proto_v1';
       const data = JSON.parse(localStorage.getItem(key));
       data.state.history.unshift(
-        { id:'n2-allowed', minutesAgo:2, app:3, host:'dual.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:120, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.50', upload:60, download:60 },
-        { id:'n2-blocked', minutesAgo:3, app:3, host:'dual.example', network:'wifi', decision:'blocked', reason:'domain rule', reasonId:null, bytes:0, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.50', upload:0, download:0 }
+        { id:'n2-allowed', minutesAgo:2, app:3, host:'dual.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:120, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.51', upload:60, download:60 },
+        { id:'n2-blocked', minutesAgo:3, app:3, host:'dual.example', network:'wifi', decision:'blocked', reason:'domain rule', reasonId:null, bytes:0, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.52', upload:0, download:0 }
       );
       localStorage.setItem(key, JSON.stringify(data));
     });
@@ -624,7 +624,12 @@ const { pathToFileURL } = require('node:url');
     await tap('Graph view');
     await p.locator('.activity-plot').click();
     await tap('Blocked');
-    await p.getByRole('img',{name:/Activity grid/}).click({position:{x:313,y:86}});
+    const grid = p.getByRole('img',{name:/Activity grid/});
+    const gridBox = await grid.boundingBox();
+    assert.ok(gridBox && gridBox.width > 0 && gridBox.height > 0);
+    // Compute center of col 23 / row 5 (interval 143 = 0–10 minutes ago) from actual SVG bounds
+    const lastCellPos = { x: gridBox.width * (23.5 / 24), y: gridBox.height * (5.5 / 6) };
+    await grid.click({ position: lastCellPos });
     await expectText('Activity interval');
     assert.equal(await p.getByRole('group',{name:'Decision filter'}).getByRole('button',{name:/Blocked/i}).getAttribute('aria-pressed'),'true');
     await p.locator('button[aria-expanded=false]').filter({hasText:'Chat'}).first().click();
@@ -634,15 +639,19 @@ const { pathToFileURL } = require('node:url');
     await dualRow.click();
     await expectText('dual.example');
     assert.equal(await p.getByRole('button',{name:'Blocked',exact:true}).getAttribute('aria-pressed'),'true');
-    await expectText('domain rule');
+    await expectText('203.0.113.52');
+    assert.equal(await p.getByText('203.0.113.51',{exact:true}).count(),0);
     await back();
     await p.getByRole('group',{name:'Decision filter'}).getByRole('button',{name:/Allowed/i}).click();
     await p.locator('button[aria-expanded=false]').filter({hasText:'Chat'}).first().click();
     const dualAllowed = p.locator('button:visible').filter({hasText:'dual.example'}).first();
+    await dualAllowed.waitFor({state:'visible'});
     assert.match(await dualAllowed.innerText(), /allowed/i);
     await dualAllowed.click();
+    await expectText('dual.example');
     assert.equal(await p.getByRole('button',{name:'Allowed',exact:true}).getAttribute('aria-pressed'),'true');
-    assert.equal(await p.getByText('domain rule',{exact:true}).count(),0);
+    await expectText('203.0.113.51');
+    assert.equal(await p.getByText('203.0.113.52',{exact:true}).count(),0);
     console.log('N-1 tab reset guards and N-2 interval decision drill-down checks passed');
 
     assert.deepEqual(issues,[]);
