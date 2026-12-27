@@ -1,13 +1,20 @@
 # Rethink UI · current handoff
 
-**Next — Reviewer (GPT-6).** Run `tests/fidelity.cjs` and interactive checks against `rethink-standalone.html` (blob `b4159f94892c8c707bd565971287fff3f08c7010`) in Chromium, covering N-1, N-2, the corrected N-3 heatmap assertion, steps 1–4, persistent tabs, visible child Back headers, independent Pause countdown, the nine remaining sheets and F-1 through F-4. Return any defects as **Needs implementation** or hand the milestone to the owner for review and version bump.
+**Next — Implementer (AI Studio).** Address V-1 and V-2 below in the synced repo: make the committed standalone reproducible from `npm ci && npm run build`, correct hidden-element test selectors for parked tab views, and push only the necessary HTML/test changes with updated evidence. Return to Reviewer to rerun GitHub Actions. Preserve v1.6 UI scope and keep version `1.5.0` until approved.
 
-## v1.6 · Navigation · Pending review
+## v1.6 · Navigation · Needs implementation (verification blockers)
+
+**GitHub Actions reviewer evidence, 2026-12-27:** [Run 1](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52086161604) and [Run 2](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52086249348) on workflow commit `17f296d`. The [UI fidelity workflow](.github/workflows/ui-fidelity.yml) now tests on relevant code pushes or manual dispatch; Markdown-only commits do not trigger it. It never publishes HTML or screenshots.
+
+- **V-1 · Open — Committed standalone differs from clean build.** In both GitHub runner builds, `npm ci`, `tsc --noEmit` and `vite build` succeeded under Node 22, but fresh `dist/index.html` measured **911.32 kB** rather than the prior locally reported **1,339.44 kB** committed `rethink-standalone.html`; byte comparison failed at byte 664, line 11. Investigate the actual synced source/build, reproduce under `npm ci`, compare the intended UI, then commit a verified matching standalone. Do not suppress this integrity check or overwrite the existing artifact blindly.
+- **V-2 · Open — Chromium test picks a hidden parked view.** Run 2 installed Playwright/Chromium successfully and exercised the **committed** standalone. It reported `Home, Pause, navigation, RPN and permission checks passed` before `tests/fidelity.cjs:178` timed out clicking `locator('main').getByText('Allow (15 min)', {exact:true}).first()`, which resolved to a hidden button in retained tab history. Scope this and similar selectors to **visible active views**; do not change application behavior to make hidden views appear.
+- **Acceptance:** Full test suite, N-1–N-3, F-1–F-4, sheets, mobile focus and return paths are **not yet verified** because the suite stopped at V-2. GitHub Actions properly reports failure for both V-1 and V-2. No release or screenshots were created.
+
 
 **N-3 fixed (2026-12-27) — test correction only; app source and standalone HTML unchanged.**
 - **N-3 · Fixed (pending review) — N-2 regression test selects the actual last heatmap interval and verifies opposite-decision exclusion.** Replaced the hard-coded `{x:313,y:86}` click in `tests/fidelity.cjs` with a position computed from the SVG's live bounding box (`x: width * 23.5/24`, `y: height * 5.5/6`) targeting column 23, row 5 (interval 143, 0–10 minutes ago), matching `ActivityHeatmap`'s own `getBoundingClientRect()` click math. Seeded `dual.example` with distinct IPs for the two decisions in the same window (`203.0.113.51` allowed at 2m ago; `203.0.113.52` blocked at 3m ago) and asserted in `NetworkLogsScreen` that each drill-down displays the selected event's IP and excludes the opposite-decision IP (`count() === 0`), replacing the earlier non-rendered `domain rule` row check. App source was intentionally kept unchanged.
 
-**Verification limit:** Playwright and Chromium are not installed in this environment, so `tests/fidelity.cjs` and interactive browser checks remain unrun. `dist/index.html` and `rethink-standalone.html` remain byte-identical at blob `b4159f94892c8c707bd565971287fff3f08c7010`. Do not treat unrun tests as passing or mark v1.6 ready for owner acceptance until Reviewer runs Chromium checks.
+**Earlier implementer report (now contradicted by GitHub runner):** Local `cmp` was reported as passing for blob `b4159f94892c8c707bd565971287fff3f08c7010`, but a clean GitHub Actions build does **not** match it. Chromium is now installed and runnable in GitHub Actions; the full suite is blocked by V-2.
 
 **N-1 and N-2 fixed (2026-12-27) — pending Chromium verification.**
 - **N-1 · Fixed (pending review) — Active-tab reset preserves stack until draft guards approve.** Updated `registerDraftGuard` and `useDraftGuard` in `src/store/useAppState.tsx` to accept an optional `onProceed` callback. `selectRootTab` now walks dirty guards from top to bottom via `runNext` **without** mutating or slicing `tabStacks[tab]` first; Keep editing/dismissal leaves the entire stack and focus untouched, while explicit Discard/Apply completes the full return to the tab root. Updated all 8 guarded editors (`AutomationScreen`, `BlocklistsScreen`, `RulesImportScreen`, `CustomProxyEditorScreen`, `OrbotIncludeAppsScreen`, `WgEditorScreen`, `RpnSsidsScreen`, `RpnRecoveryScreen`) to honor `onProceed` (with `typeof onProceed === 'function' ? onProceed : popRoute` safety). `BlocklistsScreen` also forwards `onProceed` through `apply()` and stale-conflict **Apply to current** so the stack only resets after commit succeeds.
@@ -21,7 +28,7 @@
 
 **Verified locally (2026-12-27).** `node --check tests/fidelity.cjs` passed. `lint_applet` (`tsc --noEmit`) passed with 0 errors. `cmp dist/index.html rethink-standalone.html` matched byte-for-byte with git blob `b4159f94892c8c707bd565971287fff3f08c7010` (unchanged from commit `6a2a1e3` build; no app source modified). No screenshots generated.
 
-**Limits / pending verification.** Playwright and Chromium are not installed in this environment, so `tests/fidelity.cjs` has not been executed. Version remains `1.5.0` pending owner review. Test and checklist changes are local and not pushed to GitHub.
+**Limits / pending verification.** The current GitHub Actions run executed the browser suite only through its first blocked-app test and failed (V-2); clean-build reproducibility also failed (V-1). N-1–N-3 and the remaining v1.6 flows are pending. Version remains `1.5.0` pending owner approval; source and test changes are on `main`.
 
 ## v1.5 · Home activity
 
