@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import dolphinHappyShieldImg from '../assets/dolphin_happy_shield.webp';
+import dolphinHappyGlobeImg from '../assets/dolphin_happy_globe.webp';
+import dolphinWavesImg from '../assets/dolphin_waves.webp';
 import { useApp } from '../store/useAppState';
 import type { LocationSettings, SsidRule } from "../types";
 import { formatBytes, formatCountdown, rpnLocations } from '../store/scenarios';
@@ -31,7 +34,7 @@ export const RethinkPlusScreen: React.FC = () => {
           }}
         >
           <img
-            src="/assets/dolphin_happy_shield.webp"
+            src={dolphinHappyShieldImg}
             alt="Rethink+"
             className="w-28 h-28 object-contain mb-3"
           />
@@ -926,7 +929,7 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
 
         <div className="flex flex-col items-center pt-7 pb-4">
           <img
-            src="/assets/dolphin_happy_globe.webp"
+            src={dolphinHappyGlobeImg}
             alt="Rethink dolphin"
             className="w-20 h-20 object-contain opacity-95"
           />
@@ -1288,7 +1291,7 @@ export const WelcomeScreen: React.FC = () => {
   return (
     <div className="flex flex-col h-full justify-between px-6 py-10" style={{ backgroundColor: 'var(--bg)' }}>
       <div className="flex-1 flex flex-col items-center justify-center text-center">
-        <img src="/assets/dolphin_waves.webp" alt="Welcome" className="w-40 h-40 object-contain mb-6" />
+        <img src={dolphinWavesImg} alt="Welcome" className="w-40 h-40 object-contain mb-6" />
         <div className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
           Welcome to Rethink
         </div>

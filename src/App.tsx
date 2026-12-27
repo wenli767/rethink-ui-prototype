@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import icLauncherImg from './assets/ic_launcher.png';
 import { AppProvider, useApp } from './store/useAppState';
 import { BottomNav } from './components/BottomNav';
 import { ModalDialog, ToastOverlay } from './components/Controls';
@@ -107,7 +108,7 @@ const AppShell: React.FC = () => {
         className="w-full h-screen flex flex-col items-center justify-center px-6 text-center"
         style={{ backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
       >
-        <img src="/assets/ic_launcher.png" alt="Rethink" className="w-16 h-16 rounded-2xl mb-4 opacity-80" />
+        <img src={icLauncherImg} alt="Rethink" className="w-16 h-16 rounded-2xl mb-4 opacity-80" />
         <div className="text-lg font-semibold mb-1">App closed (simulated)</div>
         <div className="text-xs mb-6 max-w-[260px]" style={{ color: 'var(--text-secondary)' }}>
           Back on Home simulated leaving the app without navigating your browser away.

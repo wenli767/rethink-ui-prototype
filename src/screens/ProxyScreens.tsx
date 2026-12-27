@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import orbotEnabledImg from '../assets/orbot_enabled.png';
+import orbotDisabledImg from '../assets/orbot_disabled.png';
 import { useApp } from '../store/useAppState';
 import {
   AppTopBar,
@@ -664,7 +666,7 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
               className="rounded-full cursor-pointer"
             >
               <img
-                src={state.orbotRunning ? '/assets/orbot_enabled.png' : '/assets/orbot_disabled.png'}
+                src={state.orbotRunning ? orbotEnabledImg : orbotDisabledImg}
                 alt="Orbot"
                 className="w-10 h-10 object-contain"
               />
