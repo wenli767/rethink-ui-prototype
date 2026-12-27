@@ -49,11 +49,11 @@ export const TunnelSettingsScreen: React.FC = () => {
             className="p-2 mt-2 rounded-full cursor-pointer active:opacity-70"
             style={{ color: 'var(--text-secondary)' }}
           >
-            <Icon name="ic_restore" size={20} />
+            <Icon name="ic_backup_restore" size={22} />
           </button>
         </div>
 
-        <SettingsCard radius={12} paddingVertical={8}>
+        <SettingsCard radius={12} paddingVertical={10}>
           <SettingsRow
             icon="ic_no_network"
             title="Stall on network loss"
@@ -104,7 +104,7 @@ export const TunnelSettingsScreen: React.FC = () => {
           />
         </SettingsCard>
 
-        <div className="h-3" />
+        <div className="h-6" />
         <GroupLabel>Traffic Scope</GroupLabel>
         <SettingsCard>
           <SettingsRow
@@ -248,7 +248,7 @@ export const TunnelSettingsScreen: React.FC = () => {
           />
           <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
-            icon="ic_restore"
+            icon="ic_backup_restore"
             title="Restore default settings"
             description="Reset network settings to factory defaults"
             onClick={() =>
@@ -340,10 +340,10 @@ export const AntiCensorshipScreen: React.FC = () => {
       className="font-semibold"
       style={{
         marginLeft: 66,
-        paddingTop: 22,
+        paddingTop: 30,
         paddingLeft: 4,
         paddingRight: 4,
-        paddingBottom: 6,
+        paddingBottom: 10,
         fontSize: 15,
         lineHeight: '20px',
         textTransform: 'uppercase',
@@ -360,10 +360,10 @@ export const AntiCensorshipScreen: React.FC = () => {
       style={{
         paddingLeft: 22,
         paddingRight: 22,
-        paddingTop: 8,
-        paddingBottom: 14,
-        fontSize: 14,
-        lineHeight: 1.38,
+        paddingTop: 10,
+        paddingBottom: 18,
+        fontSize: 14.5,
+        lineHeight: 1.44,
         color: 'var(--text-secondary)',
       }}
     >
@@ -396,8 +396,8 @@ export const AntiCensorshipScreen: React.FC = () => {
       }}
       className="flex items-center cursor-pointer active:opacity-75"
       style={{
-        paddingTop: 14,
-        paddingBottom: 14,
+        paddingTop: 18.5,
+        paddingBottom: 18.5,
         paddingLeft: 18,
         paddingRight: 16,
         gap: 22,
@@ -417,13 +417,13 @@ export const AntiCensorshipScreen: React.FC = () => {
       <span className="min-w-0 flex-1">
         <span
           className="block font-normal"
-          style={{ fontSize: 16, lineHeight: '22px', color: 'var(--text-primary)' }}
+          style={{ fontSize: 16.5, lineHeight: '22px', color: 'var(--text-primary)' }}
         >
           {title}
         </span>
         <span
           className="block mt-1"
-          style={{ fontSize: 14, lineHeight: '19px', color: 'var(--text-secondary)' }}
+          style={{ fontSize: 14.5, lineHeight: '20px', color: 'var(--text-secondary)' }}
         >
           {desc}
         </span>
@@ -447,7 +447,7 @@ export const AntiCensorshipScreen: React.FC = () => {
               mode === item.id,
               () => setMode(item.id),
               disabled,
-              'Technique ' + item.title,
+              'Technique ' + (item.id === 'tcptls' ? 'TLS/TCP' : item.title),
             );
           })}
         </SettingsCard>

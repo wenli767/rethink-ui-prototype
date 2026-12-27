@@ -342,7 +342,9 @@ const AppShell: React.FC = () => {
   void openOverlay;
   void showToast;
 
-  const showBottomNav = !currentRoute;
+  const showBottomNav =
+    !currentRoute &&
+    !(rootTab === 'rpn' && (state.subscription === 'valid' || state.subscription === 'expired'));
 
   return (
     <div

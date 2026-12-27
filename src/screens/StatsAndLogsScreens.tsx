@@ -10,8 +10,27 @@ import {
   AppAvatar,
 } from '../components/Controls';
 import { Icon } from '../components/Icon';
+import { AppIconBadge, CountryFlagBadge } from '../components/AppBadge';
 import { CountryMap } from '../components/CountryMap';
 import type { HistoryEvent, SimulationState } from '../types';
+
+function inferLogCountry(evt: HistoryEvent): string {
+  if (evt.rpnServer) return evt.rpnServer;
+  const host = evt.host.toLowerCase();
+  if (host.includes('tracker')) return evt.app % 2 === 0 ? 'us' : '';
+  if (evt.ip.startsWith('198.51.100')) return 'us';
+  if (evt.ip.startsWith('203.0.113')) return evt.app % 3 === 0 ? 'us' : '';
+  return 'us';
+}
+
+function formatLogClock(anchorMs: number, minutesAgo: number, index: number): string {
+  const secOffset = (index * 7 + 4) % 55;
+  const d = new Date(anchorMs - minutesAgo * 60000 - secOffset * 1000);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
 
 type StatsSectionFilter = 'apps' | 'countries' | 'providers' | 'blocklists' | 'domains' | 'ips';
 type StatsMode = 'list' | 'insights';
@@ -1169,65 +1188,108 @@ export const NetworkLogsScreen: React.FC<{
       </div>
 
       {/* Full-width stacked rows separated by thin dividers */}
-      <div className="flex-1 rethink-scroll pb-8">
+      <div className="flex-1 rethink-scroll pb-8 relative">
         {items.length === 0 ? (
           <div className="px-6 py-12 text-center text-xs" style={{ color: 'var(--text-secondary)' }}>
             {state.logging ? 'No matching log entries.' : 'Logging is paused in Settings.'}
           </div>
         ) : (
           <div className="flex flex-col">
-            {items.map((evt) => {
+            <div className="sticky top-1.5 z-10 h-0 flex justify-center pointer-events-none">
+              <span
+                className="px-3.5 py-1 rounded-full text-[12px] font-medium h-fit"
+                style={{
+                  backgroundColor: 'var(--surface-container)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.35)',
+                }}
+              >
+                Today
+              </span>
+            </div>
+            {items.map((evt, idx) => {
               const app = state.apps.find((a) => a.id === evt.app);
-              const reasonLabel = resolveReasonLabel(state, evt.reasonId, evt.reason);
               const isBlocked = evt.decision === 'blocked';
+              const protocol = evt.kind === 'dns' || evt.universalRule === 'blockUDP' ? 'UDP' : 'TCP';
+              const countryCode = inferLogCountry(evt);
+              const clock = formatLogClock(state.scenarioStartedAt ?? Date.now(), evt.minutesAgo, idx);
               return (
                 <button
                   key={evt.id}
                   type="button"
                   onClick={() => openOverlay({ type: 'connTrackerSheet', eventId: evt.id })}
-                  className="w-full min-h-[108px] px-4 py-4 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
-                  style={{ borderLeft: isBlocked ? '2px solid var(--accent-bad)' : '2px solid transparent', borderBottom: '1px solid var(--divider)' }}
+                  className="w-full min-h-[104px] px-3.5 py-3.5 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
+                  style={{
+                    borderLeft: isBlocked ? '2px solid var(--accent-bad)' : '2px solid transparent',
+                    borderBottom: '1px solid var(--divider)',
+                  }}
                 >
-                  <AppAvatar name={app?.name ?? 'A'} size={36} muted={isBlocked} />
+                  <AppIconBadge
+                    name={app?.name ?? 'A'}
+                    appId={evt.app}
+                    size={34}
+                    rounded="squircle"
+                    muted={isBlocked && evt.app === 6}
+                  />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="text-[14.5px] font-medium truncate"
-                        style={{ color: 'var(--text-primary)' }}
-                      >
-                        {app?.name ?? `App ${evt.app}`}
-                      </span>
-                      <span
-                        className="text-[11px] font-mono-num shrink-0"
-                        style={{ color: 'var(--text-secondary)' }}
-                      >
-                        {evt.minutesAgo === 0 ? 'now' : `${evt.minutesAgo}m`}
-                      </span>
+                    <div
+                      className="text-[13px] font-light truncate"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      {app?.name ?? `App ${evt.app}`}
                     </div>
                     <div
-                      className="text-[12.5px] truncate mt-0.5"
-                      style={{ color: 'var(--text-secondary)' }}
+                      className="text-[14.5px] font-mono-num font-normal truncate mt-0.5"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {evt.ip}
+                    </div>
+                    <div
+                      className="text-[12px] truncate"
+                      style={{ color: 'var(--text-secondary)', opacity: 0.72 }}
                     >
                       {evt.host}
                     </div>
                     <div
-                      className="text-[11px] truncate mt-0.5"
-                      style={{ color: isBlocked ? 'var(--accent-bad)' : 'var(--text-tertiary)' }}
+                      className="text-[12px] truncate mt-1 font-mono-num"
+                      style={{ color: 'var(--text-secondary)' }}
                     >
-                      {reasonLabel} · {evt.ip}
+                      {formatBytes(evt.upload)}{' '}
+                      <span style={{ color: 'var(--accent-bad)', fontSize: 10 }}>▲</span> /{' '}
+                      {formatBytes(evt.download)}{' '}
+                      <span style={{ color: 'var(--accent-bad)', fontSize: 10 }}>▼</span>
                     </div>
                   </div>
-                  <div className="flex flex-col items-center justify-center gap-1.5 shrink-0 pl-1">
-                    <span style={{ color: 'var(--text-secondary)' }}>
-                      <Icon name="ic_arrow_down_small" size={18} />
+                  <div className="grid grid-cols-[60px_34px] gap-x-1 gap-y-1.5 items-center shrink-0">
+                    <span
+                      className="text-[11px] font-bold text-center"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {protocol}
+                    </span>
+                    <span className="flex justify-center">
+                      <CountryFlagBadge code={countryCode} size={20} rounded="rect" />
                     </span>
                     <span
-                      className="w-2 h-2 rounded-full"
-                      style={{
-                        backgroundColor: isBlocked ? 'var(--accent-bad)' : 'var(--accent)',
-                        opacity: isBlocked ? 1 : 0.45,
-                      }}
-                    />
+                      className="text-[11px] font-mono-num text-center"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {clock}
+                    </span>
+                    <span className="flex justify-center" style={{ color: 'var(--text-secondary)' }}>
+                      <Icon name="ic_arrow_down_small" size={16} />
+                    </span>
+                    <span className="flex justify-center">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full"
+                        style={{
+                          backgroundColor: isBlocked ? 'var(--accent-bad)' : 'var(--accent)',
+                          opacity: isBlocked ? 1 : 0.7,
+                        }}
+                      />
+                    </span>
+                    <span />
                   </div>
                 </button>
               );
@@ -1263,7 +1325,7 @@ export const ConnTrackerBottomSheet: React.FC<{ eventId: string; onClose: () => 
     <BottomSheet title={evt.host} onClose={onClose}>
       <div className="space-y-3 py-1">
         <div className="flex items-center gap-3">
-          <AppAvatar name={app?.name ?? 'A'} size={40} />
+          <AppIconBadge name={app?.name ?? 'A'} appId={evt.app} size={40} rounded="squircle" />
           <div className="min-w-0 flex-1">
             <div className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
               {app?.name ?? `App ${evt.app}`}

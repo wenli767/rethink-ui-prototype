@@ -4,7 +4,7 @@ import dolphinHappyGlobeImg from '../assets/dolphin_happy_globe.webp';
 import dolphinWavesImg from '../assets/dolphin_waves.webp';
 import { useApp } from '../store/useAppState';
 import type { LocationSettings, SsidRule } from "../types";
-import { formatBytes, formatCountdown, rpnLocations } from '../store/scenarios';
+import { formatBytes, formatCountdown, formatUptime, rpnLocations } from '../store/scenarios';
 import {
   AppTopBar,
   SettingsCard,
@@ -14,6 +14,7 @@ import {
   BottomSheet,
   AppAvatar,
 } from '../components/Controls';
+import { CountryFlagBadge } from '../components/AppBadge';
 import { Icon } from '../components/Icon';
 
 export const RethinkPlusScreen: React.FC = () => {
@@ -151,32 +152,59 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
   const peak = Math.max(1, ...hourly);
   const dots = Array.from({length:24*4}, (_,i)=>hourly[i%24]/peak > (3-Math.floor(i/24))/4);
 
+  const activeServer = state.servers.find((s) => s.id === state.selectedServer);
+  const rpnTotalEvents = state.history.filter((h) => !!h.rpnServer).length;
+
   return (
     <div className="flex flex-col h-full relative" style={{ backgroundColor: 'var(--bg)' }}>
       <div className="flex-1 rethink-scroll pb-24 pt-3 space-y-3 px-3">
         {statsOpen && <RpnStats onClose={()=>setStatsOpen(false)}/>}
         {/* Green-tinted gradient activity card matching rpn-dashboard.webp */}
         <div
-          className="rounded-[26px] mx-4 min-h-[174px] p-5 relative overflow-hidden"
+          className="rounded-[24px] mx-1 min-h-[164px] p-4 relative overflow-hidden flex flex-col justify-between"
           style={{
-            background: 'linear-gradient(145deg, rgba(22, 66, 46, 0.92), rgba(16, 30, 26, 0.96))',
-            border: '1px solid rgba(74, 222, 128, 0.22)',
+            background: isExpired
+              ? 'linear-gradient(145deg, rgba(66, 30, 34, 0.92), rgba(24, 18, 20, 0.96))'
+              : 'linear-gradient(145deg, rgba(20, 68, 48, 0.94), rgba(14, 30, 26, 0.98))',
+            border: `1px solid ${isExpired ? 'rgba(245, 125, 146, 0.25)' : 'rgba(74, 222, 128, 0.22)'}`,
           }}
         >
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <div className="text-xs font-semibold tracking-wider uppercase" style={{ color: '#4ade80' }}>
-                {state.rpnActive ? 'RPN ACTIVE' : 'RPN STANDBY'}
-              </div>
-              <div className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.68)' }}>
-                {isExpired
-                  ? 'Subscription expired'
-                  : state.rpnActive
-                  ? `Connected · ${state.servers.find((s) => s.id === state.selectedServer)?.name ?? state.selectedServer}`
-                  : 'Ready to connect'}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.08)',
+                  border: '1px solid rgba(255,255,255,0.18)',
+                }}
+              >
+                <CountryFlagBadge code={activeServer?.id ?? 'mx'} size={28} rounded="circle" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[13px] font-medium">
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: isExpired
+                        ? 'var(--accent-bad)'
+                        : state.rpnActive
+                        ? '#4ade80'
+                        : 'var(--text-secondary)',
+                    }}
+                  />
+                  <span style={{ color: isExpired ? 'var(--accent-bad)' : state.rpnActive ? '#4ade80' : '#ffffff' }}>
+                    {isExpired ? 'Expired' : state.rpnActive ? 'Active' : 'Standby'}
+                  </span>
+                  <span style={{ color: 'rgba(255,255,255,0.68)' }}>
+                    · {state.rpnActive ? formatUptime(state.uptimeSeconds) : 'Ready'}
+                  </span>
+                </div>
+                <div className="text-[11px] truncate mt-0.5" style={{ color: 'rgba(255,255,255,0.62)' }}>
+                  {activeServer?.name ?? 'Mexico'} · {activeServer?.city ?? 'Mexico City'}
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5 shrink-0">
               <button
                 type="button"
                 aria-label="RPN account"
@@ -198,28 +226,30 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
             </div>
           </div>
 
-          <div
-            className="flex justify-between text-[11px] font-mono-num mb-2"
-            style={{ color: 'rgba(255,255,255,0.58)' }}
-          >
-            <span>-24H</span>
-            <span>-12H</span>
-            <span>now</span>
-          </div>
-          {/* Dot matrix activity visual */}
-          <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}>
-            {dots.map((active, idx) => (
-              <span
-                key={idx}
-                className="rounded-full"
-                style={{
-                  width: 4,
-                  height: 4,
-                  backgroundColor:
-                    active && state.rpnActive ? '#4ade80' : 'rgba(255,255,255,0.16)',
-                }}
-              />
-            ))}
+          <div className="mt-3">
+            <div
+              className="flex justify-between text-[11px] font-mono-num mb-2"
+              style={{ color: 'rgba(255,255,255,0.58)' }}
+            >
+              <span>-24H</span>
+              <span>-12H</span>
+              <span>now</span>
+            </div>
+            {/* Dot matrix activity visual */}
+            <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}>
+              {dots.map((active, idx) => (
+                <span
+                  key={idx}
+                  className="rounded-full"
+                  style={{
+                    width: 4,
+                    height: 4,
+                    backgroundColor:
+                      active && state.rpnActive ? '#4ade80' : 'rgba(255,255,255,0.16)',
+                  }}
+                />
+              ))}
+            </div>
           </div>
         </div>
 
@@ -247,35 +277,31 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
           </div>
         )}
 
-        {/* 4 equal outlined shortcut tiles */}
+        {/* 4 equal outlined neutral dark shortcut tiles matching rpn-dashboard.webp */}
         <div className="grid grid-cols-4 gap-2">
           {[
             {
               label: 'Relay',
-              sub: relayCount + '/' + locations.length,
-              icon: 'ic_proxy',
-              active: relayOn,
+              sub: `${relayCount}/${locations.length}`,
+              icon: 'ic_hop',
               onClick: toggleRelay,
             },
             {
               label: 'Bypass apps',
-              sub: String(state.rpnBypassApps.length),
-              icon: 'ic_firewall_bypass_on',
-              active: state.rpnBypassApps.length > 0,
+              sub: `${state.rpnBypassApps.length}/${state.apps.length}`,
+              icon: 'ic_bypass',
               onClick: () => pushRoute({ name: 'rpnBypassApps' }),
             },
             {
               label: 'Stats',
-              sub: 'View',
+              sub: String(rpnTotalEvents),
               icon: 'ic_statistics',
-              active: false,
               onClick: () => { if (!isExpired) setStatsOpen(true); },
             },
             {
               label: 'Connect',
               sub: state.rpnActive ? 'On' : 'Off',
-              icon: 'ic_rethink_plus',
-              active: state.rpnActive,
+              icon: 'ic_laptop',
               onClick: () => {
                 if (isExpired) {
                   showToast('Renew subscription to connect');
@@ -295,24 +321,19 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
               key={tile.label}
               type="button"
               onClick={tile.onClick}
-              className="flex flex-col items-center justify-center py-3 px-1.5 rounded-2xl cursor-pointer active:opacity-75"
+              className="flex flex-col items-center justify-center py-2.5 px-1 rounded-[16px] cursor-pointer active:opacity-75"
               style={{
-                backgroundColor: tile.active ? 'var(--chip-positive-bg)' : 'var(--surface-container)',
-                border: `1px solid ${tile.active ? 'rgba(74,222,128,0.45)' : 'var(--border-subtle)'}`,
+                backgroundColor: 'var(--surface-container)',
+                border: '1px solid var(--border)',
               }}
             >
-              <div className="flex items-center gap-1" style={{ color: tile.active ? 'var(--chip-positive-text)' : 'var(--text-primary)' }}>
-                <Icon name={tile.icon} size={18} />
-                {tile.label === 'Relay' && <span className="text-xs">{tile.sub}</span>}
-                {tile.label === 'Connect' && (
-                  <span className="text-[12px] font-semibold">
-                    {state.rpnActive ? 'On' : 'Off'}
-                  </span>
-                )}
+              <div className="flex items-center gap-1" style={{ color: 'var(--text-primary)' }}>
+                <Icon name={tile.icon} size={15} color="var(--text-secondary)" />
+                <span className="text-[12.5px] font-semibold font-mono-num">{tile.sub}</span>
               </div>
               <span
-                className="text-[12px] font-medium mt-1.5 text-center leading-tight whitespace-nowrap"
-                style={{ color: 'var(--text-primary)' }}
+                className="text-[11px] font-normal mt-1 text-center leading-tight whitespace-nowrap"
+                style={{ color: 'var(--text-secondary)' }}
               >
                 {tile.label}
               </span>
@@ -322,13 +343,102 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
 
         {(state.rpnActive || state.subscription === 'valid') && (
           <div className="grid grid-cols-2 gap-3">
-            {rpnLocations(state).map(location => (
-              <button key={location.id} className="rounded-2xl p-4 text-left min-h-[149px] bg-[var(--surface-container)]"
-                onClick={() => pushRoute({ name: 'rpnConfigDetail', serverId: location.id })}>
-                <div className="font-medium">{location.name}</div>
-                <div className="text-sm capitalize text-[var(--text-secondary)]">{location.status}</div>
-              </button>
-            ))}
+            {rpnLocations(state).map((location) => {
+              const locSettings = state.locationSettings?.[location.id];
+              const appCount = locSettings?.assignedApps?.length ?? 0;
+              const isLocationActive = location.status === 'active';
+              const isFailing = location.status === 'failing';
+              return (
+                <button
+                  key={location.id}
+                  type="button"
+                  aria-label={`${location.name} ${location.status}`}
+                  className="relative overflow-hidden rounded-[22px] p-3.5 text-left min-h-[154px] flex flex-col justify-between cursor-pointer active:opacity-85"
+                  style={{
+                    backgroundColor: 'var(--surface-container)',
+                    border: '1px solid var(--border-subtle)',
+                  }}
+                  onClick={() => pushRoute({ name: 'rpnConfigDetail', serverId: location.id })}
+                >
+                  {/* Large bottom-right clipped flag watermark */}
+                  <div
+                    className="pointer-events-none absolute -right-2 -bottom-2 rotate-[-14deg]"
+                    aria-hidden="true"
+                  >
+                    <CountryFlagBadge code={location.id} size={64} rounded="rect" opacity={0.22} />
+                  </div>
+
+                  <div className="relative z-10 flex items-start justify-between gap-1.5">
+                    <span className="text-[16px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                      {location.name}
+                    </span>
+                    <span
+                      className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+                      style={{
+                        border: '1px solid var(--border)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      <Icon name={isLocationActive ? 'ic_cross' : 'ic_refresh_white'} size={13} />
+                    </span>
+                  </div>
+
+                  <div className="relative z-10 flex items-center gap-1.5 mt-1">
+                    <span
+                      className="w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: isLocationActive
+                          ? '#4ade80'
+                          : isFailing
+                          ? 'var(--accent-bad)'
+                          : 'var(--accent-warning)',
+                        color: '#0e1418',
+                      }}
+                    >
+                      <Icon name={isFailing ? 'ic_cross' : 'ic_check'} size={9} />
+                    </span>
+                    <span
+                      className="text-[12px] capitalize font-medium"
+                      style={{
+                        color: isLocationActive
+                          ? '#4ade80'
+                          : isFailing
+                          ? 'var(--accent-bad)'
+                          : 'var(--accent-warning)',
+                      }}
+                    >
+                      {location.status}
+                    </span>
+                    <span className="text-[11px] font-mono-num truncate" style={{ color: 'var(--text-secondary)' }}>
+                      {location.id}.example
+                    </span>
+                  </div>
+
+                  <div className="relative z-10 flex flex-col items-start gap-1.5 mt-2.5">
+                    <span
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px]"
+                      style={{
+                        border: '1px solid var(--border)',
+                        backgroundColor: 'rgba(0,0,0,0.22)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      Apps · {locSettings?.catchAll ? 'All' : appCount} <span style={{ opacity: 0.7 }}>›</span>
+                    </span>
+                    <span
+                      className="inline-flex items-center px-2.5 py-1 rounded-full text-[11.5px]"
+                      style={{
+                        border: '1px solid var(--border)',
+                        backgroundColor: 'rgba(0,0,0,0.22)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      Relay · {locSettings?.relay ? 'On' : 'Off'}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
         {/* Half-width stacked dashed Add location card matching rpn-dashboard.webp */}
@@ -420,7 +530,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
                 return (
                   <div
                     key={srv.id}
-                    className="flex items-center gap-3 px-3.5 py-3.5 rounded-2xl"
+                    className="flex items-center gap-3 px-3.5 py-3 rounded-2xl"
                     style={{
                       backgroundColor: 'var(--surface-container)',
                       border: `1px solid ${selected ? 'var(--accent)' : 'transparent'}`,
@@ -433,13 +543,15 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
                         updateState((prev) => ({ ...prev, selectedServer: srv.id }));
                         showToast(`Selected server: ${srv.name}`);
                       }}
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shrink-0 cursor-pointer"
+                      className="w-10 h-10 rounded-full flex flex-col items-center justify-center shrink-0 cursor-pointer"
                       style={{
                         backgroundColor: selected ? 'var(--chip-bg-highlight)' : 'var(--surface-variant)',
-                        color: selected ? 'var(--accent)' : 'var(--text-primary)',
                       }}
                     >
-                      {srv.id.toUpperCase()}
+                      <CountryFlagBadge code={srv.id} size={18} rounded="circle" />
+                      <span className="text-[9px] font-bold leading-none mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                        {srv.id.toUpperCase()}
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -669,56 +781,185 @@ export const RpnConfigDetailScreen: React.FC<{ serverId: string }> = ({serverId}
       <SettingsSwitch checked={checked} ariaLabel={label} onChange={toggle}/>
     </div>;
   };
-  return <div className="flex flex-col h-full">
-    <AppTopBar title={srv.name} subtitle={status} onBack={popRoute}/>
-    <div className="rethink-scroll px-7 pb-12 space-y-9">
-      <div className="py-7">
-        <div className="text-4xl font-medium">{srv.name}</div>
-        <div className="text-lg text-[var(--text-secondary)] mt-2">{srv.city}</div>
-        <div className="mt-5 text-sm font-mono">{srv.id}.example:51820</div>
-      </div>
-      <div className="bg-[var(--surface-container)] p-5 rounded-[20px] space-y-5">
-        <div className="flex justify-between"><span className="capitalize">{status}</span><span>{srv.latencyMs} ms</span></div>
-        <div className="text-sm text-[var(--text-secondary)]">{srv.ipVersion} · 192.0.2.1</div>
-        <div className="flex justify-between">
-          <span>↓ {formatBytes(events.reduce((v,h)=>v+h.download,0))}</span>
-          <span>↑ {formatBytes(events.reduce((v,h)=>v+h.upload,0))}</span>
+  const totalRx = events.reduce((v, h) => v + h.download, 0);
+  const totalTx = events.reduce((v, h) => v + h.upload, 0);
+  return (
+    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
+      <button type="button" onClick={popRoute} className="sr-only focus:not-sr-only">
+        Back
+      </button>
+      <div className="rethink-scroll pb-10 space-y-5">
+        {/* Green flag hero banner matching rpn-location.webp */}
+        <div
+          className="relative overflow-hidden px-5 pt-5 pb-4"
+          style={{
+            background: 'linear-gradient(160deg, rgba(16, 62, 44, 0.96), rgba(14, 32, 26, 0.98))',
+            borderBottom: '1px solid rgba(74, 222, 128, 0.2)',
+          }}
+        >
+          <div className="pointer-events-none absolute -right-4 top-1 rotate-[-10deg]" aria-hidden="true">
+            <CountryFlagBadge code={srv.id} size={110} rounded="rect" opacity={0.18} />
+          </div>
+          <div className="relative z-10 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[28px] font-medium leading-tight text-white">{srv.name}</div>
+              <div className="text-[12.5px] uppercase tracking-wider text-white/75 mt-0.5">
+                {srv.city ?? srv.id}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => showToast(`Refreshed ${srv.name} status`)}
+              className="px-3.5 py-1.5 rounded-full text-xs font-medium text-white flex items-center gap-1.5 shrink-0 cursor-pointer active:opacity-80"
+              style={{ backgroundColor: 'rgba(0,0,0,0.48)', border: '1px solid rgba(255,255,255,0.18)' }}
+            >
+              <Icon name="ic_refresh_white" size={14} />
+              <span>Refresh</span>
+            </button>
+          </div>
+          <div className="relative z-10 flex items-center justify-between gap-2 mt-4">
+            <div className="text-[12px] font-mono-num text-white/80 truncate">
+              {srv.id}-wg.example:51820
+            </div>
+            <span
+              className="px-3 py-1 rounded-full text-[11px] font-mono-num text-white shrink-0"
+              style={{ backgroundColor: 'rgba(0,0,0,0.48)', border: '1px solid rgba(255,255,255,0.14)' }}
+            >
+              10 Gbps · 11%
+            </span>
+          </div>
         </div>
-        <div>{events.length} connections</div>
-      </div>
-      <section className="bg-[var(--surface-container)] p-5 rounded-[20px]">
-        <h2 className="text-2xl font-medium">Actions</h2>
-        <div className="py-4 mt-3 flex gap-6">
-          <button className="flex gap-2 items-center px-4 py-3 rounded-full bg-[#11342a] text-[var(--accent)]"
-            onClick={()=>pushRoute({name:'wgIncludeApps',profileId:'rpn:'+serverId})}>
-            <Icon name="ic_app_info_accent" size={18}/>{settings.catchAll?'All Apps':count?'Apps ('+count+')':'Apps…'} ›
-          </button>
-          <button className="flex gap-2 items-center px-4 py-3 rounded-full bg-[#11342a] text-[var(--accent)]"
-            onClick={()=>pushRoute({name:'networkLogs',rpnServer:serverId})}>
-            <Icon name="ic_logs_accent" size={18}/>Logs ›
-          </button>
+
+        <div className="px-4 space-y-5">
+          {/* Status + Exit IP card */}
+          <div className="bg-[var(--surface-container)] p-4 rounded-[20px] space-y-3.5">
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <span className="font-medium">
+                <span
+                  className="capitalize"
+                  style={{
+                    color:
+                      status === 'active'
+                        ? '#4ade80'
+                        : status === 'failing'
+                        ? 'var(--accent-bad)'
+                        : 'var(--text-primary)',
+                  }}
+                >
+                  {status}
+                </span>{' '}
+                <span className="text-[var(--text-secondary)]">· 4 hr. ago</span>
+              </span>
+              <span className="font-mono-num text-xs text-[var(--text-primary)]">
+                {formatBytes(totalRx)} <span style={{ color: 'var(--accent-bad)', fontSize: 10 }}>▼</span>{' '}
+                {formatBytes(totalTx)} <span style={{ color: 'var(--accent-bad)', fontSize: 10 }}>▲</span>
+              </span>
+            </div>
+            <div style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <span>Connected · {events.length} connections</span>
+              <span>TTL · 10 min. ago</span>
+            </div>
+            <div style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+            <div>
+              <div className="text-xs text-[var(--text-secondary)]">Exit IP</div>
+              <div className="text-sm font-mono-num mt-0.5 text-[var(--text-primary)]">192.0.2.1</div>
+              <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                {srv.ipVersion} · {srv.latencyMs ?? 45} ms · Example ASN
+              </div>
+            </div>
+          </div>
+
+          <section className="bg-[var(--surface-container)] p-4 rounded-[20px]">
+            <h2 className="text-[20px] font-medium">Actions</h2>
+            <div className="pt-3 pb-1 flex flex-wrap gap-3">
+              <button
+                type="button"
+                className="flex gap-2 items-center px-4 py-2.5 rounded-full bg-[#11342a] text-[var(--accent)] text-sm cursor-pointer"
+                onClick={() => pushRoute({ name: 'wgIncludeApps', profileId: 'rpn:' + serverId })}
+              >
+                <Icon name="ic_app_info_accent" size={18} />
+                {settings.catchAll ? 'All Apps' : count ? `Apps (${count})` : 'Apps…'} ›
+              </button>
+              <button
+                type="button"
+                className="flex gap-2 items-center px-4 py-2.5 rounded-full bg-[#11342a] text-[var(--accent)] text-sm cursor-pointer"
+                onClick={() => pushRoute({ name: 'networkLogs', rpnServer: serverId })}
+              >
+                <Icon name="ic_logs_accent" size={18} />
+                Logs ›
+              </button>
+            </div>
+          </section>
+
+          <section className="bg-[var(--surface-container)] p-4 rounded-[20px]">
+            <h2 className="text-[20px] font-medium">Advanced</h2>
+            {serverId !== 'auto' &&
+              row(
+                'relay',
+                'Relay',
+                'Relay 🐇',
+                'Relay this client through an automatically selected server. This adds an extra hop to your connection and may increase latency or reduce speed.'
+              )}
+            {row(
+              'lockdown',
+              'Lockdown',
+              'Lockdown 🔒',
+              'Selected apps will only be routed through this WireGuard VPN, regardless of whether the VPN is active or disabled.'
+            )}
+            {row(
+              'catchAll',
+              'Always-on',
+              'Always-on ⚡',
+              'All connections and apps not routed by other WireGuard VPNs will be routed by this one.'
+            )}
+          </section>
+
+          <section className="bg-[var(--surface-container)] p-4 rounded-[20px]">
+            <h2 className="text-[20px] font-medium">Automation</h2>
+            {row('mobileOnly', 'Mobile only', 'Mobile only (experimental) 📱', 'Use this WireGuard VPN over mobile data.')}
+            {row(
+              'wifiOnly',
+              'Wi-Fi only',
+              'Wi-Fi only (experimental) 🆔',
+              'Enable this WireGuard VPN only when connected to Wi-Fi or to one of the specified WiFi identifiers (SSIDs).'
+            )}
+            {settings.wifiOnly && (
+              <button
+                type="button"
+                aria-label="Edit SSIDs"
+                className="flex items-center justify-between border border-[var(--border)] w-full p-3.5 rounded-2xl text-sm mt-1 cursor-pointer"
+                onClick={() => setEditing(true)}
+              >
+                <span className="truncate">
+                  {settings.ssids?.map((s) => `${s.name} (${s.exact ? 'exact' : 'partial'})`).join(', ') || '(All SSIDs)'}
+                </span>
+                <Icon name="ic_edit_icon" size={20} />
+              </button>
+            )}
+          </section>
+
+          <div className="flex flex-col items-center pt-2 pb-2">
+            <img src={dolphinHappyGlobeImg} alt="Rethink dolphin" className="w-16 h-16 object-contain opacity-95" />
+            <div className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
+              Leave only ripples.
+            </div>
+          </div>
         </div>
-      </section>
-      <section className="bg-[var(--surface-container)] p-5 rounded-[20px]">
-        <h2 className="text-2xl font-medium">Advanced</h2>
-        {serverId!=='auto' && row('relay','Relay','Relay 🐇','Relay this client through an automatically selected server. This adds an extra hop to your connection and may increase latency or reduce speed.')}
-        {row('lockdown','Lockdown','Lockdown 🔒','Selected apps will only be routed through this WireGuard VPN, regardless of whether the VPN is active or disabled.')}
-        {row('catchAll','Always-on','Always-on ⚡','All connections and apps not routed by other WireGuard VPNs will be routed by this one.')}
-      </section>
-      <section className="bg-[var(--surface-container)] p-5 rounded-[20px]">
-        <h2 className="text-2xl font-medium">Automation</h2>
-        {row('mobileOnly','Mobile only','Mobile only (experimental) 📱','Use this WireGuard VPN over mobile data.')}
-        {row('wifiOnly','Wi-Fi only','Wi-Fi only (experimental) 🆔','Enable this WireGuard VPN only when connected to Wi-Fi or to one of the specified WiFi identifiers (SSIDs).')}
-        {settings.wifiOnly && <button aria-label="Edit SSIDs" className="flex items-center justify-between border border-[var(--border)] w-full p-4 rounded-2xl text-sm"
-          onClick={()=>setEditing(true)}>
-          <span className="truncate">{settings.ssids?.map(s=>s.name+' ('+(s.exact?'exact':'partial')+')').join(', ') || '(All SSIDs)'}</span>
-          <Icon name="ic_edit_icon" size={21}/>
-        </button>}
-      </section>
+      </div>
+      {editing && (
+        <SsidEditor
+          country={srv.name}
+          initial={settings.ssids ?? []}
+          onClose={() => setEditing(false)}
+          onSave={(ssids) => {
+            change({ ssids });
+            setEditing(false);
+          }}
+        />
+      )}
     </div>
-    {editing && <SsidEditor country={srv.name} initial={settings.ssids ?? []} onClose={()=>setEditing(false)}
-      onSave={ssids=>{change({ssids});setEditing(false);}}/>}
-  </div>;
+  );
 };
 
 export const RpnBypassAppsScreen: React.FC = () => {
@@ -808,10 +1049,10 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <button onClick={popRoute} className="sr-only focus:not-sr-only">Back</button>
-      <div className="rethink-scroll pb-10 px-4 pt-3">
+      <div className="rethink-scroll pb-6 px-4 pt-3">
         {/* Green gradient CURRENT PLAN card matching rpn-account.webp & rpn-purchase.webp */}
         <div
-          className="mx-3 min-h-[200px] rounded-[28px] p-5"
+          className="mx-1 min-h-[156px] rounded-[24px] p-4 flex flex-col justify-between"
           style={{
             background: isValid
               ? 'linear-gradient(145deg, rgba(22, 76, 52, 0.94), rgba(14, 34, 28, 0.96))'
@@ -819,80 +1060,136 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
             border: `1px solid ${isValid ? 'rgba(74, 222, 128, 0.28)' : 'var(--border-subtle)'}`,
           }}
         >
-          <div className="text-[11px] font-semibold tracking-wider uppercase" style={{ color: isValid ? '#4ade80' : 'var(--text-secondary)' }}>
-            CURRENT PLAN
-          </div>
-          <div className="text-xl font-semibold mt-1" style={{ color: '#ffffff' }}>
-            {isValid ? 'Rethink+ Annual' : state.subscription === 'expired' ? 'Expired Plan' : 'No active plan'}
-          </div>
-          <div className="text-xs mt-1" style={{ color: 'rgba(255,255,255,0.68)' }}>
-            {isValid ? 'Simulated local subscription · Active' : 'Activate a simulated plan to test RPN.'}
-          </div>
-
-          {isValid && <div className="text-sm text-white/75 space-y-2 mt-5">
-            <div>Annual · Active</div><div>Reference · example-01</div>
-          </div>}
-        </div>
-
-        {!purchase && <div className="mt-8">
-          <SettingsCard>
-            <button
-              type="button"
-              disabled={!isValid} onClick={() => pushRoute({ name: 'pingTest' })}
-              className="w-full px-4 py-4 flex items-center gap-3.5 text-left cursor-pointer active:opacity-80"
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="text-[11px] font-semibold tracking-wider uppercase"
+              style={{ color: 'rgba(255,255,255,0.75)' }}
+            >
+              CURRENT PLAN
+            </span>
+            <span
+              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium"
+              style={{
+                backgroundColor: 'rgba(0,0,0,0.28)',
+                border: '1px solid rgba(255,255,255,0.16)',
+                color: isValid ? '#4ade80' : '#f57d92',
+              }}
             >
               <span
-                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                style={{ backgroundColor: 'rgba(74, 222, 128, 0.14)', color: '#4ade80' }}
-              >
-                <Icon name="ic_rethink_plus_sparkle" size={20} color="#4ade80" />
-              </span>
-              <div className="flex-1 min-w-0">
-                <div className="text-[15.5px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  Run test
-                </div>
-                <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                  Test your connection to RPN proxies.
-                </div>
-              </div>
-              <Icon name="ic_right_arrow_white" size={18} color="var(--text-secondary)" />
-            </button>
-          </SettingsCard>
-        </div>}
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: isValid ? '#4ade80' : '#f57d92' }}
+              />
+              {isValid ? 'Active' : state.subscription === 'expired' ? 'Expired' : 'Inactive'}
+            </span>
+          </div>
 
-        <h2 className="mx-3 mt-9 mb-4 text-xs tracking-widest text-[var(--text-secondary)] font-semibold">PLAN DETAILS</h2>
-        <SettingsCard>
-          {(purchase ? [
-            {icon:'ic_rethink_plus_sparkle',title:'Order History',description:'View historical orders.',
-              onClick:()=>pushRoute({name:'serverOrderHistory'})},
-            {icon:'ic_rethink_plus_sparkle',title:'Resubscribe',description:'Resume automatic renewal or extend your RPN access.',
-              onClick:()=>pushRoute({name:'checkout'})},
-            ...(state.channel === 'play' ? [{icon:'ic_rethink_plus_sparkle',title:'Manage on Google Play',
-              description:'Payment method, receipts, renewal.',onClick:()=>showToast('Simulated Play subscription settings')}] : []),
-          ] : [
-            {icon:'ic_rethink_plus_sparkle',title:'Manage Purchase',description:'Plan, orders, cancel.',
-              onClick:()=>pushRoute({name:'rpnPurchase'})},
-            {icon:'ic_restore',title:'Restore Defaults',description:'This usually completes in a few seconds. Keep your internet connection active.',
-              onClick:()=>openOverlay({type:'rpnRecoverySheet'})},
-          ]).map((row, idx) => (
+          <div className="text-[26px] font-light tracking-tight mt-2" style={{ color: '#ffffff' }}>
+            {isValid ? 'Standard.tier' : state.subscription === 'expired' ? 'Expired Plan' : 'No active plan'}
+          </div>
+
+          <div className="mt-2 space-y-1">
+            <div className="text-[12.5px]" style={{ color: 'rgba(255,255,255,0.78)' }}>
+              {isValid ? 'Purchased Dec 26, 2026' : 'Activate a simulated plan to test RPN.'}
+            </div>
+            {isValid && (
+              <div className="text-[11.5px] font-mono-num" style={{ color: 'rgba(255,255,255,0.58)' }}>
+                ref · example-01
+              </div>
+            )}
+          </div>
+        </div>
+
+        {!purchase && (
+          <div className="mt-4">
+            <SettingsCard marginHorizontal={4}>
+              <button
+                type="button"
+                disabled={!isValid}
+                onClick={() => pushRoute({ name: 'pingTest' })}
+                className="w-full px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
+              >
+                <span
+                  className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: 'rgba(74, 222, 128, 0.14)', color: '#4ade80' }}
+                >
+                  <Icon name="ic_rethink_plus_sparkle" size={18} color="#4ade80" />
+                </span>
+                <div className="flex-1 min-w-0">
+                  <div className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    Run test
+                  </div>
+                  <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                    Test your connection to RPN proxies.
+                  </div>
+                </div>
+                <Icon name="ic_right_arrow_white" size={18} color="var(--text-secondary)" />
+              </button>
+            </SettingsCard>
+          </div>
+        )}
+
+        <h2 className="mx-1 mt-5 mb-2 text-[11px] tracking-widest text-[var(--text-secondary)] font-semibold">
+          PLAN DETAILS
+        </h2>
+        <SettingsCard marginHorizontal={4}>
+          {(purchase
+            ? [
+                {
+                  icon: 'ic_rethink_plus_sparkle',
+                  title: 'Order History',
+                  description: 'View historical orders.',
+                  onClick: () => pushRoute({ name: 'serverOrderHistory' }),
+                },
+                {
+                  icon: 'ic_rethink_plus_sparkle',
+                  title: 'Resubscribe',
+                  description: 'Resume automatic renewal or extend your RPN access.',
+                  onClick: () => pushRoute({ name: 'checkout' }),
+                },
+                ...(state.channel === 'play'
+                  ? [
+                      {
+                        icon: 'ic_rethink_plus_sparkle',
+                        title: 'Manage on Google Play',
+                        description: 'Payment method, receipts, renewal.',
+                        onClick: () => showToast('Simulated Play subscription settings'),
+                      },
+                    ]
+                  : []),
+              ]
+            : [
+                {
+                  icon: 'ic_rethink_plus_sparkle',
+                  title: 'Manage Purchase',
+                  description: 'Plan, orders, cancel.',
+                  onClick: () => pushRoute({ name: 'rpnPurchase' }),
+                },
+                {
+                  icon: 'ic_backup_restore',
+                  title: 'Restore Defaults',
+                  description: 'This usually completes in a few seconds. Keep your internet connection active.',
+                  onClick: () => openOverlay({ type: 'rpnRecoverySheet' }),
+                },
+              ]
+          ).map((row, idx) => (
             <React.Fragment key={row.title}>
               {idx > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
               <button
                 type="button"
                 onClick={row.onClick}
-                className="w-full px-4 py-4 flex items-center gap-3.5 text-left cursor-pointer active:opacity-80"
+                className="w-full px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
               >
                 <span
-                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                  className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
                   style={{ backgroundColor: 'rgba(74, 222, 128, 0.14)', color: '#4ade80' }}
                 >
-                  <Icon name={row.icon} size={20} color="#4ade80" />
+                  <Icon name={row.icon} size={18} color="#4ade80" />
                 </span>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[15.5px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  <div className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
                     {row.title}
                   </div>
-                  <div className="text-[13px] mt-0.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                  <div className="text-[12.5px] mt-0.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
                     {row.description}
                   </div>
                 </div>
@@ -902,24 +1199,26 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
           ))}
         </SettingsCard>
 
-        <h2 className="mx-3 mt-9 mb-4 text-xs tracking-widest text-[var(--text-secondary)] font-semibold">CONTACT</h2>
-        <SettingsCard>
+        <h2 className="mx-1 mt-5 mb-2 text-[11px] tracking-widest text-[var(--text-secondary)] font-semibold">
+          CONTACT
+        </h2>
+        <SettingsCard marginHorizontal={4}>
           <button
             type="button"
             onClick={() => pushRoute({ name: 'support' })}
-            className="w-full px-4 py-4 flex items-center gap-3.5 text-left cursor-pointer active:opacity-80"
+            className="w-full px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
           >
             <span
-              className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+              className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
               style={{ backgroundColor: 'rgba(74, 222, 128, 0.14)', color: '#4ade80' }}
             >
-              <Icon name="ic_info" size={20} color="#4ade80" />
+              <Icon name="ic_info" size={18} color="#4ade80" />
             </span>
             <div className="flex-1 min-w-0">
-              <div className="text-[15.5px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+              <div className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
                 Contact Support
               </div>
-              <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+              <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
                 Report an issue with RPN.
               </div>
             </div>
@@ -927,14 +1226,14 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
           </button>
         </SettingsCard>
 
-        <div className="flex flex-col items-center pt-7 pb-4">
+        <div className="flex flex-col items-center pt-4 pb-2">
           <img
             src={dolphinHappyGlobeImg}
             alt="Rethink dolphin"
-            className="w-20 h-20 object-contain opacity-95"
+            className="w-14 h-14 object-contain opacity-95"
           />
-          <div className="text-[13px] mt-1.5" style={{ color: 'var(--text-secondary)' }}>
-            Leave only ripples.
+          <div className="text-[12px] mt-1" style={{ color: 'var(--text-secondary)' }}>
+            {purchase ? 'Leave only ripples.' : 'Hop. Skip. Swim.'}
           </div>
         </div>
       </div>
@@ -1133,7 +1432,7 @@ export const AutoExcludeCountriesSheet: React.FC<{ onClose: () => void }> = ({ o
 };
 
 export const AboutScreen: React.FC = () => {
-  const { state, pushRoute, setTourActive, setTourStep, showToast } = useApp();
+  const { state, pushRoute, showToast } = useApp();
   const openExternalSim = (label: string) => {
     showToast(`${label} (external link disabled in preview)`);
   };
@@ -1244,29 +1543,26 @@ export const AboutScreen: React.FC = () => {
               Check for app updates
             </span>
           </button>
-        </div>
-
-        <div className="mt-2">
-          <SettingsCard>
-            <SettingsRow
-              icon="ic_whats_new"
-              title="Start guided tour"
-              description="Walk through key Home and Configure controls"
-              chevron
-              onClick={() => {
-                setTourStep(0);
-                setTourActive(true);
-              }}
-            />
-            <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
-            <SettingsRow
-              icon="ic_about_key"
-              title="Welcome screen"
-              description="Re-open onboarding overview"
-              chevron
-              onClick={() => pushRoute({ name: 'welcome' })}
-            />
-          </SettingsCard>
+          <button
+            type="button"
+            onClick={() => showToast('Contributors (simulated preview)')}
+            className="w-full py-3.5 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
+          >
+            <Icon name="ic_authors" size={24} color="var(--text-secondary)" />
+            <span className="text-[16px]" style={{ color: 'var(--text-primary)' }}>
+              Contributors
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => showToast('Translate Rethink (simulated preview)')}
+            className="w-full py-3.5 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
+          >
+            <Icon name="ic_translate" size={24} color="var(--text-secondary)" />
+            <span className="text-[16px]" style={{ color: 'var(--text-primary)' }}>
+              Translate
+            </span>
+          </button>
         </div>
 
         <GroupLabel>Project Links</GroupLabel>

@@ -157,21 +157,21 @@ export const SettingsRow: React.FC<{
             }
           : undefined
       }
-      className={`flex items-center gap-4 px-4 py-[19px] transition-opacity ${
+      className={`flex items-center gap-4 px-4 py-[23px] transition-opacity ${
         interactive ? 'cursor-pointer active:opacity-75' : ''
       } ${disabled ? 'opacity-50' : ''}`}
-      style={{ minHeight: 56 }}
+      style={{ minHeight: 58 }}
     >
       {icon && (
         <span style={{ color: 'var(--text-secondary)' }} className="shrink-0 flex items-center">
           <Icon name={icon} size={24} />
         </span>
       )}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 pr-1">
         <div className="flex items-center gap-2.5">
           <span
             className="font-semibold leading-snug min-w-0"
-            style={{ fontSize: 16.5, color: 'var(--text-primary)' }}
+            style={{ fontSize: 17, color: 'var(--text-primary)' }}
           >
             {title}
           </span>
@@ -191,7 +191,7 @@ export const SettingsRow: React.FC<{
         {description && (
           <div
             className="mt-1 leading-snug"
-            style={{ fontSize: 14, lineHeight: 1.38, color: 'var(--text-secondary)' }}
+            style={{ fontSize: 15, lineHeight: 1.42, color: 'var(--text-secondary)' }}
           >
             {description}
           </div>
