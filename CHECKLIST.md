@@ -1,24 +1,29 @@
 # Rethink UI · current handoff
 
-**Next — Reviewer (GPT-6).** Check [capture freshness](verification/README.md), compare all 26 PNG/WebP pairs and report the six outcomes below. Include material regressions elsewhere. Record specific remaining defects here for AI Studio and set the next role. Do not start another implementation pass until a defect is identified.
+**Next — Implementer (AI Studio).** Address the confirmed visual defects below, preserving the screens already close to Android. Do not start a broad redesign. After the targeted fixes, regenerate captures and return the reviewer to the affected pairs.
 
-**Verified state.** [Studio's source changes](https://github.com/wenli767/rethink-ui-prototype/commit/b73616eec92b5065ea917f0d99f8dbd4280bd4ca) reached main. [Run 52053942823](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52053942823) passed lint, build and capture. [Published set screenshots-v2](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v2/verification/captures) contains 26 screenshots. The [Android references](reference/captures/README.md) were restored after v2 without changing the prototype. Use the refreshed set identified by the [current manifest](verification/captures/manifest.json) once the capture run succeeds. Check Home’s uptime, latency, blocked-app icons, totals and app counts against the restored references. Treat newly visible reference details separately from prototype changes. Use [screenshots-v1](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v1/verification/captures) for the pre-fix comparison.
+**V3 visual review.** Reviewed all 26 matching Android WebP / Chromium PNG pairs at comparable content width. Baseline: [screenshots-v3](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v3/verification/captures), source commit [9625b865](https://github.com/wenli767/rethink-ui-prototype/commit/9625b865df26c4122cf641d8b1db5c1a786767ce), main review revision [90bb770](https://github.com/wenli767/rethink-ui-prototype/commit/90bb770eed208cba9251fb1dea45951d2ff4a2ed). [Capture run 52057190510](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52057190510) passed. The v3 manifest and standalone blob are fresh. All 26 Android originals changed from v2; all 26 generated PNGs and the standalone HTML are identical to v2. V3 therefore exposes more of the Android reference, but does not contain a new prototype render. Ignore fictional values and Android system bars; compare only overlapping regions of scrolling captures.
 
-**Blockers and limits.** No known build blocker. Reviewer image access and the full visual comparison remain unconfirmed. Record any unavailable pair as **Blocked**. Native effects and uncaptured states remain outside screenshot evidence.
+## Visual outcomes
 
-## Pending review
+**Substantially similar in the visible overlap (7):** `configure`, `dns`, `dns-blocklists`, `home-mode`, `home-paused`, `home-stopped`, `proxy`.
 
-| Area | Capture names | What to check |
-| --- | --- | --- |
-| Anti-censorship | `anti-censorship` | Technique row height, type scale and radio spacing. Strategy should begin near the bottom. Check scrolling separately. |
-| Settings, Network and Firewall | `settings`, `network`, `firewall`, `firewall-universal` | Row spacing, title hierarchy, wrapping and where Traffic Scope appears. Check shared row changes on other screens. |
-| Apps | `apps` | Exclude precedes Bypass. Check filter fills, selected checkmark and card spacing. Exercise action mapping separately. |
-| Home | `home-allowed`, `home-allowed-alt`, `home-blocked` | All four RPN labels including STOPPED remain readable. Active dots stand out against inactive ones. Check chart interaction separately. |
-| Network logs | `logs-network` | Search field height, search/filter/delete icon sizes and one clear console icon. Test the console route separately. |
-| Icons | `home-mode`, `settings`, `network` | Shield for DNS and Firewall, appropriate row icons and preserved handlers. |
+**Materially deficient (18):** `about`, `anti-censorship`, `apps`, `blocked-apps`, `blocked-domains`, `firewall`, `firewall-universal`, `home-allowed`, `home-allowed-alt`, `home-blocked`, `home-interval`, `logs-network`, `network`, `rpn-account`, `rpn-dashboard`, `rpn-location`, `rpn-purchase`, `settings`.
+
+**Incomplete evidence (1):** `stats`. The visible top sections are broadly similar, but the 780px render does not cover the lower ranking sections visible in the long Android capture. Do not mark the full Stats screen verified from this pair.
 
 ## Needs implementation
 
-None assigned. Move confirmed defects here with screen, observed difference, expected outcome and relevant component if known. Keep satisfactory work intact.
+1. **Home — `home-allowed`, `home-allowed-alt`, `home-blocked`:** Show both Allowed and Blocked totals; v3 shows only the selected total. Replace letter avatars in the blocked-app stack with app icons and the correct overflow treatment. Preserve the original chart and card hierarchy.
+2. **Home interval — `home-interval`:** Match the original app-icon/name/connection-count row and its single status-colored total. V3 substitutes letter avatars and displays two colored totals per row.
+3. **Apps and blocked lists — `apps`, `blocked-apps`, `blocked-domains`:** Restore the Android row content and density: app icons, names, state/usage details, per-network controls, domain attribution, blocking reason and age. V3 replaces several of these with letter avatars, abbreviated package/count text or generic Background labels, and compresses the rows.
+4. **Network logs — `logs-network`:** Restore the original app identity, address, protocol, timestamp, country flag, status indicator and disclosure layout. V3 omits or rearranges several of these fields.
+5. **Shared settings rows — `anti-censorship`, `firewall`, `firewall-universal`, `network`, `settings`:** Increase the affected text scale and row spacing to reproduce Android wrapping. Anti-censorship Strategy begins too early; Firewall descriptions wrap too few lines; Universal Firewall has incorrect rule icons, a one-line UDP rule where Android wraps, and a clipped final rule; Network uses the wrong top action icon and exposes Traffic Scope too early; Settings reaches Logs too early.
+6. **RPN — `rpn-dashboard`, `rpn-location`, `rpn-account`, `rpn-purchase`:** Restore the dashboard's detailed location cards and floating-control placement, remove the bottom app navigation absent from the original dashboard, restore the location banner and connection summary before Actions, and match the plan card's large tier/status/date hierarchy. Correct the dolphin/footer placement on Account and Purchase.
+7. **About — `about`:** Remove the extra Start guided tour card, which is absent from the Android reference.
 
-[Handoff rules](AGENTS.md) · [Earlier reviews and secondary checks](https://github.com/wenli767/rethink-ui-prototype/blob/bf41b1c255ec9c1a6228b647377dc57ce4b67fc0/CHECKLIST.md)
+## Interaction checks
+
+This pass was visual only. No navigation, state-change, dialog or control-handler interactions were exercised. Keep interaction verification separate from screenshot findings.
+
+[Handoff rules](AGENTS.md) · [Verification guide](verification/README.md) · [Earlier reviews](https://github.com/wenli767/rethink-ui-prototype/blob/bf41b1c255ec9c1a6228b647377dc57ce4b67fc0/CHECKLIST.md)
