@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
     paths:
+      - 'src/**'
+      - 'public/**'
+      - index.html
+      - package.json
+      - package-lock.json
+      - 'tsconfig*.json'
+      - 'vite.config.*'
       - rethink-standalone.html
       - tests/capture-standalone.cjs
       - .github/workflows/capture-standalone.yml
@@ -25,21 +32,32 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build standalone HTML from the checked-out source
+        run: |
+          npm ci --no-audit --no-fund
+          rm -f rethink-standalone.html tsconfig.tsbuildinfo
+          npm run lint
+          npm run build
+          test -s rethink-standalone.html
+          cmp dist/index.html rethink-standalone.html
       - name: Prepare Chromium outside the app
         run: |
           npm install --prefix "$RUNNER_TEMP/renderer" --no-audit --no-fund --ignore-scripts playwright@1.58.2
           "$RUNNER_TEMP/renderer/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Render the committed HTML and verify coverage
+      - name: Render the fresh build and verify coverage
         run: |
           NODE_PATH="$RUNNER_TEMP/renderer/node_modules" node tests/capture-standalone.cjs
-      - name: Publish only the complete capture set
+      - name: Commit the HTML and complete capture set together
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- verification/captures/*.png verification/captures/manifest.json
+          git add -- rethink-standalone.html verification/captures/*.png verification/captures/manifest.json
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Refresh standalone screenshots for ${GITHUB_SHA:0:12}"
+          git commit -m "Build standalone HTML and screenshots for ${GITHUB_SHA:0:12}"
           gh auth setup-git
           git push origin HEAD:main

@@ -15,6 +15,6 @@ These findings come from the [committed render](https://github.com/wenli767/reth
 
 ## Handoff
 
-Mark implemented items **pending visual review** and leave unresolved items open. Report changed files, relevant preview checks, lint and build results. Preserve the regenerated standalone HTML for sync. A successful build or capture run only establishes that step.
+Mark implemented items **pending visual review** and leave unresolved items open. Report changed files, relevant preview checks, lint and build results. Sync the changed source when requested. GitHub Actions rebuilds the HTML and captures the screens. A successful build or capture run only establishes that step.
 
 After sync, the reviewer checks [capture freshness](verification/README.md) and inspects matching image pairs before closing items. Keep only current work here. The [eight earlier reviews and outstanding secondary checks](https://github.com/wenli767/rethink-ui-prototype/blob/bf41b1c255ec9c1a6228b647377dc57ce4b67fc0/CHECKLIST.md) remain available in Git history.

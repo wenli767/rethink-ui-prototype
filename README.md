@@ -4,9 +4,9 @@ Open the existing project in [AI Studio Build](https://aistudio.google.com/apps)
 
 ## Corrections and verification
 
-1. **AI Studio** implements requested changes in the relevant React files, checks affected interactions in the preview, runs lint and rebuilds `rethink-standalone.html`. Use local fictional data and simulated actions only. Preserve the existing UI outside the requested fixes. Do not run Kotlin, request device permissions, use real services or bundle reference images.
-2. **Sync** the changed source and regenerated HTML together to main. [GitHub Actions](verification/README.md) renders the committed HTML and saves the captures. Source changes alone do not refresh the images.
-3. **Independent review** checks that `standaloneBlob` in [the manifest](verification/captures/manifest.json) matches the HTML blob on main. Compare the affected PNGs with matching [Android references](reference/captures/README.md) at comparable content width. Ignore system bars, masks, fictional values and minor font differences. Report material issues or missing evidence. Record only current work in the checklist.
+1. **AI Studio** implements requested changes in the relevant React files, checks affected interactions in the preview and runs local checks. Use local fictional data and simulated actions only. Preserve the existing UI outside the requested fixes. Do not run Kotlin, request device permissions, use real services or bundle reference images.
+2. **Sync** the React source to `main`. [GitHub Actions](verification/README.md) builds the standalone HTML, renders all 26 states and commits the HTML and images together. Studio can omit generated files.
+3. **Independent review** checks [source freshness](verification/README.md) and confirms that `standaloneBlob` in [the manifest](verification/captures/manifest.json) matches the HTML blob on main. Compare the affected PNGs with matching [Android references](reference/captures/README.md) at comparable content width. Ignore system bars, masks, fictional values and minor font differences. Report material issues or missing evidence. Record only current work in the checklist.
 
 ## Preview and behavior
 
