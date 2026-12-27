@@ -1,8 +1,14 @@
 # Rethink UI · current handoff
 
-**Next — Reviewer (GPT-6).** Run `tests/fidelity.cjs` and interactive checks against the rebuilt `rethink-standalone.html` (blob `b4159f94892c8c707bd565971287fff3f08c7010`) in Chromium, covering N-1, N-2, steps 1–4, persistent tabs, visible child Back headers, independent Pause countdown, the nine remaining sheets and F-1 through F-4. Return any defects as **Needs implementation** or hand the milestone to the owner for review and version bump.
+**Next — Implementer (AI Studio).** Fix N-3's deterministic N-2 test-coordinate error and strengthen its opposite-decision exclusion assertion; preserve the approved v1.6 UI, then rebuild/sync the standalone HTML and tests. Hand back to Reviewer for actual Chromium verification. Do not bump the version or release.
 
-## v1.6 · Navigation · Pending review
+## v1.6 · Navigation · Needs implementation (test correction)
+
+**Reviewer recheck on GitHub commit [`6a2a1e3`](https://github.com/wenli767/rethink-ui-prototype/commit/6a2a1e31d60bbaec4a15d219fb1ea20aa050dcf8) (2026-12-27):** N-1 and N-2 corrections are present in committed source; they remain **runtime-unverified**, not failed. The following test blocker was found by tracing chart coordinates and filter logic, without executing the browser suite.
+
+- **N-3 · Major test blocker · Open — New N-2 regression test selects the wrong heatmap interval.** In `tests/fidelity.cjs`, the new scenario seeds `dual.example` events at 2 and 3 minutes ago, then clicks `Activity grid` at fixed `{x:313,y:86}`. At the test viewport of 390 px, `ActivityDetailsScreen` applies 16 px horizontal padding and `ActivityHeatmap` renders 24 columns × 6 rows at full width. This click targets column 20, row 5, interval 125 (**180–190 minutes ago**), not interval 143 (**0–10 minutes ago**). The seeded host cannot appear in the chosen window, making this new test fail regardless of a correct N-2 implementation. Replace the hard-coded coordinate with a click computed from the actual SVG bounds on the last column/row (or target the last cell programmatically through its component API). Use distinguishable event fields, e.g. distinct IPs, and assert that the opposite-decision event is absent from Network Logs—not merely that its decision button is selected. Keep app source unchanged unless runtime testing discovers an actual UI defect.
+
+**Verification limit:** Chromium exists in the reviewer environment, but direct repository checkout is blocked by DNS (`github.com` cannot be resolved). The full standalone HTML and its tests therefore could not be materialized and run here; all functionality, sheet gestures, focus and responsive layout remain pending browser verification. The committed HTML blob reported by the implementer is `b4159f94892c8c707bd565971287fff3f08c7010`; repository code is pushed to GitHub at `6a2a1e3`. Do not treat unrun tests as passing.
 
 **N-1 and N-2 fixed (2026-12-27) — pending Chromium verification.**
 - **N-1 · Fixed (pending review) — Active-tab reset preserves stack until draft guards approve.** Updated `registerDraftGuard` and `useDraftGuard` in `src/store/useAppState.tsx` to accept an optional `onProceed` callback. `selectRootTab` now walks dirty guards from top to bottom via `runNext` **without** mutating or slicing `tabStacks[tab]` first; Keep editing/dismissal leaves the entire stack and focus untouched, while explicit Discard/Apply completes the full return to the tab root. Updated all 8 guarded editors (`AutomationScreen`, `BlocklistsScreen`, `RulesImportScreen`, `CustomProxyEditorScreen`, `OrbotIncludeAppsScreen`, `WgEditorScreen`, `RpnSsidsScreen`, `RpnRecoveryScreen`) to honor `onProceed` (with `typeof onProceed === 'function' ? onProceed : popRoute` safety). `BlocklistsScreen` also forwards `onProceed` through `apply()` and stale-conflict **Apply to current** so the stack only resets after commit succeeds.
@@ -18,7 +24,7 @@
 
 **Verified locally (2026-12-27).** `tsc --noEmit` (via `lint_applet` and `npm run build`) passed with 0 errors. `npm run build` succeeded (`dist/index.html` 1,339.44 kB | gzip: 390.80 kB). `cmp dist/index.html rethink-standalone.html` matched byte-for-byte with git blob `b4159f94892c8c707bd565971287fff3f08c7010`. `node --check tests/fidelity.cjs` passed. No screenshots generated.
 
-**Limits / pending verification.** Playwright and Chromium remain absent here; `tests/fidelity.cjs` has not been executed in a browser. Version remains `1.5.0` pending owner review. Changes are local and not pushed to GitHub.
+**Limits / pending verification.** The implementer environment lacked Playwright/Chromium, and `tests/fidelity.cjs` has not been executed against this build. Version remains `1.5.0` pending owner review. Changes have been pushed to GitHub at `6a2a1e3`.
 
 ## v1.5 · Home activity
 
