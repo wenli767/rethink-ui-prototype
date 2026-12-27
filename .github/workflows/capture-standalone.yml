@@ -32,6 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -50,14 +51,54 @@ jobs:
       - name: Render the fresh build and verify coverage
         run: |
           NODE_PATH="$RUNNER_TEMP/renderer/node_modules" node tests/capture-standalone.cjs
-      - name: Commit the HTML and complete capture set together
+      - name: Version and publish the complete capture set
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- rethink-standalone.html verification/captures/*.png verification/captures/manifest.json
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Build standalone HTML and screenshots for ${GITHUB_SHA:0:12}"
+
+          # The first two complete sets predate versioned manifests.
+          tags=()
+          backfill() {
+            local ref="refs/tags/$1"
+            if git show-ref --verify --quiet "$ref"; then
+              [[ "$(git rev-parse "$ref^{commit}")" == "$2" ]] || { echo "Unexpected target for $ref"; exit 1; }
+            else
+              git tag "$1" "$2"
+              tags+=("$ref")
+            fi
+          }
+          backfill screenshots-v1 bf41b1c255ec9c1a6228b647377dc57ce4b67fc0
+          backfill screenshots-v2 17d09bf60b4609c49a42d8c8de11886c78eeb8cc
+
+          manifest=verification/captures/manifest.json
+          version=$(git tag -l 'screenshots-v*' | grep -Ex 'screenshots-v[1-9][0-9]*' | sort -V | tail -1)
+          previous=$(git show "HEAD:$manifest" | jq -r '.version // "screenshots-v2"')
+          if [[ "$previous" != "$version" ]]; then
+            echo "Capture manifest ($previous) and latest tag ($version) disagree. Check main before publishing."
+            exit 1
+          fi
+
+          # Rebuilding identical output refreshes provenance without consuming a version.
+          git add -- rethink-standalone.html verification/captures/*.png
+          changes=$(git diff --cached --name-only "refs/tags/$version" -- rethink-standalone.html 'verification/captures/*.png' 'reference/captures/*.webp')
+          if [[ -n "$changes" ]]; then
+            version="screenshots-v$(( ${version#screenshots-v} + 1 ))"
+          fi
+          jq --arg version "$version" '.version = $version' "$manifest" > "$manifest.tmp"
+          mv "$manifest.tmp" "$manifest"
+          git add -- "$manifest"
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish $version for ${GITHUB_SHA:0:12}"
+          fi
+          if [[ "$version" != "$previous" ]]; then
+            git tag "$version" HEAD
+            tags+=("refs/tags/$version")
+          fi
+
+          # A stale main or conflicting tag rejects the entire publication.
           gh auth setup-git
-          git push origin HEAD:main
+          git push --atomic origin HEAD:refs/heads/main "${tags[@]}"
+          echo "[$version]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$version/verification/captures)" >> "$GITHUB_STEP_SUMMARY"
