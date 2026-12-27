@@ -137,7 +137,7 @@ export const ActivityHeatmap: React.FC<{
         )}
       </svg>
       {hasFocus && focusedLabel && (
-        <span className="sr-only" aria-live="polite">
+        <span className="sr-only" aria-live="polite" role="status">
           {focusedLabel}
         </span>
       )}
