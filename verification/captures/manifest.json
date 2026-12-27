@@ -1,0 +1,37 @@
+{
+  "sourceCommit": "c910840cf647248f5600a1bc40db72d5ba878c7b",
+  "standaloneBlob": "5672c88584b42e7b38658b9bad52e3121c3c7b06",
+  "viewport": {
+    "width": 390,
+    "height": 780
+  },
+  "chromium": "145.0.7632.6",
+  "captures": [
+    "about.png",
+    "anti-censorship.png",
+    "apps.png",
+    "blocked-apps.png",
+    "blocked-domains.png",
+    "configure.png",
+    "dns.png",
+    "dns-blocklists.png",
+    "firewall.png",
+    "firewall-universal.png",
+    "home-allowed.png",
+    "home-allowed-alt.png",
+    "home-blocked.png",
+    "home-interval.png",
+    "home-mode.png",
+    "home-paused.png",
+    "home-stopped.png",
+    "logs-network.png",
+    "network.png",
+    "proxy.png",
+    "rpn-account.png",
+    "rpn-dashboard.png",
+    "rpn-location.png",
+    "rpn-purchase.png",
+    "settings.png",
+    "stats.png"
+  ]
+}
