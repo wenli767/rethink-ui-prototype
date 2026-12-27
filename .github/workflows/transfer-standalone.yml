@@ -1,0 +1,27 @@
+name: Temporary standalone transfer for visual audit
+
+on:
+  push:
+    branches:
+      - audit/standalone-transfer-20261227
+    paths:
+      - ".github/workflows/transfer-standalone.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package committed standalone and Android references
+        uses: actions/upload-artifact@v4
+        with:
+          name: rethink-standalone-visual-audit
+          path: |
+            rethink-standalone.html
+            reference/captures/home-allowed.webp
+            reference/captures/home-paused.webp
+          if-no-files-found: error
+          retention-days: 1
