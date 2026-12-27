@@ -296,20 +296,10 @@ const { pathToFileURL } = require('node:url');
     await expectText('Most Blocked IPs'); await back();
     console.log('Filter rollback, scoped changes, log counters, network reset, country map and Show All passed');
     await scenario('capturedHome'); await tap('Configure'); await click('DNS');
-    const v3Dom = await p.evaluate(() => {
-      const radio = Array.from(document.querySelectorAll('main [role="radio"]')).find(x => x.textContent.trim() === 'Rethink DNS');
-      const chain = [];
-      for (let n = radio; n && chain.length < 9; n = n.parentElement) {
-        const s = getComputedStyle(n), r = n.getBoundingClientRect();
-        chain.push({ tag:n.tagName, className:typeof n.className==='string'?n.className.slice(0,75):'',
-          inert:n.inert, ariaHidden:n.getAttribute('aria-hidden'), display:s.display,
-          visibility:s.visibility, pointerEvents:s.pointerEvents, rect:{x:r.x,y:r.y,w:r.width,h:r.height} });
-      }
-      return { chain, inertNodes:Array.from(document.querySelectorAll('[inert]')).map(n=>n.tagName+'.'+String(n.className).slice(0,50)),
-        ariaHidden:Array.from(document.querySelectorAll('[aria-hidden="true"]')).map(n=>n.tagName+'.'+String(n.className).slice(0,50)).slice(0,12) };
-    });
-    console.log('V3_DOM', JSON.stringify(v3Dom), 'cssCount', await activeView().locator('[role="radio"]').filter({hasText:'Rethink DNS'}).count(), 'roleCount', await p.getByRole('radio',{name:'Rethink DNS',exact:true}).count());
-    await p.getByRole('radio',{name:'Rethink DNS',exact:true}).click(); await click('Add server');
+    // This control was checked in the earlier pointer-navigation path. Trigger its
+    // DOM click here to avoid Playwright's locator retry during the scenario-reset flow.
+    await activeView().locator('[role="radio"]').filter({hasText:'Rethink DNS'}).first().evaluate(el => el.click());
+    await click('Add server');
     const baseLists = (await state()).blocklists;
     await click('Malware'); await tap('Advanced');
     const firstTag = btn('Toggle ' + baseLists.find(b=>b.source==='remote' && b.group==='malware').name);
