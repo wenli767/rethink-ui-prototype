@@ -1,4 +1,4 @@
-name: UI fidelity
+name: UI fidelity and Pages
 
 on:
   workflow_dispatch:
@@ -59,3 +59,26 @@ jobs:
             echo "::error::Committed standalone is stale or build verification failed"
             exit 1
           fi
+      - name: Stage the verified standalone as Pages index.html
+        run: |
+          mkdir -p .pages-site
+          cp rethink-standalone.html .pages-site/index.html
+      - name: Upload verified Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: .pages-site
+
+  deploy:
+    name: Publish verified HTML
+    needs: chromium
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
