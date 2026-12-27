@@ -117,6 +117,19 @@ export const DemoDrawer: React.FC = () => {
             </div>
           </div>
 
+          {Object.entries(state.rpnConnections).map(([id, status]) => (
+            <label key={id} className="flex justify-between items-center">
+              RPN {id}
+              <select className="bg-[var(--surface-container)]" value={status}
+                onChange={event => setField('rpnConnections', {
+                  ...state.rpnConnections,
+                  [id]: event.target.value as typeof status,
+                })}>
+                <option>active</option><option>idle</option><option>failing</option>
+              </select>
+            </label>
+          ))}
+
           {/* Appearance */}
           <div className="space-y-2">
             <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
@@ -203,8 +216,10 @@ export const DemoDrawer: React.FC = () => {
             </div>
             {(
               [
+                ['accessibilityEnabled', 'Accessibility service enabled'],
                 ['batteryOptimized', 'Battery optimization active'],
-                ['alwaysOn', 'Other Always-on VPN conflict'],
+                ['alwaysOn', 'Always-on for Rethink'],
+                ['otherAlwaysOn', 'Other Always-on VPN conflict'],
                 ['lockdown', 'Lockdown (block without VPN)'],
                 ['privateDnsActive', 'System Private DNS active'],
                 ['canRethinkBlockItself', 'Can Rethink block itself'],
@@ -232,3 +247,4 @@ export const DemoDrawer: React.FC = () => {
     </div>
   );
 };
+

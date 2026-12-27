@@ -35,22 +35,22 @@ export const ActivityHeatmap: React.FC<{
   light: boolean;
   onCellClick: (intervalIndex: number) => void;
 }> = ({ intervals, blocked, light, onCellClick }) => {
-  const alphas = light ? [0.22, 0.55, 0.72, 0.88, 1] : [0.28, 0.55, 0.72, 0.88, 1];
+  const alphas = light ? [0, 0.4, 0.6, 0.8, 1] : [0, 0.36, 0.56, 0.75, 0.92];
   const fractions = [0.38, 0.72, 0.85, 0.95, 1];
   const cols = 24;
   const rows = 6;
   const width = 320;
-  const height = 104;
+  const height = 92;
   const cellW = width / cols;
   const cellH = height / rows;
   const baseRadius = 4.6;
   const activeColor = blocked ? 'var(--accent-bad)' : 'var(--accent)';
-  const emptyColor = light ? 'rgba(75, 80, 91, 0.35)' : 'rgba(138, 145, 156, 0.25)';
+  const emptyColor = light ? 'rgba(75, 80, 91, 0.35)' : 'rgba(138, 145, 156, 0.13)';
 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="w-full h-[104px] mt-1 cursor-pointer select-none"
+      className="w-full h-[92px] mt-1 cursor-pointer select-none"
       role="img"
       aria-label="Activity grid, tap to view details"
       onClick={(e) => {
@@ -404,3 +404,4 @@ export const DonutChart: React.FC<{
     </div>
   );
 };
+

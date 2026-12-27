@@ -46,8 +46,11 @@ export interface RuleRecord {
 }
 
 export interface HistoryEvent {
+  rpnServer?: string;
+  active?: boolean;
   id: string;
   minutesAgo: number;
+  universalRule?: keyof GlobalPolicies;
   app: number;
   host: string;
   network: 'wifi' | 'mobile';
@@ -72,7 +75,18 @@ export interface ResolverRecord {
   appBacked?: boolean;
 }
 
+export interface DnsUiExtras {
+  inAppDownloader: boolean;
+  promptBlocklistUpdates: boolean;
+  advancedDnsFiltering: boolean;
+  showFavicon: boolean;
+  undelegatedSystemDns: boolean;
+  captivePortalSystemDns: boolean;
+  bypassDnsMode: string;
+}
+
 export interface BlocklistRecord {
+  group?: string;
   id: string;
   name: string;
   enabled: boolean;
@@ -90,9 +104,12 @@ export interface ProxyRecord {
   assignedApps: number[];
   username?: string;
   name?: string;
+  orbotProxyType?: 'NONE' | 'SOCKS5' | 'HTTP' | 'HTTP_SOCKS5';
+  forwarderAppId?: number | null;
 }
 
 export interface NetworkPrefs {
+  visibility?: boolean;
   allNetworks: boolean;
   excludeProxyApps: boolean;
   excludeLAN: boolean;
@@ -106,6 +123,7 @@ export interface NetworkPrefs {
   defaultDns?: string;
   endpointIndependent?: boolean;
   loopback?: boolean;
+  wgGlobalLockdown?: boolean;
 }
 
 export interface MiscPrefs {
@@ -114,8 +132,14 @@ export interface MiscPrefs {
   activitySummary: boolean;
   autoStart: boolean;
   automation: boolean;
+  wgAutomation?: boolean;
+  allowedPackages?: string[];
   biometrics: boolean;
   language: string;
+  checkUpdates?: boolean;
+  rememberUninstalled?: boolean;
+  firewallBubble?: boolean;
+  showProviderInfo?: boolean;
   dnsCache?: boolean;
   preventDnsLeaks?: boolean;
   proxyDns?: boolean;
@@ -124,6 +148,8 @@ export interface MiscPrefs {
   pcapEnabled?: boolean;
   logLevel?: string;
   antiCensorshipMode?: 'none' | 'auto' | 'tcp' | 'tcptls' | 'desync' | 'hybrid' | 'split' | 'disorder' | 'sni';
+  antiCensorshipRetryStrategy?: 'never' | 'withSplit' | 'afterSplit';
+  rethinkBackend?: 'sky' | 'max';
   antiCensorshipValue?: number;
   remoteServiceEnabled?: boolean;
 }
@@ -138,6 +164,17 @@ export interface GlobalPolicies {
   blockUnknown: boolean;
   blockDnsBypass: boolean;
   lockdown: boolean;
+}
+
+export interface SsidRule { name: string; equal: boolean; exact: boolean }
+export interface LocationSettings {
+  relay?: boolean;
+  lockdown?: boolean;
+  catchAll?: boolean;
+  mobileOnly?: boolean;
+  wifiOnly?: boolean;
+  ssids?: SsidRule[];
+  assignedApps?: number[];
 }
 
 export interface RpnServer {
@@ -157,8 +194,17 @@ export interface ConsoleLogEntry {
 }
 
 export interface SimulationState {
+  localBackup?: Pick<SimulationState, 'preferences'|'dnsExtras'|'network'|'profiles'|'proxies'|
+    'globalPolicies'|'rules'|'apps'|'resolvers'|'resolver'|'blocklists'|'mode'|'dnsRecordTypes'|'splitDns'|
+    'wireguardMode'|'theme'|'fontScale'|'locationSettings'|'rpnBypassApps'> & {history?:HistoryEvent[]};
+  statsFilters?: string[];
+  dnsExtras?: DnsUiExtras;
   version: number;
+  channel?: 'website' | 'play';
   scenarioName: string;
+  scenarioStartedAt?: number;
+  temporaryAllows?: Record<number, number>;
+  accessibilityEnabled?: boolean;
   service: ServiceState;
   connectivity: ConnectivityState;
   dns: DnsHealthState;
@@ -167,6 +213,9 @@ export interface SimulationState {
   logging: boolean;
   permission: PermissionState;
   rpnActive: boolean;
+  locationSettings?: Record<string, LocationSettings>;
+  rpnFavorites?: string[];
+  rpnConnections: Record<string, 'active' | 'idle' | 'failing'>;
   handshake: HandshakeState;
   apps: AppRecord[];
   profiles: WireGuardProfile[];
@@ -175,6 +224,7 @@ export interface SimulationState {
   debug: boolean;
   alpha: boolean;
   alwaysOn: boolean;
+  otherAlwaysOn?: boolean;
   lockdown: boolean;
   hasTunnel: boolean;
   subscription: SubscriptionState;
@@ -239,7 +289,7 @@ export type ScreenRoute =
   | { name: 'automation' }
   | { name: 'pingTest' }
   | { name: 'connectionCheck' }
-  | { name: 'networkLogs'; tab?: 'network' | 'dns' | 'rethink' | 'wireguard'; appId?: number; filterDecision?: string }
+  | { name: 'networkLogs'; rpnServer?: string; tab?: 'network' | 'dns' | 'rethink' | 'wireguard'; appId?: number; filterDecision?: string; rule?: keyof GlobalPolicies }
   | { name: 'detailedStats'; metric?: string; period?: string }
   | { name: 'consoleLogs' }
   | { name: 'events' }
@@ -249,6 +299,8 @@ export type ScreenRoute =
   | { name: 'alerts' }
   | { name: 'support' }
   | { name: 'rpnServerSelection' }
+  | { name: 'rpnOffer' }
+  | { name: 'rpnPurchase' }
   | { name: 'rpnConfigDetail'; serverId: string }
   | { name: 'rpnBypassApps' }
   | { name: 'rpnRemoteService' }
@@ -285,3 +337,4 @@ export type ToastMessage = {
   id: number;
   text: string;
 };
+

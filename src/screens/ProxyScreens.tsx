@@ -19,29 +19,73 @@ export const ProxySettingsScreen: React.FC = () => {
     popRoute,
     pushRoute,
     openOverlay,
+    closeTopOverlay,
     showToast,
-    updateState,
     addConsoleLog,
   } = useApp();
-  const [orbotExpanded, setOrbotExpanded] = useState(false);
 
-  const wgEnabled = state.profiles.filter((p) => p.enabled);
-  const socksEnabled = state.proxies.filter((p) => p.type === 'SOCKS5' && p.enabled);
-  const httpEnabled = state.proxies.filter((p) => p.type === 'HTTP' && p.enabled);
-  const orbotEnabled = state.proxies.some((p) => p.type === 'Orbot' && p.enabled);
+  const wgEnabled = state.profiles.filter((profile) => profile.enabled);
+  const socksEnabled = state.proxies.filter((proxy) => proxy.type === 'SOCKS5' && proxy.enabled);
+  const httpEnabled = state.proxies.filter((proxy) => proxy.type === 'HTTP' && proxy.enabled);
+  const orbot = state.proxies.find((proxy) => proxy.type === 'Orbot');
+  const orbotMode = orbot?.orbotProxyType ?? (orbot?.enabled ? 'SOCKS5' : 'NONE');
+  const activeResolver = state.resolvers.find((resolver) => resolver.id === state.resolver);
+  const isOrbotDns = activeResolver?.type === 'DNSProxy' && activeResolver.appBacked === true;
   const isRpnOwned = state.rpnActive || state.subscription === 'valid';
+  const canEnableProxy = state.mode !== 'dns';
+  const proxyLockdown = Boolean(state.network.wgGlobalLockdown);
 
   const handleRefresh = () => {
     addConsoleLog('INFO', 'PROXY', 'Simulated proxy status refresh completed');
     showToast('Proxy status refreshed (simulated)');
   };
 
+  const handleOrbot = () => {
+    if (proxyLockdown) {
+      showToast('Proxy Lockdown is enabled. Orbot cannot be changed.');
+      return;
+    }
+    if (!canEnableProxy) return;
+    if (!state.orbotInstalled) {
+      openOverlay({
+        type: 'dialog',
+        title: 'Install Orbot?',
+        message: 'Orbot brings the features and functionality of Tor to Android.',
+        actions: [
+          { label: 'Dismiss', onClick: closeTopOverlay },
+          { label: 'website', onClick: () => { closeTopOverlay(); showToast('Orbot website (external action simulated)'); } },
+          { label: 'Install', variant: 'primary', onClick: () => { closeTopOverlay(); showToast('Install Orbot from an app store (external action simulated)'); } },
+        ],
+      });
+      return;
+    }
+    if (!state.hasTunnel) {
+      showToast('Start Rethink to proceed.');
+      return;
+    }
+    openOverlay({ type: 'orbotSheet' });
+  };
+
+  const orbotDescription = !state.orbotInstalled
+    ? 'Tap here to install Orbot'
+    : orbotMode === 'SOCKS5'
+      ? `Forwarding ${isOrbotDns ? 'DNS and TCP' : 'TCP'} connections to Orbot.`
+      : orbotMode === 'HTTP'
+        ? 'HTTP Proxy is set.'
+        : orbotMode === 'HTTP_SOCKS5'
+          ? `Forwarding ${isOrbotDns ? 'DNS and TCP' : 'TCP'} to Orbot, HTTP Proxy also set.`
+          : 'One-click Tor-as-a-Proxy (Orbot) setup.';
+
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <AppTopBar title="Proxy" onBack={popRoute} />
-
+      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
       <div className="rethink-scroll pb-8">
-        {/* RPN group with inline refresh icon matching proxy.webp */}
+        {!canEnableProxy && (
+          <div className="px-4 pt-4 text-sm leading-snug" style={{ color: 'var(--text-secondary)' }}>
+            Cannot setup proxies when VPN is running in DNS only mode.
+          </div>
+        )}
+
         <div className="flex items-center justify-between pr-4">
           <GroupLabel>RPN</GroupLabel>
           <button
@@ -60,40 +104,20 @@ export const ProxySettingsScreen: React.FC = () => {
             title="Rethink Proxy Network"
             description={
               state.rpnActive
-                ? `Active · Server: ${state.servers.find((s) => s.id === state.selectedServer)?.name ?? state.selectedServer}`
+                ? `Active · Server: ${state.servers.find((server) => server.id === state.selectedServer)?.name ?? state.selectedServer}`
                 : state.subscription === 'valid'
-                ? 'Subscription active · Ready to connect'
-                : state.subscription === 'expired'
-                ? 'Subscription expired'
-                : 'Multi-region relay network'
-            }
-            badge={state.rpnActive ? 'ON' : state.subscription === 'expired' ? 'EXPIRED' : undefined}
-            trailing={
-              isRpnOwned ? (
-                <SettingsSwitch
-                  checked={state.rpnActive}
-                  ariaLabel="Toggle RPN"
-                  onChange={(next) => {
-                    updateState((prev) => ({
-                      ...prev,
-                      rpnActive: next,
-                      handshake: next ? 'recent' : prev.profiles.some((p) => p.enabled) ? 'recent' : 'none',
-                    }));
-                    showToast(next ? 'RPN enabled (simulated)' : 'RPN disabled');
-                  }}
-                />
-              ) : undefined
+                  ? 'Subscription active · Ready to connect'
+                  : state.subscription === 'expired'
+                    ? 'Subscription expired'
+                    : 'Multi-region relay network'
             }
             chevron
+            disabled={!canEnableProxy}
             onClick={() => {
-              if (state.alpha) {
-                showToast('coming soon');
-                return;
-              }
               if (isRpnOwned || state.subscription === 'expired') {
                 pushRoute({ name: 'rpnServerSelection' });
               } else {
-                pushRoute({ name: 'checkout' });
+                pushRoute({ name: 'rpnOffer' });
               }
             }}
           />
@@ -103,64 +127,36 @@ export const ProxySettingsScreen: React.FC = () => {
         <SettingsCard>
           <SettingsRow
             icon="ic_wireguard_icon"
-            title="Setup WireGuard"
+            title="WireGuard"
             description={
               wgEnabled.length > 0
                 ? `${wgEnabled.length} of ${state.profiles.length} profile(s) active (${state.wireguardMode})`
-                : `${state.profiles.length} configured · Off`
+                : 'WireGuard as a proxy.'
             }
             badge={wgEnabled.length > 0 ? 'ON' : undefined}
             chevron
+            disabled={!canEnableProxy}
             onClick={() => pushRoute({ name: 'wireguard' })}
           />
         </SettingsCard>
 
         <GroupLabel>Orbot</GroupLabel>
-        <SettingsCard>
-          <SettingsRow
-            icon="ic_orbot"
-            title="Setup Orbot"
-            description={
-              !state.orbotInstalled
-                ? 'Tap here to install Orbot'
-                : orbotEnabled
-                ? state.orbotRunning
-                  ? 'Connected via Orbot'
-                  : 'Enabled · Orbot stopped'
-                : 'Route apps over Tor via Orbot'
-            }
-            badge={orbotEnabled ? 'ON' : undefined}
-            trailing={
-              <span
-                className="shrink-0 flex items-center transition-transform"
-                style={{
-                  color: 'var(--text-secondary)',
-                  transform: orbotExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                }}
-              >
-                <Icon name="ic_arrow_down_small" size={20} />
-              </span>
-            }
-            onClick={() => setOrbotExpanded((v) => !v)}
-          />
-          {orbotExpanded && (
-            <div className="px-4 pb-3.5 pt-1 flex items-center justify-between gap-3">
-              <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                {!state.orbotInstalled
-                  ? 'Simulated Orbot package not installed on this device.'
-                  : 'Manage local SOCKS5 bridge (127.0.0.1:9050).'}
-              </span>
-              <button
-                type="button"
-                onClick={() => openOverlay({ type: 'orbotSheet' })}
-                className="px-3 py-1.5 rounded-full text-xs font-medium shrink-0 cursor-pointer"
-                style={{ backgroundColor: 'var(--chip-bg-highlight)', color: 'var(--accent)' }}
-              >
-                Configure
-              </button>
-            </div>
-          )}
-        </SettingsCard>
+        <div style={{ opacity: proxyLockdown ? 0.5 : 1 }}>
+          <SettingsCard>
+            <SettingsRow
+              icon="ic_orbot"
+              title="Orbot"
+              description={orbotDescription}
+              trailing={
+                <span className="shrink-0 flex items-center" style={{ color: 'var(--text-secondary)' }}>
+                  <Icon name="ic_arrow_down_small" size={20} />
+                </span>
+              }
+              disabled={!canEnableProxy}
+              onClick={handleOrbot}
+            />
+          </SettingsCard>
+        </div>
 
         <GroupLabel>Other</GroupLabel>
         <SettingsCard>
@@ -170,10 +166,11 @@ export const ProxySettingsScreen: React.FC = () => {
             description={
               socksEnabled.length > 0
                 ? `${socksEnabled[0].host ?? '127.0.0.1'}:${socksEnabled[0].port ?? 1080} · Active`
-                : 'Configure custom SOCKS5 proxy endpoints'
+                : 'Forward connections to SOCKS5 endpoint.'
             }
             badge={socksEnabled.length > 0 ? 'ON' : undefined}
             chevron
+            disabled={!canEnableProxy}
             onClick={() => pushRoute({ name: 'customProxyList', proxyType: 'SOCKS5' })}
           />
           <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
@@ -183,10 +180,11 @@ export const ProxySettingsScreen: React.FC = () => {
             description={
               httpEnabled.length > 0
                 ? `${httpEnabled[0].host ?? '127.0.0.1'}:${httpEnabled[0].port ?? 8080} · Active`
-                : 'Configure HTTP CONNECT proxy endpoints'
+                : 'Forward connections via an HTTP proxy.'
             }
             badge={httpEnabled.length > 0 ? 'ON' : undefined}
             chevron
+            disabled={!canEnableProxy}
             onClick={() => pushRoute({ name: 'customProxyList', proxyType: 'HTTP' })}
           />
           {state.debug && (
@@ -197,50 +195,11 @@ export const ProxySettingsScreen: React.FC = () => {
                 title="TCP Proxy"
                 description="Debug experimental TCP proxy configuration"
                 chevron
+                disabled={!canEnableProxy}
                 onClick={() => pushRoute({ name: 'tcpProxy' })}
               />
             </>
           )}
-        </SettingsCard>
-
-        <GroupLabel>App Routing &amp; Health</GroupLabel>
-        <SettingsCard>
-          <SettingsRow
-            icon="ic_connectivity_checks"
-            title="Proxy DNS"
-            description="Send DNS queries through the active proxy when supported"
-            trailing={
-              <SettingsSwitch
-                checked={Boolean(state.preferences.proxyDns)}
-                onChange={(next) =>
-                  updateState((prev) => ({
-                    ...prev,
-                    preferences: { ...prev.preferences, proxyDns: next },
-                  }))
-                }
-              />
-            }
-          />
-          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow
-            icon="ic_prevent_dns_leaks"
-            title="Prevent DNS leaks"
-            description="Keep DNS lookups pinned inside the active tunnel"
-            trailing={
-              <SettingsSwitch
-                checked={state.preventDnsLeaks}
-                onChange={(next) => updateState((prev) => ({ ...prev, preventDnsLeaks: next }))}
-              />
-            }
-          />
-          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
-          <SettingsRow
-            icon="ic_logs_accent"
-            title="View Proxy Logs"
-            description="Inspect WireGuard and proxy connection events"
-            chevron
-            onClick={() => pushRoute({ name: 'networkLogs', tab: 'wireguard' })}
-          />
         </SettingsCard>
       </div>
     </div>
@@ -357,6 +316,7 @@ export const CustomProxyEditorScreen: React.FC<{
 }> = ({ proxyType, proxyId }) => {
   const { state, popRoute, upsertProxy, showToast } = useApp();
   const existing = proxyId ? state.proxies.find((p) => p.id === proxyId) : undefined;
+  const proxyLockdown = Boolean(state.network.wgGlobalLockdown);
 
   // Draft copy so Cancel discards edits
   const [name, setName] = useState(existing?.name ?? `${proxyType} Endpoint`);
@@ -364,6 +324,9 @@ export const CustomProxyEditorScreen: React.FC<{
   const [port, setPort] = useState(String(existing?.port ?? (proxyType === 'SOCKS5' ? 1080 : 8080)));
   const [username, setUsername] = useState(existing?.username ?? '');
   const [assignedApps, setAssignedApps] = useState<number[]>(existing?.assignedApps ?? []);
+  const [forwarderAppId, setForwarderAppId] = useState<number | null>(existing?.forwarderAppId ?? null);
+  const [forwarderPickerOpen, setForwarderPickerOpen] = useState(false);
+  const forwarderApp = state.apps.find((app) => app.id === forwarderAppId);
   const [enabled, setEnabled] = useState<boolean>(existing?.enabled ?? false);
   const [error, setError] = useState<string | null>(null);
 
@@ -389,6 +352,7 @@ export const CustomProxyEditorScreen: React.FC<{
       port: portNum,
       username: username.trim() || undefined,
       assignedApps,
+      forwarderAppId,
       enabled,
     };
     upsertProxy(record);
@@ -515,6 +479,53 @@ export const CustomProxyEditorScreen: React.FC<{
           })}
         </SettingsCard>
 
+        <GroupLabel>Forwarder</GroupLabel>
+        <div style={{ opacity: proxyLockdown ? 0.5 : 1 }}>
+          <SettingsCard>
+            <SettingsRow
+              icon="ic_apps"
+              title="Forwarder"
+              description={forwarderApp?.name ?? 'None'}
+              chevron
+              onClick={() => {
+                if (proxyLockdown) {
+                  showToast('Proxy Lockdown is enabled. This setting cannot be changed.');
+                  return;
+                }
+                setForwarderPickerOpen(true);
+              }}
+            />
+          </SettingsCard>
+        </div>
+
+        {forwarderPickerOpen && (
+          <BottomSheet title="Choose forwarder" onClose={() => setForwarderPickerOpen(false)}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={forwarderAppId === null}
+              onClick={() => { setForwarderAppId(null); setForwarderPickerOpen(false); }}
+              className="w-full text-left px-4 py-3 cursor-pointer"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              None
+            </button>
+            {state.apps.map((app) => (
+              <button
+                key={app.id}
+                type="button"
+                role="radio"
+                aria-checked={forwarderAppId === app.id}
+                onClick={() => { setForwarderAppId(app.id); setForwarderPickerOpen(false); }}
+                className="w-full flex items-center gap-3 text-left px-4 py-3 cursor-pointer"
+              >
+                <AppAvatar name={app.name} size={32} />
+                <span className="text-sm" style={{ color: 'var(--text-primary)' }}>{app.name}</span>
+              </button>
+            ))}
+          </BottomSheet>
+        )}
+
         <div className="flex gap-2 px-3">
           <button
             type="button"
@@ -539,101 +550,244 @@ export const CustomProxyEditorScreen: React.FC<{
 };
 
 export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { state, updateState, upsertProxy, showToast } = useApp();
-  const existing = state.proxies.find((p) => p.type === 'Orbot');
-  const enabled = Boolean(existing?.enabled);
+  const { state, updateState, openOverlay, closeTopOverlay, pushRoute, showToast } = useApp();
+  const [appsOpen, setAppsOpen] = useState(false);
+  const existing = state.proxies.find((proxy) => proxy.type === 'Orbot');
+  const mode = existing?.orbotProxyType ?? (existing?.enabled ? 'SOCKS5' : 'NONE');
+  const assignedApps = existing?.assignedApps ?? [];
+  const appCountText = assignedApps.length === 1 ? '1 app' : `${assignedApps.length} apps`;
+  const activeResolver = state.resolvers.find((resolver) => resolver.id === state.resolver);
+  const isOrbotDns = activeResolver?.type === 'DNSProxy' && activeResolver.appBacked === true;
 
-  const toggleOrbot = (next: boolean) => {
-    if (!state.orbotInstalled) {
-      showToast('Orbot is not installed (simulated)');
-      return;
-    }
-    if (existing) {
-      upsertProxy({ ...existing, enabled: next });
-    } else {
-      upsertProxy({
-        id: 'orbot1',
-        type: 'Orbot',
-        name: 'Orbot',
-        host: '127.0.0.1',
-        port: 9050,
-        enabled: next,
-        assignedApps: [],
-      });
-    }
-    updateState((prev) => ({
-      ...prev,
-      orbotRunning: next ? true : prev.orbotRunning,
-    }));
-    showToast(next ? 'Orbot routing enabled (simulated)' : 'Orbot routing disabled');
+  const status = mode === 'SOCKS5'
+    ? `Forwarding ${isOrbotDns ? 'DNS and TCP' : 'TCP'} connections to Orbot.`
+    : mode === 'HTTP'
+      ? 'HTTP Proxy is set.'
+      : mode === 'HTTP_SOCKS5'
+        ? `Forwarding ${isOrbotDns ? 'DNS and TCP' : 'TCP'} to Orbot, HTTP Proxy also set.`
+        : 'One-click Tor-as-a-Proxy (Orbot) setup.';
+
+  const writeMode = (next: 'NONE' | 'SOCKS5' | 'HTTP' | 'HTTP_SOCKS5') => {
+    updateState((prev) => {
+      const current = prev.proxies.find((proxy) => proxy.type === 'Orbot');
+      const nextProxy: ProxyRecord = current
+        ? { ...current, enabled: next !== 'NONE', orbotProxyType: next }
+        : {
+            id: 'o1',
+            type: 'Orbot',
+            name: 'Orbot',
+            host: '127.0.0.1',
+            port: 9050,
+            enabled: next !== 'NONE',
+            assignedApps: [],
+            orbotProxyType: next,
+          };
+      const proxies = current
+        ? prev.proxies.map((proxy) => proxy.type === 'Orbot' ? nextProxy : proxy)
+        : [...prev.proxies, nextProxy];
+      return { ...prev, proxies, orbotRunning: next !== 'NONE' };
+    });
   };
 
+  const selectMode = (next: 'NONE' | 'SOCKS5' | 'HTTP' | 'HTTP_SOCKS5') => {
+    if (state.network.wgGlobalLockdown) {
+      showToast('Proxy Lockdown is enabled. This setting cannot be changed.');
+      return;
+    }
+    if (next === mode) return;
+    if (next !== 'NONE') {
+      if (!state.hasTunnel) {
+        showToast('Start Rethink to proceed.');
+        return;
+      }
+      if (assignedApps.length === 0) {
+        showToast('Add at least one app to enable Orbot');
+        return;
+      }
+      writeMode(next);
+      showToast(next === 'HTTP_SOCKS5' ? 'Orbot HTTP and SOCKS5 proxies enabled (simulated)' : 'Orbot ' + next + ' proxy enabled (simulated)');
+      return;
+    }
+
+    writeMode('NONE');
+    openOverlay({
+      type: 'dialog',
+      title: 'Manual intervention required',
+      message: isOrbotDns
+        ? 'Rethink has stopped forwarding connections to Orbot, but Orbot maybe running in the background.\n\nRethink is setup to forward DNS queries to Orbot. Change as required.'
+        : 'Rethink has stopped forwarding connections to Orbot, but Orbot maybe running in the background.',
+      actions: [
+        { label: 'Dismiss', onClick: closeTopOverlay },
+        { label: 'Stop Orbot', onClick: () => { closeTopOverlay(); showToast('Open Orbot app (external action simulated)'); } },
+        ...(isOrbotDns ? [{
+          label: 'Change DNS',
+          onClick: () => {
+            closeTopOverlay();
+            onClose();
+            pushRoute({ name: 'dnsDetail', tab: 'configure' });
+          },
+        }] : []),
+      ],
+    });
+  };
+
+  const toggleApp = (appId: number) => {
+    updateState((prev) => {
+      const proxy = prev.proxies.find((item) => item.type === 'Orbot');
+      if (!proxy) return prev;
+      const assignedApps = proxy.assignedApps.includes(appId)
+        ? proxy.assignedApps.filter((id) => id !== appId)
+        : [...proxy.assignedApps, appId];
+      return {
+        ...prev,
+        proxies: prev.proxies.map((item) => item.type === 'Orbot' ? { ...item, assignedApps } : item),
+      };
+    });
+  };
+
+  const options = [
+    { id: 'HTTP', title: 'HTTP Proxy', description: 'Establishes HTTP CONNECT tunnel to Orbot.' },
+    { id: 'SOCKS5', title: 'TCP-only Proxy', description: 'Forwards all TCP connections to Orbot.' },
+    { id: 'HTTP_SOCKS5', title: 'TCP + HTTP Proxy', description: 'All of the above.' },
+    { id: 'NONE', title: 'None (default)', description: 'None of the above.' },
+  ] as const;
+
   return (
-    <BottomSheet title="Orbot" onClose={onClose}>
-      <div className="flex flex-col items-center py-3 text-center">
-        <img
-          src={enabled && state.orbotRunning ? '/assets/orbot_enabled.png' : '/assets/orbot_disabled.png'}
-          alt="Orbot"
-          className="w-16 h-16 object-contain mb-3"
-        />
-        <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-          {!state.orbotInstalled
-            ? 'Orbot is not installed'
-            : enabled && state.orbotRunning
-            ? 'Orbot connected (simulated)'
-            : 'Orbot is ready to connect'}
-        </div>
-        <div className="text-xs mt-1 max-w-[280px]" style={{ color: 'var(--text-secondary)' }}>
-          Local SOCKS5 bridge at 127.0.0.1:9050. External Tor network calls are disabled in this preview.
-        </div>
-      </div>
+    <>
+      <BottomSheet onClose={onClose}>
+        <div className="px-4 pb-4">
+          <div className="flex items-center justify-center gap-3 pt-2 pb-4">
+            <button
+              type="button"
+              aria-label="Open Orbot"
+              onClick={() => showToast('Open Orbot app (external action simulated)')}
+              className="rounded-full cursor-pointer"
+            >
+              <img
+                src={state.orbotRunning ? '/assets/orbot_enabled.png' : '/assets/orbot_disabled.png'}
+                alt="Orbot"
+                className="w-10 h-10 object-contain"
+              />
+            </button>
+            <span className="text-base font-medium" style={{ color: 'var(--text-primary)' }}>Orbot</span>
+            <button
+              type="button"
+              aria-label="Orbot information"
+              onClick={() => openOverlay({
+                type: 'dialog',
+                title: 'Orbot and Proxies',
+                message: 'Orbot is a free proxy app that empowers other apps to use the Internet more securely.\n\nOrbot uses Tor to encrypt your Internet traffic which helps you bypass censorship and defend against forms of network surveillance that threaten personal freedom and privacy.\n\nTCP Proxy: Rethink forwards only TCP connections of included apps to Orbot.\n\nHTTP Proxy: Rethink establishes HTTP CONNECT tunnel to Orbot and forwards only TCP connections of included apps.',
+                actions: [{ label: 'Dismiss', onClick: closeTopOverlay }],
+              })}
+              className="p-2 rounded-full cursor-pointer"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              <Icon name="ic_info_white_16" size={18} />
+            </button>
+          </div>
 
-      <div
-        className="rounded-2xl p-4 mt-2 space-y-3"
-        style={{ backgroundColor: 'var(--surface-variant)' }}
-      >
-        <div className="flex items-center justify-between">
-          <span className="text-sm" style={{ color: 'var(--text-primary)' }}>
-            Orbot proxy routing
-          </span>
-          <SettingsSwitch checked={enabled} disabled={!state.orbotInstalled} onChange={toggleOrbot} />
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Simulated app installed
-          </span>
-          <SettingsSwitch
-            checked={state.orbotInstalled}
-            onChange={(next) =>
-              updateState((prev) => ({
-                ...prev,
-                orbotInstalled: next,
-                orbotRunning: next ? prev.orbotRunning : false,
-              }))
-            }
-          />
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Simulated Orbot daemon running
-          </span>
-          <SettingsSwitch
-            checked={state.orbotRunning}
-            disabled={!state.orbotInstalled}
-            onChange={(next) => updateState((prev) => ({ ...prev, orbotRunning: next }))}
-          />
-        </div>
-      </div>
+          <button
+            type="button"
+            onClick={() => setAppsOpen(true)}
+            className="w-full flex items-center justify-between gap-3 rounded-xl px-3 py-3 text-left cursor-pointer"
+            style={{ backgroundColor: 'var(--surface-variant)' }}
+          >
+            <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Add / Remove ({appCountText})</span>
+            <span className="flex items-center text-xs" style={{ color: 'var(--text-secondary)' }}>
+              <Icon name="ic_right_arrow_white" size={18} />
+            </span>
+          </button>
 
-      <button
-        type="button"
-        onClick={onClose}
-        className="w-full mt-4 py-2.5 rounded-full text-sm font-medium cursor-pointer"
-        style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
-      >
-        Done
-      </button>
-    </BottomSheet>
+          <div className="py-4 text-center text-sm" style={{ color: 'var(--text-secondary)' }}>
+            {state.orbotInstalled ? status : 'Orbot is not installed.'}
+          </div>
+
+          <div className="space-y-1">
+            {options.map((option) => {
+              const selected = mode === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-label={'Orbot ' + option.title}
+                  aria-checked={selected}
+                  onClick={() => selectMode(option.id)}
+                  className="w-full flex items-center gap-4 px-2 py-3 text-left rounded-xl cursor-pointer active:opacity-75"
+                  style={{ backgroundColor: selected ? 'var(--surface-variant)' : 'transparent' }}
+                >
+                  <span
+                    className="w-5 h-5 shrink-0 rounded-full flex items-center justify-center"
+                    style={{ border: '2px solid ' + (selected ? 'var(--accent)' : 'var(--text-secondary)') }}
+                  >
+                    {selected && <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm" style={{ color: 'var(--text-primary)' }}>{option.title}</span>
+                    <span className="block text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>{option.description}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </BottomSheet>
+
+      {appsOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-end justify-center"
+          style={{ backgroundColor: 'var(--scrim)' }}
+          onClick={() => setAppsOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-[600px] max-h-[88vh] flex flex-col rounded-t-3xl overflow-hidden"
+            style={{ backgroundColor: 'var(--surface-container)' }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-4">
+              <div>
+                <div className="text-base font-medium" style={{ color: 'var(--text-primary)' }}>Include applications</div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>{assignedApps.length} selected</div>
+              </div>
+              <button type="button" onClick={() => setAppsOpen(false)} className="text-sm font-medium cursor-pointer" style={{ color: 'var(--accent)' }}>
+                Done
+              </button>
+            </div>
+            <div className="overflow-y-auto pb-6">
+              {state.apps.map((app) => {
+                const checked = assignedApps.includes(app.id);
+                return (
+                  <button
+                    key={app.id}
+                    type="button"
+                    onClick={() => toggleApp(app.id)}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-left cursor-pointer"
+                  >
+                    <AppAvatar name={app.name} size={34} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{app.name}</span>
+                      <span className="block text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{app.packageName}</span>
+                    </span>
+                    <span
+                      className="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold"
+                      style={{
+                        backgroundColor: checked ? 'var(--accent)' : 'transparent',
+                        border: '1.5px solid ' + (checked ? 'var(--accent)' : 'var(--border)'),
+                        color: 'var(--text-on-primary)',
+                      }}
+                    >
+                      {checked ? '✓' : ''}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 
@@ -1122,8 +1276,12 @@ export const WgEditorScreen: React.FC<{
 };
 
 export const WgIncludeAppsScreen: React.FC<{ profileId: string }> = ({ profileId }) => {
-  const { state, popRoute, upsertWgProfile, showToast } = useApp();
-  const profile = state.profiles.find((p) => p.id === profileId);
+  const { state, popRoute, upsertWgProfile, updateState, showToast } = useApp();
+  const serverId = profileId.startsWith('rpn:') ? profileId.slice(4) : '';
+  const location = state.servers.find(server=>server.id === serverId);
+  const config = state.locationSettings?.[serverId];
+  const wg = state.profiles.find(p=>p.id===profileId);
+  const profile = location ? {name:location.name,assignedApps:config?.assignedApps ?? []} : wg;
 
   if (!profile) {
     return (
@@ -1138,7 +1296,12 @@ export const WgIncludeAppsScreen: React.FC<{ profileId: string }> = ({ profileId
     const assignedApps = exists
       ? profile.assignedApps.filter((id) => id !== appId)
       : [...profile.assignedApps, appId];
-    upsertWgProfile({ ...profile, assignedApps });
+    if (location) {
+      updateState(prev=>({...prev,locationSettings:{
+        ...prev.locationSettings,
+        [serverId]:{...prev.locationSettings?.[serverId],catchAll:false,assignedApps},
+      }}));
+    } else if (wg) upsertWgProfile({ ...wg, assignedApps });
     showToast(exists ? 'App removed from profile' : 'App added to profile');
   };
 
@@ -1189,3 +1352,4 @@ export const WgIncludeAppsScreen: React.FC<{ profileId: string }> = ({ profileId
     </div>
   );
 };
+

@@ -4161,6 +4161,19 @@
   },
   "scenarios": {
     "running": {},
+    "capturedHome": {
+      "enabledProfiles": [],
+      "rpnActive": true,
+      "subscription": "valid",
+      "rpnConnections": { "us": "active", "mx": "idle" },
+      "resolver": "rdns",
+      "handshake": "none"
+    },
+    "alternateHome": {},
+    "playAccount": { "enabledProfiles": [], "rpnActive": true, "subscription": "valid", "channel": "play" },
+    "noTunnel": { "hasTunnel": false },
+    "vpnConflict": { "service": "stopped", "hasTunnel": false, "otherAlwaysOn": true },
+    "permissionChain": { "service": "stopped", "hasTunnel": false, "localNetworkPermission": "ask", "permission": "ask" },
     "stopped": {
       "service": "stopped",
       "hasTunnel": false,
@@ -4283,6 +4296,11 @@
         }
       ]
     },
+    "proxyLockdown": {
+      "wgGlobalLockdown": true,
+      "service": "running",
+      "hasTunnel": true
+    },
     "onboarding": {
       "service": "stopped",
       "hasTunnel": false,
@@ -4294,3 +4312,4 @@
     }
   }
 }
+

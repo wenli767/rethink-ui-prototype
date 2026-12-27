@@ -12,6 +12,7 @@ import type {
   ProxyRecord,
   HistoryEvent,
 } from '../types';
+import { withTagCatalog } from './blocklists';
 import { buildScenarioState } from './scenarios';
 
 const STORAGE_KEY = 'rethink_ui_proto_v1';
@@ -28,7 +29,11 @@ function loadInitialState(): PersistedData {
       const parsed = JSON.parse(raw) as PersistedData;
       if (parsed?.state?.version === 1 && Array.isArray(parsed.state.apps)) {
         return {
-          state: { ...parsed.state, sessionExited: false },
+          state: { ...parsed.state, sessionExited: false, blocklists:withTagCatalog(parsed.state.blocklists),
+            rpnConnections: parsed.state.rpnConnections ?? {},
+            apps: parsed.state.apps.some(a => a.packageName === 'com.celzero.bravedns') ? parsed.state.apps :
+              [...parsed.state.apps, ...buildScenarioState('running').apps.filter(a => a.packageName === 'com.celzero.bravedns')],
+          },
           rootTab: parsed.rootTab ?? 'home',
         };
       }
@@ -42,6 +47,7 @@ function loadInitialState(): PersistedData {
 interface AppContextValue {
   state: SimulationState;
   rootTab: RootTab;
+  scenarioEpoch: number;
   routeStack: ScreenRoute[];
   currentRoute: ScreenRoute | null;
   overlays: OverlaySpec[];
@@ -95,8 +101,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [state, setState] = useState<SimulationState>(initial.current.state);
   const [rootTab, setRootTab] = useState<RootTab>(initial.current.rootTab);
+  const [scenarioEpoch, setScenarioEpoch] = useState(0);
   const [routeStack, setRouteStack] = useState<ScreenRoute[]>(() =>
-    initial.current?.state.screen === 'Welcome' ? [{ name: 'welcome' }] : []
+    initial.current?.state.service === 'paused' ? [{ name: 'pause' }] : initial.current?.state.screen === 'Welcome' ? [{ name: 'welcome' }] : []
   );
   const [overlays, setOverlays] = useState<OverlaySpec[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -132,47 +139,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }, 1000);
       return () => window.clearInterval(id);
     }
-    if (state.service === 'paused' && !state.sessionExited) {
+    if (state.service === 'paused') {
+      let lastTick = performance.now();
       const id = window.setInterval(() => {
+        const elapsed = Math.floor((performance.now() - lastTick) / 1000);
+        lastTick += elapsed * 1000;
         setState((prev) => {
           if (prev.service !== 'paused') return prev;
-          const next = (prev.secondsRemaining ?? 900) - 1;
-          if (next <= 0) {
-            return {
-              ...prev,
-              service: 'running',
-              hasTunnel: true,
-              handshake: prev.profiles.some((p) => p.enabled) ? 'recent' : 'none',
-              dns: 'responding',
-              secondsRemaining: 900,
-            };
-          }
-          return { ...prev, secondsRemaining: next };
+          return { ...prev, secondsRemaining: Math.max(0, (prev.secondsRemaining ?? 900) - elapsed) };
         });
       }, 1000);
       return () => window.clearInterval(id);
     }
-  }, [state.service, state.sessionExited]);
-
-  // Keyboard shortcut Alt+D (and Ctrl+Shift+D fallback for browsers that reserve Alt+D)
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.altKey && (e.key === 'd' || e.key === 'D')) || (e.ctrlKey && e.shiftKey && (e.key === 'd' || e.key === 'D'))) {
-        e.preventDefault();
-        setDemoOpen((prev) => !prev);
-      } else if (e.key === 'Escape') {
-        if (demoOpen) {
-          setDemoOpen(false);
-        } else if (overlays.length > 0) {
-          const top = overlays[overlays.length - 1];
-          if (top.type === 'dialog' && top.dismissible === false) return;
-          setOverlays((prev) => prev.slice(0, -1));
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [demoOpen, overlays]);
+  }, [state.service, state.sessionExited, scenarioEpoch]);
 
   const showToast = useCallback((text: string) => {
     const id = toastIdRef.current++;
@@ -249,6 +228,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const loadScenario = useCallback(
     (name: string) => {
       const next = buildScenarioState(name);
+      setScenarioEpoch(n => n + 1);
+      startTapLockRef.current = false;
+      setToasts([]);
       setOverlays([]);
       setTourActive(false);
       setState(next);
@@ -305,6 +287,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [state.rpnActive, state.subscription, state.profiles, state.proxies, pushRoute]);
 
   const handleBack = useCallback(() => {
+    // A local sheet can be nested inside a route or a global overlay.
+    const scrim = Array.from(document.querySelectorAll<HTMLElement>('[data-dismiss-layer]'))
+      .filter(node => node.getClientRects().length).at(-1);
+    if (scrim) {
+      scrim.click();
+      return;
+    }
     // 1. Dismiss topmost dismissible overlay first
     if (overlays.length > 0) {
       const top = overlays[overlays.length - 1];
@@ -317,6 +306,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTourActive(false);
       return;
     }
+    const backHandler = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-back-handler]'))
+      .find(node => node.getClientRects().length);
+    if (backHandler) { backHandler.click(); return; }
     // 3. Pop nested screen
     if (routeStack.length > 0) {
       setRouteStack((prev) => prev.slice(0, -1));
@@ -330,6 +322,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // 5. From Home, simulate leaving the app without navigating host browser away
     setState((prev) => ({ ...prev, sessionExited: true }));
   }, [overlays, tourActive, routeStack.length, rootTab]);
+
+  // Keyboard shortcut Alt+D (and Ctrl+Shift+D fallback for browsers that reserve Alt+D)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.altKey && (e.key === 'd' || e.key === 'D')) || (e.ctrlKey && e.shiftKey && (e.key === 'd' || e.key === 'D'))) {
+        e.preventDefault();
+        setDemoOpen((prev) => !prev);
+      } else if (e.key === 'Escape' || (e.altKey && e.key === 'ArrowLeft')) {
+        if (demoOpen) {
+          setDemoOpen(false);
+        } else if (!e.defaultPrevented) {
+          e.preventDefault();
+          handleBack();
+        }
+      }
+    };
+    let start: Touch | undefined;
+    const begin = (e: TouchEvent) => {
+      const point = e.touches[0];
+      start = e.touches.length === 1 && point.clientX < 18 ? point : undefined;
+    };
+    const end = (e: TouchEvent) => {
+      const origin = start;
+      start = undefined;
+      const point = e.changedTouches[0];
+      if (!origin || point.identifier !== origin.identifier || point.clientX - origin.clientX < 64 ||
+          Math.abs(point.clientY - origin.clientY) > 40) return;
+      if (demoOpen) setDemoOpen(false);
+      else handleBack();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('touchstart', begin, {passive:true});
+    window.addEventListener('touchend', end, {passive:true});
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('touchstart', begin);
+      window.removeEventListener('touchend', end);
+    };
+  }, [demoOpen, handleBack]);
 
   const completeStartVpn = useCallback(() => {
     setState((prev) => {
@@ -349,206 +380,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addConsoleLog('INFO', 'VPN', 'Tunnel started successfully');
   }, [addLogEvent, addConsoleLog]);
 
-  const startVpnFlow = useCallback(() => {
-    if (startTapLockRef.current) return;
-    startTapLockRef.current = true;
-    window.setTimeout(() => {
-      startTapLockRef.current = false;
-    }, 350);
-
-    if (state.service === 'running') {
-      openOverlay({
-        type: 'dialog',
-        title: 'Stop Rethink?',
-        message: 'Stopping Rethink disables DNS encryption, firewall rules, and proxy routing until started again.',
-        actions: [
-          { label: 'Cancel', variant: 'neutral', onClick: () => closeTopOverlay() },
-          {
-            label: 'Stop',
-            variant: 'danger',
-            onClick: () => {
-              closeTopOverlay();
-              setState((prev) => ({
-                ...prev,
-                service: 'stopped',
-                hasTunnel: false,
-                handshake: 'none',
-                dns: 'unknown',
-                uptimeSeconds: 0,
-              }));
-              addLogEvent('VPN_STOP', 'Protection stopped', 'Tunnel stopped by user');
-              addConsoleLog('INFO', 'VPN', 'Tunnel stopped');
-            },
-          },
-        ],
-      });
-      return;
-    }
-
-    // Lockdown check (another app set as Always-on VPN with lockdown)
-    if (state.lockdown) {
-      openOverlay({
-        type: 'dialog',
-        title: 'Local VPN Permission',
-        message:
-          'Rethink cannot start while another app is set as Always-on VPN with "Block connections without VPN" (lockdown). Edit VPN settings to proceed.',
-        actions: [
-          { label: 'Cancel', variant: 'neutral', onClick: () => closeTopOverlay() },
-          {
-            label: 'Clear lockdown (sim)',
-            variant: 'primary',
-            onClick: () => {
-              closeTopOverlay();
-              setState((prev) => ({ ...prev, lockdown: false, alwaysOn: false }));
-              showToast('Simulated lockdown cleared');
-            },
-          },
-        ],
-      });
-      return;
-    }
-
-    // Always-on VPN conflict check
-    if (state.alwaysOn) {
-      openOverlay({
-        type: 'dialog',
-        title: 'Local VPN Permission',
-        message: 'Either VPN permission missing, or another app is in Always-on VPN mode.',
-        actions: [
-          { label: 'Cancel', variant: 'neutral', onClick: () => closeTopOverlay() },
-          {
-            label: 'Disable other Always-on',
-            variant: 'primary',
-            onClick: () => {
-              closeTopOverlay();
-              setState((prev) => ({ ...prev, alwaysOn: false }));
-              showToast('Other Always-on VPN disabled (simulated)');
-            },
-          },
-        ],
-      });
-      return;
-    }
-
-    // Local network permission check
-    if (state.localNetworkPermission !== 'granted') {
-      openOverlay({
-        type: 'dialog',
-        title: 'Local Network Permission',
-        message: 'Rethink requires the Local Network permission for some features to function. Grant the permission and try again.',
-        actions: [
-          { label: 'Deny', variant: 'neutral', onClick: () => { closeTopOverlay(); showToast('Local network permission denied'); } },
-          {
-            label: 'Grant',
-            variant: 'primary',
-            onClick: () => {
-              closeTopOverlay();
-              setState((prev) => ({ ...prev, localNetworkPermission: 'granted' }));
-              showToast('Permission granted');
-            },
-          },
-        ],
-      });
-      return;
-    }
-
-    // Denied VPN permission
-    if (state.permission === 'denied') {
-      openOverlay({
-        type: 'dialog',
-        title: 'Local VPN Permission',
-        message:
-          'Rethink uses a local on-device VPN tunnel to encrypt DNS, monitor connections, and enforce firewall rules. VPN permission was previously denied.',
-        actions: [
-          { label: 'Cancel', variant: 'neutral', onClick: () => closeTopOverlay() },
-          {
-            label: 'Grant & Start',
-            variant: 'primary',
-            onClick: () => {
-              closeTopOverlay();
-              completeStartVpn();
-            },
-          },
-        ],
-      });
-      return;
-    }
-
-    // First-time consent prompt
-    if (state.permission === 'ask') {
-      openOverlay({
-        type: 'dialog',
-        title: 'Start Rethink',
-        message:
-          'Rethink uses a local on-device VPN tunnel to encrypt DNS, monitor connections, and enforce firewall rules. Your traffic is not sent to a remote VPN server unless you enable RPN or configure a proxy.',
-        actions: [
-          {
-            label: 'Cancel',
-            variant: 'neutral',
-            onClick: () => {
-              closeTopOverlay();
-              setState((prev) => ({ ...prev, permission: 'denied' }));
-              showToast('VPN permission denied');
-            },
-          },
-          {
-            label: 'Allow',
-            variant: 'primary',
-            onClick: () => {
-              closeTopOverlay();
-              if (state.batteryOptimized) {
-                openOverlay({
-                  type: 'dialog',
-                  title: 'Battery Optimization',
-                  message: 'Disable battery optimization so the firewall tunnel stays active in the background.',
-                  actions: [
-                    { label: 'Skip', variant: 'neutral', onClick: () => { closeTopOverlay(); completeStartVpn(); } },
-                    {
-                      label: 'Allow',
-                      variant: 'primary',
-                      onClick: () => {
-                        closeTopOverlay();
-                        setState((prev) => ({ ...prev, batteryOptimized: false }));
-                        completeStartVpn();
-                      },
-                    },
-                  ],
-                });
-              } else {
-                completeStartVpn();
-              }
-            },
-          },
-        ],
-      });
-      return;
-    }
-
-    // Granted -> start directly (unless battery prompt is active)
-    if (state.batteryOptimized) {
-      openOverlay({
-        type: 'dialog',
-        title: 'Battery Optimization',
-        message: 'Disable battery optimization so the firewall tunnel stays active in the background.',
-        actions: [
-          { label: 'Skip', variant: 'neutral', onClick: () => { closeTopOverlay(); completeStartVpn(); } },
-          {
-            label: 'Allow',
-            variant: 'primary',
-            onClick: () => {
-              closeTopOverlay();
-              setState((prev) => ({ ...prev, batteryOptimized: false }));
-              completeStartVpn();
-            },
-          },
-        ],
-      });
-      return;
-    }
-
-    completeStartVpn();
-  }, [state, openOverlay, closeTopOverlay, completeStartVpn, showToast, addLogEvent, addConsoleLog]);
-
   const confirmStopVpn = useCallback(() => {
     setState((prev) => ({
       ...prev,
@@ -561,6 +392,84 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setRouteStack((prev) => prev.filter((r) => r.name !== 'pause'));
     addLogEvent('VPN_STOP', 'Protection stopped', 'Tunnel stopped');
   }, [addLogEvent]);
+
+  const startVpnFlow = useCallback(() => {
+    if (startTapLockRef.current) return;
+    startTapLockRef.current = true;
+    window.setTimeout(() => { startTapLockRef.current = false; }, 350);
+    const settings = () => { closeTopOverlay(); showToast('Simulated Android VPN settings'); };
+    const cancel = { label: 'Cancel', variant: 'neutral' as const, onClick: closeTopOverlay };
+    if (state.otherAlwaysOn) {
+      openOverlay({
+        type: 'dialog', dismissible: false, title: 'Disable Always-on VPN',
+        message: '"Always-On VPN" is enabled on this device. To start Rethink, please go to Settings app and disable "Always-on VPN".',
+        actions: [cancel, { label: 'Go to Settings', variant: 'primary', onClick: settings }],
+      });
+      return;
+    }
+    if (state.service === 'running') {
+      if (!state.alwaysOn && !state.lockdown) return confirmStopVpn();
+      openOverlay({
+        type: 'dialog', dismissible: false, title: 'Always-on VPN',
+        message: state.lockdown
+          ? 'Rethink is running VPN in Lockdown mode. Stopping it would result in loss of Internet connectivity on this user profile. Do you want to continue anyway?'
+          : 'Always-on VPN is enabled for Rethink. Are you sure you want to stop Rethink anyway?',
+        actions: [cancel, { label: 'Settings', variant: 'neutral', onClick: settings },
+          { label: 'Stop', variant: 'danger', onClick: () => { closeTopOverlay(); confirmStopVpn(); } }],
+      });
+      return;
+    }
+
+    // The local permission result resumes the pending VPN consent flow.
+    const consent = () => {
+      if (state.permission === 'granted') return completeStartVpn();
+      openOverlay({
+        type: 'dialog', title: state.permission === 'ask' ? 'Start Rethink' : 'Local VPN Permission',
+        message: 'Allow Rethink to set up a local VPN connection?',
+        actions: [
+          { ...cancel, onClick: () => {
+            closeTopOverlay();
+            setState(prev => ({ ...prev, permission: 'denied' }));
+            showToast('VPN permission denied');
+          } },
+          { label: 'Allow', variant: 'primary', onClick: () => { closeTopOverlay(); completeStartVpn(); } },
+        ],
+      });
+    };
+    const prepare = () => {
+      if (state.localNetworkPermission === 'granted') return consent();
+      openOverlay({
+        type: 'dialog', title: 'Local Network Permission',
+        message: 'Allow Rethink to access the local network?',
+        actions: [
+          { label: 'Deny', variant: 'neutral', onClick: () => {
+            closeTopOverlay();
+            setState(prev => ({ ...prev, localNetworkPermission: 'denied' }));
+            showToast('Local network permission denied');
+          } },
+          { label: 'Grant', variant: 'primary', onClick: () => {
+            closeTopOverlay();
+            setState(prev => ({ ...prev, localNetworkPermission: 'granted' }));
+            consent();
+          } },
+        ],
+      });
+    };
+    if (state.batteryOptimized) {
+      openOverlay({
+        type: 'dialog', title: 'Battery Optimization',
+        message: 'Disable battery optimization so the firewall tunnel stays active in the background.',
+        actions: [
+          { label: 'Skip', variant: 'neutral', onClick: () => { closeTopOverlay(); prepare(); } },
+          { label: 'Allow', variant: 'primary', onClick: () => {
+            closeTopOverlay();
+            setState(prev => ({ ...prev, batteryOptimized: false }));
+            prepare();
+          } },
+        ],
+      });
+    } else prepare();
+  }, [state, closeTopOverlay, openOverlay, showToast, completeStartVpn, confirmStopVpn]);
 
   const pauseVpn = useCallback(() => {
     if (!state.hasTunnel) {
@@ -591,11 +500,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addLogEvent('VPN_RESUME', 'Protection resumed', 'Resumed from pause');
   }, [addLogEvent]);
 
+  useEffect(() => {
+    if (state.service === 'paused' && (state.secondsRemaining ?? 900) <= 0) resumeVpn();
+  }, [state.service, state.secondsRemaining, resumeVpn]);
+
   // Synchronize app flags and matching rule records in the same edit per simulation.md
   const updateAppPolicy = useCallback(
     (appId: number, patch: Partial<{ wifi: boolean; mobile: boolean; background: boolean; policy: AppPolicy }>) => {
       setState((prev) => {
-        const apps = prev.apps.map((a) => (a.id === appId ? { ...a, ...patch } : a));
+        const apps = prev.apps.map(a => {
+          if (a.id !== appId) return a;
+          const next = { ...a, ...patch };
+          if (patch.policy === 'normal' && a.policy === 'blocked' && patch.wifi === undefined && patch.mobile === undefined) {
+            next.wifi = next.mobile = true;
+          }
+          if (!next.wifi && !next.mobile) next.policy = 'blocked';
+          else if (next.policy === 'blocked') next.policy = 'normal';
+          return next;
+        });
         let rules = [...prev.rules];
         const syncScopeRule = (scope: 'wifi' | 'mobile' | 'background', allowed: boolean) => {
           const id = `${scope}${appId}`;
@@ -610,8 +532,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             rules.splice(existingIdx, 1);
           }
         };
-        if (typeof patch.wifi === 'boolean') syncScopeRule('wifi', patch.wifi);
-        if (typeof patch.mobile === 'boolean') syncScopeRule('mobile', patch.mobile);
+        const changed = apps.find(a => a.id === appId);
+        if (!changed) return prev;
+        syncScopeRule('wifi', changed.wifi);
+        syncScopeRule('mobile', changed.mobile);
         if (typeof patch.background === 'boolean') syncScopeRule('background', patch.background);
         return { ...prev, apps, rules };
       });
@@ -724,7 +648,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         let reason = 'allowed';
         let reasonId: string | null = null;
 
-        if (appBlockRule) {
+        if ((prev.temporaryAllows?.[appId] ?? 0) > Date.now()) {
+          reason = 'temporary allow';
+        } else if (appBlockRule) {
           decision = 'blocked';
           reason = 'domain rule';
           reasonId = appBlockRule.id;
@@ -789,25 +715,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         endpointIndependent: false,
         loopback: false,
       },
-      preferences: {
-        logRetentionDays: 7,
-        notifications: true,
-        activitySummary: false,
-        autoStart: false,
-        automation: false,
-        biometrics: false,
-        language: 'English',
-        dnsCache: true,
-        preventDnsLeaks: true,
-        proxyDns: true,
-        splitDns: false,
-        blockUnknownDns: false,
-        pcapEnabled: false,
-        logLevel: 'INFO',
-        antiCensorshipMode: 'none',
-        antiCensorshipValue: 40,
-        remoteServiceEnabled: false,
-      },
     }));
     showToast('Default settings restored');
   }, [showToast]);
@@ -819,6 +726,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         state,
         rootTab,
+        scenarioEpoch,
         routeStack,
         currentRoute,
         overlays,
@@ -872,3 +780,4 @@ export function useApp() {
   if (!ctx) throw new Error('useApp must be used inside AppProvider');
   return ctx;
 }
+

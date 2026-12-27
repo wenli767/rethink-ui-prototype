@@ -18,10 +18,10 @@ export const BottomNav: React.FC<{
     aria-label="Root navigation"
     className="flex items-stretch shrink-0 select-none"
     style={{
-      height: 76,
+      height: 86,
       backgroundColor: 'var(--nav-bg)',
       paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-      borderTop: '1px solid var(--border-subtle)',
+      
     }}
   >
     {ITEMS.map((item) => {
@@ -38,19 +38,19 @@ export const BottomNav: React.FC<{
           <div
             className="flex items-center justify-center transition-colors"
             style={{
-              width: 64,
-              height: 32,
-              borderRadius: 16,
+              width: 68,
+              height: 36,
+              borderRadius: 18,
               backgroundColor: isSelected ? 'var(--nav-indicator)' : 'transparent',
               color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
             }}
           >
-            <Icon name={item.icon} size={24} />
+            <Icon name={item.icon} size={26} />
           </div>
           <span
             className="truncate max-w-full px-1"
             style={{
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: isSelected ? 700 : 500,
               letterSpacing: '0.0417em',
               lineHeight: '14px',
@@ -64,3 +64,4 @@ export const BottomNav: React.FC<{
     })}
   </nav>
 );
+

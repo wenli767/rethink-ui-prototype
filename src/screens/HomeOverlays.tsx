@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { useApp } from '../store/useAppState';
 import { BottomSheet, AppAvatar } from '../components/Controls';
 import { Icon } from '../components/Icon';
-import type { ProtectionMode } from '../types';
+import { formatUptime } from '../store/scenarios';
+import type { ProtectionMode, RuleRecord } from '../types';
 
 export const HomeModeSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { state, updateState, pushRoute, showToast } = useApp();
@@ -127,7 +128,7 @@ export const HomeModeSheet: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             <button
               key={m.id}
               type="button"
-              disabled={disabled}
+              disabled={disabled} aria-pressed={selected} style={{ opacity: disabled && !selected ? .45 : 1 }}
               onClick={() => {
                 if (disabled) return;
                 updateState((prev) => ({
@@ -137,13 +138,13 @@ export const HomeModeSheet: React.FC<{ onClose: () => void }> = ({ onClose }) =>
                 }));
                 onClose();
               }}
-              className="flex items-center gap-4 px-2 py-3.5 rounded-xl text-left transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              className="flex items-center gap-4 px-2 py-3.5 rounded-xl text-left transition-opacity cursor-pointer disabled:cursor-not-allowed"
             >
               <span className="shrink-0 flex items-center" style={{ color: m.color }}>
                 <Icon name={m.icon} size={22} />
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="text-[15px] font-medium" style={{ color: 'var(--text-primary)' }}>
+              <div className="min-w-0 flex-1 max-w-[245px]">
+                <div className="text-[16px] font-medium" style={{ color: 'var(--text-primary)' }}>
                   {m.title}
                 </div>
                 <div className="text-[13px] mt-0.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
@@ -164,21 +165,55 @@ export const HomeModeSheet: React.FC<{ onClose: () => void }> = ({ onClose }) =>
           );
         })}
       </div>
+      {state.service === 'running' && <p className="mx-4 mt-3 mb-5 text-center text-sm text-[var(--text-secondary)]">
+        (active {formatUptime(state.uptimeSeconds)} · {state.network.ip} · Wi-Fi · mtu: {state.profiles.find(p => p.enabled)?.mtu ?? 1280})
+      </p>}
     </BottomSheet>
   );
 };
 
 export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { state, pushRoute, openOverlay, closeTopOverlay, addOrUpdateRule, showToast } = useApp();
+  const { state, pushRoute, updateState, showToast } = useApp();
   const [tab, setTab] = useState<'apps' | 'domains'>('apps');
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
   const running = state.service === 'running';
+  const [undo, setUndo] = useState<Record<string, RuleRecord | null>>({});
+  const [now, setNow] = useState(Date.now);
+  React.useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const elapsed = Math.max(0, Math.floor((now - (state.scenarioStartedAt ?? now)) / 60000));
   const blockedEvents = useMemo(
-    () => state.history.filter((e) => e.decision === 'blocked'),
-    [state.history]
+    () => state.history.filter(e => e.decision === 'blocked' && e.minutesAgo + elapsed < 15)
+      .sort((a,b) => a.minutesAgo - b.minutesAgo),
+    [state.history, elapsed]
   );
+  const temporary = (app: number) => (state.temporaryAllows?.[app] ?? 0) > now;
+  const toggleAllow = (app: number) => {
+    const expires = temporary(app) ? 0 : Date.now() + 15 * 60000;
+    updateState(prev => ({ ...prev, temporaryAllows: { ...prev.temporaryAllows, [app]: expires } }));
+  };
+  const trust = (app: number | null, host: string) => {
+    const key = JSON.stringify([app, host]);
+    const matches = (rule: RuleRecord) => rule.app === app && rule.scope === 'domain' && rule.match === host;
+    const existing = state.rules.find(matches);
+    const nextUndo = { ...undo };
+    let replacement: RuleRecord | null;
+    if (key in undo) {
+      replacement = undo[key];
+      delete nextUndo[key];
+    } else {
+      nextUndo[key] = existing ?? null;
+      replacement = { id: existing?.id ?? 'assist-' + key, app, scope: 'domain', match: host, action: 'allow' };
+    }
+    setUndo(nextUndo);
+    updateState(prev => ({
+      ...prev, rules: [...(replacement ? [replacement] : []), ...prev.rules.filter(rule => !matches(rule))],
+    }));
+  };
 
   const blockedApps = useMemo(() => {
     const map = new Map<number, { appId: number; name: string; reason: string; minutesAgo: number }>();
@@ -193,19 +228,26 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
         });
       }
     }
+    for (const app of state.apps) {
+      if ((state.temporaryAllows?.[app.id] ?? 0) > now && !map.has(app.id))
+        map.set(app.id, {appId:app.id, name:app.name, reason:'Temporary allow', minutesAgo:0});
+    }
     return Array.from(map.values());
-  }, [blockedEvents, state.apps]);
+  }, [blockedEvents, state.apps, state.temporaryAllows, now]);
 
   const blockedDomains = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const map = new Map<string, { host: string; appId: number; appName: string; reason: string; minutesAgo: number }>();
+    const map = new Map<string, { host: string; appId: number | null; appName: string; reason: string; minutesAgo: number }>();
     for (const evt of blockedEvents) {
       const appName = state.apps.find((a) => a.id === evt.app)?.name ?? `App ${evt.app}`;
       if (q && !evt.host.toLowerCase().includes(q) && !appName.toLowerCase().includes(q)) continue;
-      if (!map.has(evt.host)) {
-        map.set(evt.host, {
+      const rule = state.rules.find(r => r.id === evt.reasonId && r.scope === 'domain');
+      const appId = rule?.app === null ? null : evt.app;
+      const key = JSON.stringify([appId, evt.host]);
+      if (!map.has(key) && map.size < 25) {
+        map.set(key, {
           host: evt.host,
-          appId: evt.app,
+          appId,
           appName,
           reason: evt.reason,
           minutesAgo: evt.minutesAgo,
@@ -213,7 +255,7 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
       }
     }
     return Array.from(map.values());
-  }, [blockedEvents, state.apps, search]);
+  }, [blockedEvents, state.apps, state.rules, search]);
 
   const handleRefresh = () => {
     if (refreshing) return;
@@ -225,7 +267,7 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
   };
 
   return (
-    <BottomSheet onClose={onClose}>
+    <BottomSheet fullHeight={running && state.logging} onClose={onClose}>
       {/* Header matching blocked-apps.webp / blocked-domains.webp */}
       <div className="flex items-center gap-3 mb-4 pt-1">
         <div
@@ -235,11 +277,11 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
           <Icon name="ic_firewall_bubble" size={22} />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-[19px] font-bold leading-tight" style={{ color: 'var(--text-primary)' }}>
+          <div className="text-[23px] font-bold leading-tight" style={{ color: 'var(--text-primary)' }}>
             Recently Blocked
           </div>
           <div className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-            Last 24 hours
+            Last 15 minutes
           </div>
         </div>
         <button
@@ -282,7 +324,7 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
         <>
           {/* Joined pill toggle: Apps (N) | Domains (N) */}
           <div
-            className="flex items-stretch overflow-hidden rounded-full mb-3"
+            className="flex items-stretch overflow-hidden rounded-full mb-3 p-1 h-[62px]"
             style={{ border: '1px solid var(--border-subtle)', backgroundColor: 'var(--surface-variant)' }}
           >
             <button
@@ -312,7 +354,7 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
           <div
             className="rounded-2xl p-2"
             style={{
-              backgroundColor: 'var(--bg)',
+              backgroundColor: 'var(--surface-variant)',
               border: '1px solid var(--border-subtle)',
             }}
           >
@@ -356,36 +398,14 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
                     </div>
                     <button
                       type="button"
-                      onClick={() =>
-                        openOverlay({
-                          type: 'dialog',
-                          title: 'Allow app temporarily?',
-                          message: `Allow ${item.name} for 15 minutes?`,
-                          actions: [
-                            { label: 'Cancel', variant: 'neutral', onClick: () => closeTopOverlay() },
-                            {
-                              label: 'Allow',
-                              variant: 'primary',
-                              onClick: () => {
-                                addOrUpdateRule({
-                                  app: item.appId,
-                                  scope: 'wifi',
-                                  action: 'allow',
-                                });
-                                closeTopOverlay();
-                                showToast(`Allowed ${item.name} for 15 min`);
-                              },
-                            },
-                          ],
-                        })
-                      }
+                      onClick={() => toggleAllow(item.appId)}
                       className="px-3.5 py-2 rounded-full text-[12px] font-medium cursor-pointer shrink-0 active:opacity-80"
                       style={{
                         backgroundColor: 'var(--chip-positive-bg)',
                         color: 'var(--chip-positive-text)',
                       }}
                     >
-                      Allow (15 min)
+                      {temporary(item.appId) ? 'Revoke' : 'Allow (15 min)'}
                     </button>
                   </div>
                 ))
@@ -397,7 +417,7 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
             ) : (
               blockedDomains.map((item, idx) => (
                 <div
-                  key={item.host}
+                  key={JSON.stringify([item.appId,item.host])}
                   className="flex items-center gap-3 px-2 py-3"
                   style={{ borderTop: idx > 0 ? '1px solid var(--divider)' : 'none' }}
                 >
@@ -414,37 +434,14 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
                   </div>
                   <button
                     type="button"
-                    onClick={() =>
-                      openOverlay({
-                        type: 'dialog',
-                        title: 'Trust domain?',
-                        message: `Create a scoped allow rule for ${item.appName} → ${item.host}?`,
-                        actions: [
-                          { label: 'Cancel', variant: 'neutral', onClick: () => closeTopOverlay() },
-                          {
-                            label: 'Trust',
-                            variant: 'primary',
-                            onClick: () => {
-                              addOrUpdateRule({
-                                app: item.appId,
-                                scope: 'domain',
-                                match: item.host,
-                                action: 'allow',
-                              });
-                              closeTopOverlay();
-                              showToast(`Trusted ${item.host} for ${item.appName}`);
-                            },
-                          },
-                        ],
-                      })
-                    }
+                    onClick={() => trust(item.appId, item.host)}
                     className="px-4 py-2 rounded-full text-[12px] font-medium cursor-pointer shrink-0 active:opacity-80"
                     style={{
                       backgroundColor: 'var(--chip-positive-bg)',
                       color: 'var(--chip-positive-text)',
                     }}
                   >
-                    Trust
+                    {JSON.stringify([item.appId, item.host]) in undo ? 'Undo' : 'Trust'}
                   </button>
                 </div>
               ))
@@ -465,10 +462,13 @@ export const LogIntervalSheet: React.FC<{
   const [windowMode, setWindowMode] = useState<'10m' | '1h' | '24h'>('10m');
   const [expandedApp, setExpandedApp] = useState<number | null>(null);
 
-  const minAgoEnd = Math.max(0, (143 - intervalIndex) * 10);
+  const minAgoEnd = windowMode === '10m' ? Math.max(0, (143 - intervalIndex) * 10) : 0;
   const windowSpan = windowMode === '10m' ? 10 : windowMode === '1h' ? 60 : 1440;
   const minAgoStart = minAgoEnd + windowSpan;
 
+  const [openedAt] = useState(Date.now);
+  const time = (minutes: number) => new Date(openedAt - minutes * 60000)
+    .toLocaleString('en-US', { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
   const matching = useMemo(
     () => state.history.filter((e) => e.minutesAgo >= minAgoEnd && e.minutesAgo < minAgoStart),
     [state.history, minAgoEnd, minAgoStart]
@@ -502,11 +502,9 @@ export const LogIntervalSheet: React.FC<{
   }, [matching, state.apps]);
 
   return (
-    <BottomSheet onClose={onClose}>
-      <div className="text-[13px] mb-3 px-1 font-medium" style={{ color: 'var(--text-secondary)' }}>
-        {windowMode === '24h'
-          ? 'Last 24 hours'
-          : `${minAgoStart}m – ${minAgoEnd}m ago`}
+    <BottomSheet fullHeight onClose={onClose}>
+      <div className="text-base text-center font-medium py-4 mb-3">
+        {time(minAgoStart)} – {time(minAgoEnd)}
       </div>
 
       {/* Joined pill-ended 3-segment bar matching home-interval.webp */}
@@ -529,7 +527,7 @@ export const LogIntervalSheet: React.FC<{
             <button
               key={seg.id}
               type="button"
-              onClick={() => setWindowMode(seg.id)}
+              aria-pressed={active} onClick={() => { setWindowMode(seg.id); setExpandedApp(null); }}
               className="flex-1 py-2 text-[13px] font-semibold cursor-pointer transition-colors"
               style={{
                 borderLeft: idx > 0 ? '1px solid color-mix(in srgb, var(--accent) 30%, transparent)' : 'none',
@@ -544,7 +542,7 @@ export const LogIntervalSheet: React.FC<{
       </div>
 
       {/* Two equal summary boxes */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
+      <div className="grid grid-cols-2 gap-7 mx-3 my-7">
         <div
           className="rounded-2xl py-3 px-4 text-center"
           style={{
@@ -591,7 +589,7 @@ export const LogIntervalSheet: React.FC<{
               >
                 <button
                   type="button"
-                  onClick={() => setExpandedApp(expanded ? null : group.appId)}
+                  aria-expanded={expanded} onClick={() => setExpandedApp(expanded ? null : group.appId)}
                   className="w-full flex items-center gap-3 p-3 text-left cursor-pointer"
                 >
                   <AppAvatar name={group.name} size={32} />
@@ -646,3 +644,4 @@ export const LogIntervalSheet: React.FC<{
     </BottomSheet>
   );
 };
+

@@ -1,3 +1,4 @@
+import { withTagCatalog } from './blocklists';
 import rawData from '../data/scenarios.json';
 import type { SimulationState, WireGuardProfile, ProxyRecord, AppRecord, ResolverRecord, BlocklistRecord } from '../types';
 
@@ -34,7 +35,8 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     scenarios: Record<string, Record<string, unknown>>;
   };
   const base = deepClone(data.base);
-  const override = deepClone(data.scenarios[scenarioName] ?? {});
+  const captured = scenarioName === 'capturedHome' || scenarioName === 'alternateHome';
+  const override = deepClone(data.scenarios[captured ? 'capturedHome' : scenarioName] ?? {});
 
   // Merge top-level fields from scenario override into base copy
   const merged: Record<string, unknown> = { ...base, ...override };
@@ -63,6 +65,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     ...p,
     enabled: enabledProxies !== null ? enabledProxies.includes(p.id) : p.enabled,
     name: p.name ?? `${p.type} (${p.id})`,
+    orbotProxyType: p.type === 'Orbot' ? (p.orbotProxyType ?? 'NONE') : p.orbotProxyType,
   }));
 
   const apps = (merged.apps as AppRecord[]).map((a) => ({
@@ -77,6 +80,36 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     ...DEFAULT_RESOLVERS_EXTRA.filter((er) => !baseResolvers.some((br) => br.id === er.id)),
   ];
 
+  // Preserve the original event IDs and decisions while concentrating activity in the last six hours.
+  const history = (merged.history as SimulationState['history']) ?? [];
+  if (scenarioName === 'running') {
+    for (const event of history.filter(h => h.kind === 'connection' && h.decision === 'allowed').slice(0,3)) event.active = true;
+  }
+  if (captured) {
+    resolvers.unshift({ id: 'rdns', name: 'RDNS Default', type: 'Rethink', address: 'https://dns.example/', latencyMs: 29 });
+    for (const event of history) event.minutesAgo = Math.floor(event.minutesAgo / (scenarioName === 'alternateHome' ? 2 : 4));
+    for (const event of history) {
+      if (event.kind === 'connection') event.rpnServer = event.app % 2 ? 'us' : 'mx';
+    }
+    (merged.globalPolicies as SimulationState['globalPolicies']).blockWhenUnused = true;
+  }
+  if (captured) {
+    // A populated 10-minute bucket for the activity sheet and 15-minute Assist window.
+    apps.push({id: 9, name: 'Journal', packageName: 'org.example.journal', wifi: true, mobile: true,
+      background: true, policy: 'normal', isSystem: false});
+    for (let i = 0; i < 18; i++) {
+      const app = apps[i % apps.length];
+      history.unshift({id: 'recent-' + i, app: app.id, minutesAgo: i % 9,
+        host: 'tracker' + i + '.example', network:'wifi', decision:'blocked', bytes:0, kind:'connection',
+        reason:'Background', reasonId:null, universalRule:'blockWhenUnused', background:true,
+        ip: '203.0.113.' + (i + 1), upload:0, download:0});
+    }
+  }
+  if (!apps.some(app => app.packageName === 'com.celzero.bravedns')) {
+    apps.push({ id: 100, name: 'Rethink', packageName: 'com.celzero.bravedns', wifi: true, mobile: true,
+      background: true, policy: 'normal', isSystem: false });
+  }
+
   const blocklists = ((merged.blocklists as BlocklistRecord[]) ?? []).map((b) => ({
     ...b,
     description:
@@ -85,6 +118,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
         : 'Remote malware and phishing protection list',
   }));
 
+  if (captured) blocklists.forEach(list => { if (list.source === 'local') list.enabled = false; });
   const extraServers: { id: string; name: string; city: string; latencyMs: number; ipVersion: string }[] = [
     { id: 'al', name: 'Albania', city: 'Tirana', latencyMs: 64, ipVersion: 'v4/v6' },
     { id: 'au', name: 'Australia', city: 'Sydney', latencyMs: 142, ipVersion: 'v4/v6' },
@@ -112,6 +146,9 @@ export function buildScenarioState(scenarioName: string): SimulationState {
 
   return {
     version: 1,
+    scenarioStartedAt: Date.now(),
+    channel: merged.channel === 'play' ? 'play' : 'website',
+    accessibilityEnabled: captured,
     scenarioName: data.scenarios[scenarioName] ? scenarioName : 'running',
     service: (merged.service as SimulationState['service']) ?? 'running',
     connectivity: (merged.connectivity as SimulationState['connectivity']) ?? 'online',
@@ -121,14 +158,17 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     logging: Boolean(merged.logging),
     permission: (merged.permission as SimulationState['permission']) ?? 'granted',
     rpnActive: Boolean(merged.rpnActive),
+    locationSettings: captured ? {mx:{wifiOnly:true}} : {},
+    rpnConnections: (merged.rpnConnections as SimulationState['rpnConnections']) ?? {},
     handshake: (merged.handshake as SimulationState['handshake']) ?? 'none',
     apps,
     profiles,
     rules: (merged.rules as SimulationState['rules']) ?? [],
-    history: (merged.history as SimulationState['history']) ?? [],
+    history,
     debug: Boolean(merged.debug),
     alpha: Boolean(merged.alpha),
     alwaysOn: Boolean(merged.alwaysOn),
+    otherAlwaysOn: Boolean(merged.otherAlwaysOn),
     lockdown: Boolean(merged.lockdown),
     hasTunnel: Boolean(merged.hasTunnel),
     subscription: (merged.subscription as SimulationState['subscription']) ?? 'none',
@@ -137,10 +177,10 @@ export function buildScenarioState(scenarioName: string): SimulationState {
       typeof merged.secondsRemaining === 'number' ? merged.secondsRemaining : 900,
     theme: (merged.theme as SimulationState['theme']) ?? 'dark',
     fontScale: 1,
-    splitDns: Boolean(merged.splitDns),
+    splitDns: captured || Boolean(merged.splitDns),
     wireguardMode: (merged.wireguardMode as SimulationState['wireguardMode']) ?? 'advanced',
     resolvers,
-    blocklists,
+    blocklists: withTagCatalog(blocklists),
     proxies,
     network: {
       ...net,
@@ -148,17 +188,21 @@ export function buildScenarioState(scenarioName: string): SimulationState {
       defaultDns: 'dns.quad9.net',
       endpointIndependent: false,
       loopback: false,
+      wgGlobalLockdown: Boolean(merged.wgGlobalLockdown ?? net.wgGlobalLockdown),
     },
     preferences: {
       ...prefs,
       dnsCache: true,
       preventDnsLeaks: true,
       proxyDns: true,
-      splitDns: Boolean(merged.splitDns),
+      splitDns: captured || Boolean(merged.splitDns),
       blockUnknownDns: false,
       pcapEnabled: false,
       logLevel: 'INFO',
-      antiCensorshipMode: 'none',
+      antiCensorshipMode: prefs.antiCensorshipMode ?? 'none',
+      antiCensorshipRetryStrategy: prefs.antiCensorshipRetryStrategy ??
+        ((prefs.antiCensorshipMode ?? 'none') === 'none' ? 'never' : 'withSplit'),
+      rethinkBackend: prefs.rethinkBackend ?? 'sky',
       antiCensorshipValue: 40,
       remoteServiceEnabled: false,
     },
@@ -169,9 +213,9 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     screen: typeof merged.screen === 'string' ? merged.screen : undefined,
     privateDnsActive: false,
     canRethinkBlockItself: true,
-    localNetworkPermission: 'granted',
+    localNetworkPermission: (merged.localNetworkPermission as SimulationState['localNetworkPermission']) ?? 'granted',
     batteryOptimized: false,
-    orbotInstalled: true,
+    orbotInstalled: scenarioName !== 'capturedHome',
     orbotRunning: false,
     dnsRecordTypes: ['A', 'AAAA', 'CNAME', 'MX', 'TXT'],
     remoteServiceServers: ['us'],
@@ -227,6 +271,19 @@ export function formatCountdown(seconds: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
 }
 
+// A legacy single-location profile follows the selected server. Catalog entries are not connections.
+export function rpnLocations(state: SimulationState) {
+  const configured = Object.keys(state.rpnConnections).length
+    ? state.rpnConnections
+    : { [state.selectedServer]: 'active' as const };
+  return Object.entries(configured).map(([id, status]) => ({
+    id,
+    name: state.servers.find(server => server.id === id)?.name ?? id,
+    status: !state.rpnActive || state.service !== 'running' || state.mode === 'dns' ? 'stopped'
+      : state.connectivity === 'offline' ? 'failing' : status,
+  }));
+}
+
 export function computeProxyHealth(state: SimulationState) {
   const wgEnabled = state.profiles.filter((p) => p.enabled);
   const otherEnabled = state.proxies.filter((p) => p.enabled);
@@ -254,8 +311,11 @@ export function computeProxyHealth(state: SimulationState) {
       else active += 1;
     });
     if (state.rpnActive) {
-      if (state.handshake === 'failed' || state.connectivity === 'offline') failing += 1;
-      else active += 1;
+      for (const location of rpnLocations(state)) {
+        if (location.status === 'active') active++;
+        if (location.status === 'idle') idle++;
+        if (location.status === 'failing') failing++;
+      }
     }
   }
 
@@ -331,3 +391,4 @@ export function resolveReasonLabel(state: SimulationState, reasonId: string | nu
   if (rule) return `${rule.scope} policy (${rule.action})`;
   return fallback;
 }
+

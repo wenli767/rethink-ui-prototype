@@ -1,61 +1,113 @@
-# RethinkDNS React Replica — Checklist
+# Rethink fidelity branch
 
-This checklist tracks visual and behavioral fidelity against the **26 Android captures** in [`reference/captures/README.md`](reference/captures/README.md) and the authoritative Kotlin/XML sources under `/reference/`.
+**Next action** — Run `npm ci`, `npm run build` and `node tests/fidelity.cjs` on the latest fidelity branch; inspect fresh renders and resolve any failures before continuing the queue. These changes have been written and read back from GitHub, but the build and browser suite have not been executed in this Work Chat session. Base commit: 2128081. The results below apply to the code in this checklist's commit unless superseded.
 
-## Status Summary
-- Pass 2 visual fidelity audit completed against `reference/captures/` and authoritative Android XML drawables under `/reference/`.
-- **Icon rendering bug repaired:** Fixed **35 stroke-only icons** in `src/components/iconData.ts` whose XML uses `fillColor="?attr/svgFillColor"` / `@android:color/transparent` (previously emitted as `"fill": "currentColor"` solid blobs) -> `"fill": "none"`, and added exact extracted vectors **`ic_telegram`**, **`ic_android_icon`**, **`ic_minus`**, and **`ic_plus`** (**126 total icons; 0 missing; 0 stroke+currentColor mismatches**).
-- Dark palette tokens, `18px–22px` cards, M3 `52×32px` switches, `RETHINK` spaced wordmark, and screen proportions aligned to captures while preserving interactive controls and simulated data.
-- **Waiting for user approval before any redesign.**
+[Android source pin](https://github.com/wenli767/rethink-app/tree/c9320978e83d1867ea1e17ab869d61eb3fdfc064) · [Capture guide](reference/captures/README.md) · [Source index](reference/index.md) · [Entry points](reference/screens.md)
 
-## Hidden Simulation Controls
-- Press **Alt+D** (or **Ctrl+Shift+D**) or **hold the Home uptime text for 1 second** to open the simulation drawer.
-- Includes all 26 scenarios from `/src/data/scenarios.json`, Reset, theme/font-scale toggles, network/DNS/handshake/permission toggles, system flags, and repeatable **"Simulate lookup (Reader → ads.example)"**.
-- No visible demo toolbar in normal usage.
+Start with the corresponding capture and copied handler/layout. Resolve missing symbols only in the pinned source. Real components and fictional local state only. Keep main and reference/ unchanged. Use website release, English dark compact first. Capture builds are unknown. Distinguish channel gating from unverified paths.
 
-## 26-Capture Visual Comparison Table
+## Reproduce
 
-Note: Captures show phone-width dark-theme Android UI. Preview comparison targets `390–430px` mobile viewport width; masked user details, real app/account data, and Android system bars are intentionally omitted and replaced with fictional local fixtures.
+Run `npm ci`, `npm run build`, then `node tests/fidelity.cjs` with Playwright 1.62.1 and Chromium available to Node. For this Work Chat environment install `@sparticuz/chromium@133.0.0` in a separate tools directory with Playwright and set NODE_PATH to its node_modules and USE_SPARTICUZ=1. Set CAPTURES to an external scratch directory to inspect temporary renders. Browser setup and checks live in [tests/fidelity.cjs](tests/fidelity.cjs). No reference images in the build. A previous unrendered audit from main is superseded, including the claim that Pause should stop protection.
 
-| Capture | Screen / State | Preview Width | Changes Applied & Differences | Interaction Status |
-|---|---|---|---|---|
-| `home-allowed.webp` | Home — running, Allowed selected | 390–430px | Scaled `RETHINK` (`30px`), `RDNS Default` (`16px`), **equal-height `rulesCard` & `proxyCard` (`minHeight: 118px`, `height: 100%`)**, **`ActivityHeatmap` `104px`**, simultaneous **`• ALLOWED <n>` & `• BLOCKED <n>`** totals next to legend dots, `34px` main total, theme-aware outlined `STOP` button. Uses fixture counts. | Simulated / interactive |
-| `home-allowed-alt.webp` | Home — running, Logs Activity & Traffic pages | 390–430px | Simultaneous `Allowed <n>` / `Blocked <n>` legend totals on Activity page and simultaneous `↑ Upload` / `↓ Download` totals on Traffic spline page; horizontal pointer swipe between Logs pages. | Simulated / interactive |
-| `home-blocked.webp` | Home — running, Blocked selected | 390–430px | Pink `--accent-bad` heatmap dots & active `Blocked` pill border; Assist card shows pink `Blocked` label when recent blocks exist. | Simulated / interactive |
-| `home-stopped.webp` | Home — stopped | 390–430px | Shows `NOT PROTECTED` and hides Logs card (`disableLogsCard`). Differs from native notification/VPN prompt (simulated dialog). | Simulated / interactive |
-| `home-paused.webp` | `PauseScreen` — paused countdown | 390–430px | Fixed **`formatCountdown()` -> `HH:MM:SS` (`00:15:00`)**; centered `RETHINK` + `taking a nap...`, bold **`PAUSED` (`32px`, theme-aware color)**, `64px` blue countdown, 3 filled white circle buttons (`−`, larger `■`, `+`), subtle `Resume protection` text button. | Simulated / interactive |
-| `home-mode.webp` | `HomeModeSheet` | 390–430px | Centered `Choose mode` + refresh icon, circle-slash warning with underlined `edit proxy settings`, 3 radio rows with colored left icons (green globe `DNS (battery saver)`, amber cloud `Firewall`, pink shield `DNS and Firewall (default)`). | Simulated / interactive |
-| `home-interval.webp` | `LogIntervalSheet` | 390–430px | Date range label, joined pill-ended `10 min \| 1 hr \| 24 hr` bar, two equal cyan-bordered summary boxes (`ALLOWED` / `BLOCKED`), expandable app rows with down chevron. | Simulated / interactive |
-| `blocked-apps.webp` | `FirewallAssistSheet` — Apps tab | 390–430px | Rounded icon square + bold `Recently Blocked` + refresh, joined pill `Apps (N) \| Domains (N)`, green-tinted `Allow (15 min)` and `Trust` pill buttons. Uses fictional app fixtures. | Simulated / interactive |
-| `blocked-domains.webp` | `FirewallAssistSheet` — Domains tab | 390–430px | Same header/tabs plus `Filter domains or apps` search box and green-tinted `Allow (15 min)` / `Trust` actions. Masked domains replaced by fixture `.example` hosts. | Simulated / interactive |
-| `configure.webp` | Configure tab | 390–430px | Scaled `RETHINK` (`28px`, tracking `7px`) + `12.5px` subtitle, `18px` grouped cards with `56px` inset `1px` dividers (`var(--divider)`), M3 switches, `56px` group labels, debug-gated `Advanced`. | Simulated / interactive |
-| `dns.webp` | `DnsDetailScreen` | 390–430px | `18px` cards with `12px` horizontal margin, pink `Disabled` (or green `N enabled`) under `On-device blocklists`, verbatim Android labels and repaired outline icons, protocol grid route. | Simulated / interactive |
-| `dns-blocklists.webp` | `BlocklistsScreen` | 390–430px | Centered pill `Simple \| Advanced` selector, pink `Security` & `Privacy` headings, individual `16px` cards with `5px` left green/amber color strip & square checkboxes, fixed `Discard` / `Apply (RDNS Plus)` footer. | Simulated / interactive |
-| `stats.webp` | `SummaryStatsScreen` | 390–430px | Scaled `RETHINK` (`28px`, tracking `7px`) + `12px` subtitle, defaults to `Insights` mode, pill-ended `List \| Insights` and `1 hr \| 24 hr \| 7 day` toggles, green-tinted `Show All` pills, 11 sections with stepped-alpha donuts. **Gap:** omits `AppCountryMap` vector world map (no fake map silhouette invented). | Simulated / interactive |
-| `apps.webp` | `AppListScreen` | 390–430px | Pill search bar (`Search apps by uid, name`) with inline refresh & filter icons, horizontal chips (`All`, `Allowed`, `Blocked`, etc.), `Showing all apps` underlined status, removed duplicate filter icon from toolbar strip and matched 6 right-hand icons (`ic_firewall_lockdown_on`, `ic_adv_dns_filter`, `ic_firewall_bypass_on`, `ic_check_circle`, `ic_firewall_wifi_on`, `ic_firewall_data_on`), `16px` app cards. | Simulated / interactive |
-| `firewall.webp` | `FirewallSettingsScreen` | 390–430px | Separate blue `Universal` and `Per App` headings, `18px` cards with `56px` inset divider (`Universal firewall rules`, `IP & Port rules`, `Per app IP / Domain rules`), repaired outline icons left, chevrons right. | Simulated / interactive |
-| `firewall-universal.webp` | `UniversalFirewallScreen` | 390–430px | Replaced full toolbar title with cyan `Universal` header matching capture; unboxed rule list, `16px` titles, `13px` descriptions, M3 switches, `• N >` counter rows, `3px` blue bottom bar on active rules. | Simulated / interactive |
-| `proxy.webp` | `ProxySettingsScreen` | 390–430px | Separate `RPN` (with refresh icon), `WireGuard`, `Orbot` (down-chevron disclosure), and `Other` (`SOCKS5 Proxy`, `HTTP Proxy` + inset divider) cards; repaired `ic_wireguard_icon`, `ic_orbot`, `ic_http` outline icons. | Simulated / interactive |
-| `anti-censorship.webp` | `AntiCensorshipScreen` | 390–430px | `TECHNIQUE` heading + description, `18px` radio card (`None`, `Auto`, `TCP`, `TCP/TLS`, `Desync`, `Hybrid`) with verbatim descriptions, `STRATEGY` heading + retry mode chips and split offset slider. | Simulated / interactive |
-| `logs-network.webp` | `NetworkLogsScreen` | 390–430px | Primary `Network \| DNS` tabs with blue bottom underline + exact **`ic_android_icon`** top-right toggle, pill search bar (`Search apps, IPs, domains`) with inline filter & trash icons, full-width stacked divider rows with down chevron and red dot for blocked rows. | Simulated / interactive |
-| `network.webp` | `TunnelSettingsScreen` | 390–430px | `Network` heading + right restore icon, top `18px` card with `Stall on network loss`, `Enable network visibility`, `Do not route Private IPs`, and `Do not route carrier IPs` with pink `NEW` pill badge; extra tunnel/diagnostic cards kept below. | Simulated / interactive |
-| `settings.webp` | `MiscSettingsScreen` | 390–430px | Uses exact **`ic_update`** icon on `Check for app updates`, `General` heading + `18px` card (`Backup & Restore` inline disclosure, `Remember uninstalled apps`, `Firewall Bubble`, `Show provider information`), followed by `Logs`, `Appearance & Language`, `System & Security`, and `Preview Flags`. | Simulated / interactive |
-| `rpn-dashboard.webp` | `ServerSelectionScreen` | 390–430px | Green hero card with **`-24H / -12H / now` moved above dot matrix**, 4 shortcut tiles (`Connect` shows inline `On`/`Off`), **half-width stacked dashed `Add location` card**, pill search + filter circle, **enriched sample alphabetical location catalog (11 regions keeping `us` & `mx` intact)** with `ic_star_outline`/`ic_star_filled` & `ic_expand_more_24`, **hidden `Back` link when root tab**, **pink FAB with white circle + pink square inside**. | Simulated / interactive |
-| `rpn-location.webp` | `RpnConfigDetailScreen` | 390–430px | `Actions` card with two green-tinted pills (`ic_app_info_accent` `Apps... >`, `ic_logs_accent` `Logs >`), `Advanced` card (`Relay`, `Lockdown`, `Always-on`), `Automation` card (`Mobile only (experimental)`, `Wi-Fi only (experimental)`, `(All SSIDs)` input). | Simulated / interactive |
-| `rpn-account.webp` | `RpnManagePurchaseScreen` (account state) | 390–430px | Green gradient `CURRENT PLAN` card, **green circular icon badges** on `Run test`, `PLAN DETAILS` (`Manage Purchase`, `Order History`, `Server order history`, `Restore Defaults`), and `CONTACT` (`Contact Support`), local dolphin graphic. Real account details omitted/simulated. | Simulated / interactive |
-| `rpn-purchase.webp` | `RpnManagePurchaseScreen` (purchase state) | 390–430px | Same card structure with green circular badges, channel-gated `Resubscribe` row, local `/assets/dolphin_happy_globe.webp` + `"Leave only ripples."`. Real Google Play billing omitted (local simulation only). | Simulated / interactive |
-| `about.webp` | `AboutScreen` | 390–430px | **Left-aligned** spaced `RETHINK` (`30px`) + `"Detect and block network security threats"`, `15.5px` body copy + outlined `Manage RPN` button, paired **`Telegram` (`ic_telegram`)** & **`Bug report` (`ic_android_icon`)** pill buttons, blue `App` heading + **`ic_update` `Check for app updates` action row (no switch)**. Tour, welcome & project links kept below. | Simulated / interactive |
+## Evidence
 
-## Remaining Known Gaps & Unverified States
-- **Omitted world map in Stats:** `Most Contacted Countries` Insights mode omits Android's `AppCountryMap` vector map rather than inventing an inaccurate silhouette.
-- **Channel / billing / device masks:** Google Play billing controls, masked user account emails/tokens, live 123-location RPN inventory, real GeoIP/ASN lookups, and Android system bars are intentionally not reproduced.
-- **Typography & motion:** Native Android system fonts, Material You wallpaper dynamic theming, spring physics, and ripple shaders are approximated with CSS/Tailwind.
-- **Extra local sub-screens not captured in the 26 screenshots** (`AppInfoScreen`, `CustomRulesScreen`, `CustomProxyListScreen`, `CustomProxyEditorScreen`, `WgMainScreen`, `WgDetailScreen`, `WgEditorScreen`, `WgIncludeAppsScreen`, `AdvancedSettingsScreen`, `AutomationScreen`, `PingTestScreen`, `ConnectionCheckScreen`, `DetailedStatsScreen`, `ConsoleLogsScreen`, `EventsScreen`, `CheckoutScreen`, `PurchaseHistoryScreen`, `ServerOrderHistoryScreen`, `WelcomeScreen`, `AlertsScreen`, `AppLockScreen`, `SupportScreen`, `TcpProxyScreen`, `BubbleScreen`, `RethinkBasicConfigScreen`) remain functional with simulated local data and shared theme tokens; they are **unverified visually** against captures because no capture exists for them.
-- **External actions:** External URLs, VPN tunnel creation, Always-on VPN settings, biometrics, automation intents, backup/restore, PCAP capture, QR scan, file import, Ping probes, and Rethink+ billing are local simulations only.
-- **Language switcher:** Updates the displayed label only (copy remains English).
+390 × 780 CSS pixels at default font scale, excluding Android system bars. Compare masked areas using fictional values. Appearance and behavior are independent. Audited = identified or failed, Implemented = awaiting test, Verified = matching render or exercised behavior for the specified check, Blocked = missing evidence. Keep failures open. Check remaining conditional and nested controls even for screens with verified checks.
 
-## Verification Notes
-- **Icon audit:** 126 icons in `src/components/iconData.ts` (including newly extracted `ic_telegram`, `ic_android_icon`, `ic_minus`, `ic_plus`); **0 missing `ic_*` references** and **0 stroke paths erroneously filled with `currentColor`**.
-- **Live browser rendering limitation:** Automated headless Chromium/Playwright screenshot capture is not installed in this container, so Pass 2 verification was performed by auditing source code and XML drawables directly against `reference/captures/`, plus TypeScript/Vite build and lint verification. Visual pixel checks in a live preview browser remain recommended after deployment.
-- `/reference/` directory left untouched; no `.kt.txt`/`.xml.txt` files bundled into the app.
-- Build and lint verified via co-executed `compile_applet` and `lint_applet`.
+| State and reference | Appearance | Behavior tested in Chromium | Outstanding |
+|---|---|---|---|
+| capturedHome → home-allowed, home-blocked | Audited against both. Matched card grid, wordmark, single line rule, labels, Apps visibility and action positions. Different event intensities and fictional values. | Verified HomeScreenFragment.getProxyStatus counts 1/1/0/0, changing mx to failing yields 1/0/1/0 and failing detail. Reload fixture restores original. Blocked switches chart. | Check timer-driven pager, series and top apps, wide layout. |
+| Home → Pause, home-paused | Audited. Centered timer, three controls and simulated firewall count. Note is masked on device. | Verified PauseActivity center resumes to protected Home, +60/−60s, 200ms hold repeat, release, expiry and noTunnel failure. Missing constant resolved in upstream service/PauseTimer.kt. | Check cancellation and boundary gestures. |
+| running → STOP, home-stopped | Audited. Visible START, muted cards, no chart. | Verified HomeScreenFragment.handleAlwaysOnVpn immediate normal stop and restart, lockdown cancellation, other VPN conflict, local denial, consent cancellation and retry. | OS prompts simulated, verify battery and settings branches. |
+| Apps → Reader → Back | Blocked for detail image. | Verified app list retains Reader search and scroll after opening Music. HomeScreenActivity Back from Configure and exit/reopen passed. | Verify selection, sorting, filters and draft rollback. |
+
+## Second pass
+
+Built and ran the same offline test in capturedHome for all 26 named renders. This is a coverage record. No whole screen passes on render alone. Compared compact frames at equal width, accounting for system bars. Tall originals need a separate full scroll comparison.
+
+| State and reference | Appearance | Behavior in Chromium | Outstanding |
+|---|---|---|---|
+| home-allowed-alt | Audited. Reuses the first event pattern. | Audited. | Vary activity and card data independently. |
+| home-mode | Audited. Correct sheet location, differences in label size and wrapping. | Verified HomeScreenFragment proxy restriction. Three modes disabled. | Test edit link and unrestricted branch. |
+| home-interval | Audited. Compared range control and counters. | Verified chart tap, expand, collapse and period changes. | Check bucket boundaries and time labels. |
+| blocked-apps | Audited. Rows masked. | Verified FirewallAssistBottomSheet temporary allow and revoke leave durable rules intact. | Exercise timed expiry. |
+| blocked-domains | Audited. Rows masked. | Verified search, Trust adds a rule and Undo removes it. | Check remaining exceptions and filters. |
+| configure | Audited. Heading and cards compared. | Verified eight entry points open and Back returns to Configure. | Compare end of scroll. |
+| apps | Audited. Chips too compact. | Verified entry and return. | Draft rollback, bulk actions, per-app changes. |
+| firewall | Audited. Description wraps too early. | Verified Universal entry and return. | IP and domain editors. |
+| firewall-universal | Audited. Icon and line differences. | Implemented positive counter → filtered network logs per UniversalFirewallSettingsActivity.startActivity, not the app list suggested in notes. | Test counter and permission branches. |
+| dns | Audited. Denser than capture. | Verified entry to on-device lists and return. | Provider changes and custom records. |
+| dns-blocklists | Audited. Group markers too bright. | Screenshot path corrected to Rethink DNS → Add server (remote/RDNS Plus); separate On-device editor and footer retained. Playwright coverage added but not rerun. | Recheck both editors, advanced tags, draft rollback and apply. |
+| proxy | Audited. Extra spacing needed. | Orbot install, no-tunnel, app inclusion, HTTP/SOCKS5/Both/None, stop dialog and Proxy Lockdown paths implemented; custom proxy forwarder selection now respects lockdown. Playwright coverage added but not rerun. | Verify browser flow; continue WireGuard, SOCKS5/HTTP editing and conflicts. |
+| network | Audited. Paragraphs wrap too tightly. | Verified entry and return only. | Reset scope and dependencies. |
+| anti-censorship | Audited. Option heights compared. | Replaced placeholder controls with source-defined six techniques and three retry choices; defaulting, incompatibility and Proxy Lockdown rules implemented. Playwright coverage added but not rerun. | Verify render and interaction tests; check Android-version gating for Desync. |
+| settings | Audited. Text smaller than reference. | Verified entry and return only. | Persistence and restore. |
+| logs-network | Audited. Search, tabs and row heights differ. | Verified entry and return only. | Filtered delete and details. |
+| stats | Audited. Removed spurious active section for historical events. Map restored from source. | Source review confirms 96 dp donut and 2000:790 country-map ratio; removed extra 8 dp below section headers. DOM assertions added, not rerun. | Verify fresh render, section heights, list mode and detail return positions. |
+| rpn-dashboard | Audited. Cards too short. | Verified opening idle Mexico and returning. | Selection and settings. |
+| rpn-location | Audited. Masked upper area missing. | Verified entry only. | Advanced state and SSIDs. |
+| rpn-account | Audited. Compared plan card, actions and footer. | Verified Manage Purchase opens, website omits Play. Run test opens Ping Test. | Restore and support. |
+| playAccount → rpn-purchase | Audited. Footer alignment differs. | Verified Order History opens server history. Play management simulated only on Play fixture. | Other entitlements. |
+| about | Audited. Intro text too small. | Verified tab entry only. | Tour and dialogs. |
+
+## Third pass
+
+The browser rerun below supersedes corresponding earlier findings. Build and all earlier checks passed. Extended frames ending in -full are for scroll inspection, not pixel-equivalence evidence.
+
+| State | Appearance | Behavior verified in Chromium | Next |
+|---|---|---|---|
+| alternateHome → home-allowed-alt | Audited. Distinct activity density. | Verified named render opens. | Compare full chart window. |
+| capturedHome → apps | Audited. Wider chips, still some spacing differences. | AppList filter Back discards draft, user scope applies. Search Chat then bulk Wi-Fi cancellation preserves all apps, Apply changes only Chat, row button reverses it. Alt+Left returns. | Exercise edge Back, sorting, empty and system states. |
+| firewall-universal → logs-network | Audited. Rule filtered view lacks a capture. | UniversalFirewallSettingsActivity label off, switch on, positive counter opens scoped query. Cancel retains all logs. Delete leaves unrelated history intact. Empty counter disabled. | Accessibility and other rules. |
+| network | Audited. Larger shared row typography. | TunnelSettingsActivity.restoreDefaults cancellation leaves Stall on. Restore resets Stall without clearing preferences. | Compare exact default fields for each flavor. |
+| dns-blocklists → Advanced | Simple audited. Advanced appearance blocked. | BlocklistSelectionPresenter shared tag IDs. Select Malware then remove one in Advanced, pack clears. RethinkBlocklistFragment.showApplyChangesDialog Continue and Discard leave lists unchanged. Applying Spam sets only three local tags, reopening and removing via Back → Apply restores original state. | Check all provider flows. Catalog is fictional and partial. |
+| proxy → WireGuard | Blocked for profile, include apps and delete dialogs. | WgConfigEditorActivity flow creates a disabled profile, includes Chat, retains it on return, cancels then confirms deletion. | Validate fields, conflict branches and import. |
+| stats → countries | Audited. Removed spurious active section for historical events. Map area masked. | SummaryStatisticsScreen → AppCountryMap. Pinned util/WorldMapPaths.kt converted to 167 SVG groups, highlights follow CountryMapView. Render inspected. Country and blocked IP Show All open their own metric and preserve 1h. | Detail layouts blocked. Check list mode, Close All and log links. |
+
+## Fourth pass
+
+Full build and browser run passed. The Android full manifest and full/res/navigation/app_navigation.xml resolve the six root fragments to five tabs including the two RPN branches. The website capture set has unknown provenance. The table records only the executed paths.
+
+| State | Appearance | Behavior verified in Chromium | Open evidence |
+|---|---|---|---|
+| capturedHome → RPN → Add location | Audited against rpn-dashboard | ServerSelectionFragment.onAddServerTapped focuses search. Relay enables both locations. | Confirm empty, expired and stopped branches. |
+| RPN → Mexico → Apps, Logs | rpn-location audited with full-height frame. Masked header and connection data use synthetic values. Actions and Advanced aligned, Automation still lower. | RpnConfigDetailActivity.openAppsDialog launches included apps. Adding Chat turns off catch-all, names one app, US retains separate relay. invokeNetworkLogs opens location-filtered log. | Other assignments, bulk removal, unconfigured servers and Auto conflicts. |
+| Mexico → Wi-Fi only → edit | Blocked for RpnSsidDialog. | RpnSsidState and RpnSsidDialog. Cancel leaves list empty. Case-insensitive duplicate blocked. Partial match survives return. Delete confirmation dismissed, reopened and saved. | Permission and device location branches, negative conditions. |
+| RPN → Stats | Blocked for sheet. | ServerSelectionFragment.showStatsSheet, RpnStatsBottomSheet.openConnectionLogs. All RPN logs query, Back returns to sheet. Uses 60 min per PULSE_STATS_WINDOW_MS even though caption says 24h. | Empty and error states. |
+| Settings → Language | Blocked for picker. | MiscSettingsActivity.getLocaleEntries. 34 locales from full/res/xml/locale_config.xml, Spanish selection persisted. | Only English UI copy implemented. Native dialog geometry unconfirmed. |
+| Settings → Automation → DNS | Blocked for editor. | AutomationActivity.parsePackages. Trimmed, de-duplicated and cleared list. Independent WireGuard and DNS toggles persist. DNS warning reopens editor. Reference actions read from full manifest. | Clipboard, other actions and locale layout. No intents executed. |
+| Settings → Backup & Restore | Blocked for sheet. | BackupRestoreBottomSheet. Missing file shows failure, cancellation retains state. Include logs saves current history. Restore reverts update preference and returns Home. | Single local snapshot only. Picker, migrations, worker and version outcomes unverified. |
+| running → Stats | Blocked for active connections. | Close All → Cancel retains active section. Proceed clears live flags. | Test with concurrent events. |
+| capturedHome → blocked-apps, Apps | Audited against existing references. | 15-minute allowance expires. Chromium left-edge swipe from Apps returns to Configure. | Native gestures and animation. |
+
+## Fifth pass — continuation (December 26, 2026)
+
+The following corrections are committed on `fidelity` and verified by fetching the updated files from GitHub. They are **implemented, not browser-verified** until the commands in Next action pass.
+
+| Area | Change |
+|---|---|
+| DNS blocklists | The Rethink DNS radio now opens a Rethink endpoint list. Its Add server action opens the remote/RDNS Plus blocklist editor. The On-device blocklists row continues to open the local editor, whose footer now says Apply (On-device). The screenshot test now captures the remote route and tests both scopes independently. |
+| Anti-censorship | Replaced the placeholder slider/chips with the six Android techniques (None, Auto, TCP, TCP/TLS, Desync, Hybrid) and three retry strategies (None, Auto, Always). Selecting None resets retry to None; incompatible retry choices and Proxy Lockdown restrictions follow the Android handlers. |
+| Proxy / Orbot | Removed the invented App Routing & Health section. Orbot now follows the install dialog, tunnel requirement, app inclusion, HTTP/TCP-only/TCP+HTTP/None choices and stop/manual-intervention flow. Proxy Lockdown disables Orbot and blocks custom-proxy forwarder selection without incorrectly blocking per-app inclusion. |
+| Statistics | Rechecked the source-backed geometry. Donuts are 96 dp, the country map preserves its 2000:790 aspect ratio, and the React section header's extra bottom spacing was removed. Assertions were added to the browser suite. |
+
+**Verification limitation:** GitHub writes were read back successfully. This session did not have a runnable checkout with the project's Playwright/Chromium dependencies, so no new build, lint or browser result is claimed. The global-lockdown condition is exercised through the `proxyLockdown` fixture; the user-facing Network settings toggle remains in the later Network pass. Existing historical test results remain valid only for the commits on which they were run.
+
+## Remaining queue
+
+| Order | Flow and priority checks | Capture names without .webp |
+|---|---|---|
+| 1 | Calibrate Home, tab bar and Pause. Resume must return to protected Home. Run the three early checks above, including Apps restoration. | home-allowed, home-paused |
+| 2 | Finish Home and Configure. Check blocked activity, start and stop, permissions, lockdown, mode restrictions, chart drill-down, exceptions and root Back. | home-allowed-alt, home-blocked, home-stopped, home-mode, home-interval, blocked-apps, blocked-domains, configure |
+| 3 | Apps and firewall. Check filtering, app details, Wi-Fi and mobile rules, exceptions, imports and row versus switch behavior. | apps, firewall, firewall-universal |
+| 4 | DNS. Follow provider selection, custom entries, record types and blocklist edits through Apply and Discard. | dns, dns-blocklists |
+| 5 | Proxies. Follow WireGuard creation, detail, app assignment, conflicts, Orbot, HTTP and SOCKS5. | proxy |
+| 6 | Network and preferences. Check dependent settings, diagnostics, automation, backup, restore, cancellation and failure. | network, anti-censorship, settings |
+| 7 | Stats and logs. Restore the missing country map from source assets where available. Exercise filters, detail sheets and return positions. | stats, logs-network |
+| 8 | RPN and remaining paths. Check channel and entitlement branches, location, account, purchase simulation, onboarding, About, alerts and app lock. | rpn-dashboard, rpn-location, rpn-account, rpn-purchase, about |
+
+
+At each checkpoint test affected callers, commit code and evidence together and verify the remote files. Reconcile every reachable Android destination with React before acceptance. All 26 matching renders, all conditional paths, clean rebuild, fresh browser run and zero unresolved reproducible mismatches are required for full acceptance. Missing captures remain blocked. Group capture requests by navigation path. No redesign or merge.
+
+Known gaps carried forward from main include unverified secondary screens, fonts and native motion differences, locale copy, simulated account, device and external effects. Preserve prior evidence in Git history.
+
