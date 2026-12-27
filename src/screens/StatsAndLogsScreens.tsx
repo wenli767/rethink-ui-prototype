@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { useApp } from '../store/useAppState';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useApp, useEntryId, useIsActiveEntry } from '../store/useAppState';
 import { formatBytes, resolveReasonLabel } from '../store/scenarios';
 import {
   AppTopBar,
@@ -1025,6 +1025,18 @@ export const DetailedStatsScreen: React.FC<{ metric?: string; period?: string }>
   period = '24h',
 }) => {
   const { state, popRoute, pushRoute } = useApp();
+  const entryId = useEntryId();
+  const isActive = useIsActiveEntry('stats', entryId);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const savedScrollTop = useRef(0);
+
+  // Keep the report's scroll position while a selected row's log page is on top.
+  useEffect(() => {
+    if (isActive && scrollRef.current) {
+      scrollRef.current.scrollTop = savedScrollTop.current;
+    }
+  }, [isActive]);
+
   const section = (Object.keys(SECTION_TITLES) as StatsSectionId[]).find((key) => key === metric) ??
     (metric === 'countries' ? 'most_contacted_countries' : metric === 'domains' ? 'most_contacted_domains' : 'most_allowed_apps');
   const title = SECTION_TITLES[section];
@@ -1039,7 +1051,13 @@ export const DetailedStatsScreen: React.FC<{ metric?: string; period?: string }>
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <AppTopBar title={title} subtitle={`Period: ${period}`} onBack={popRoute} />
-      <div className="flex-1 rethink-scroll pb-8 pt-3">
+      <div
+        ref={scrollRef}
+        onScroll={(event) => {
+          if (isActive) savedScrollTop.current = event.currentTarget.scrollTop;
+        }}
+        className="flex-1 rethink-scroll pb-8 pt-3"
+      >
         <SettingsCard>
           {rows.length === 0 ? (
             <div className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-secondary)' }}>

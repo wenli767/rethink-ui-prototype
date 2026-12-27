@@ -861,6 +861,8 @@ const { pathToFileURL } = require('node:url');
         { id:'a7-rpn-1439', minutesAgo:1439, rpnServer:'mx', app:3, host:'rpn-1439.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:200, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.103', upload:100, download:100 },
         { id:'a7-rpn-1440', minutesAgo:1440, rpnServer:'mx', app:3, host:'rpn-1440.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:500, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.104', upload:250, download:250 },
         { id:'a7-non-rpn', minutesAgo:10, app:3, host:'non-rpn.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:100, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.250', upload:50, download:50 },
+        { id:'a4-week-in', minutesAgo:10079, app:3, host:'week-in.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:40, kind:'dns', resolver:'r1', background:false, ip:'198.51.100.80', upload:20, download:20 },
+        { id:'a4-week-out', minutesAgo:10080, app:3, host:'week-out.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:40, kind:'dns', resolver:'r1', background:false, ip:'198.51.100.81', upload:20, download:20 },
         ...Array.from({ length: 16 }, (_, i) => ({ id:`a4-pad-${i}`, minutesAgo:20, app:3, host:`pad-${i}.example`, network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:10, kind:'connection', resolver:'r1', background:false, ip:`192.0.2.${i + 10}`, upload:5, download:5 })),
       ];
       localStorage.setItem(key, JSON.stringify(data));
@@ -902,6 +904,20 @@ const { pathToFileURL } = require('node:url');
     await txt('Most Contacted Countries').locator('..').getByText('Show All').click();
     await expectText('Most Contacted Countries');
     assert.equal(await activeView().locator('.rethink-scroll button:visible').count(), 0);
+    await back();
+
+    // A-4/A-7: the 24h and 7d summary/detail windows use the same exclusive upper bound.
+    await tap('24 hr');
+    await txt('Most Contacted Domains').locator('..').getByText('Show All').click();
+    await expectText('Period: 24h');
+    await expectText('rpn-1439.example');
+    assert.equal(await activeView().getByText('rpn-1440.example', { exact: true }).filter({ visible: true }).count(), 0);
+    await back();
+    await tap('7 day');
+    await txt('Most Contacted Domains').locator('..').getByText('Show All').click();
+    await expectText('Period: 7d');
+    await expectText('week-in.example');
+    assert.equal(await activeView().getByText('week-out.example', { exact: true }).filter({ visible: true }).count(), 0);
     await back();
 
     // A-7: RPN Stats and View connection logs agree at 24h boundary (< 1440)
