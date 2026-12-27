@@ -16,8 +16,8 @@ Keep the five primary destinations reachable across ordinary pages so users can 
 
 ## Delivery and acceptance
 
-The only generated deliverable is [rethink-standalone.html](rethink-standalone.html). Build it locally, test the actual file and commit it with its source. Screenshot workflows are retired. Preserve the original evidence in its tags.
+The only generated deliverable is [rethink-standalone.html](rethink-standalone.html). Build it locally, test the actual file and commit it with its source. The [UI fidelity and Pages workflow](.github/workflows/ui-fidelity.yml) publishes the verified committed HTML as `index.html` for the public interactive GitHub Pages preview when both clean-build integrity and Chromium tests pass. Pages is a preview, not a release or owner approval. Screenshot workflows are retired. Preserve the original evidence in its tags.
 
 The owner approves design milestones. Compare equivalent tasks and report regressions, evidence limits and tradeoffs. A working mockup demonstrates interaction intent. The Android fork must independently verify native behavior. See the [redesign plan](UI_UX_REDESIGN_PLAN.md) and [current handoff](CHECKLIST.md).
 
-Seek maintainer feedback once the interactive design is ready, before extensive native work. Public comparison deployment, contact with the upstream project and pull requests require separate owner authorization.
+Seek maintainer feedback once the interactive design is ready, before extensive native work. The owner authorized this repository's GitHub Pages prototype preview on 2026-12-27. Other public deployments, contact with the upstream project and pull requests require separate owner authorization.
