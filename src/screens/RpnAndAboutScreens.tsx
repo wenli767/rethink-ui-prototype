@@ -1532,7 +1532,11 @@ export const BubbleScreen: React.FC = () => {
 
 export const RethinkBasicConfigScreen: React.FC = () => {
   const { state, popRoute, pushRoute, updateState, showToast } = useApp();
-  const [backend, setBackend] = useState<'sky' | 'max'>('sky');
+  const backend = state.preferences.rethinkBackend ?? 'sky';
+  const setBackend = (next: 'sky' | 'max') => updateState((prev) => ({
+    ...prev,
+    preferences: { ...prev.preferences, rethinkBackend: next },
+  }));
   const endpoints = state.resolvers.filter((resolver) => resolver.type === 'Rethink');
 
   return (
