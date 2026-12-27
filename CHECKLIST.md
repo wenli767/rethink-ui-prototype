@@ -1,8 +1,14 @@
 # Rethink UI · current handoff
 
-**Next — Reviewer (GPT-6).** Sync `rethink-standalone.html` and `tests/fidelity.cjs` (plus this checklist) to `main` and rerun `.github/workflows/ui-fidelity.yml`. **Note before pushing:** this workspace lacks `package-lock.json` (uses `bun.lock`), so the rebuilt production bundle here is `911.35 kB` (`911,353` bytes) vs GitHub Actions' `911.32 kB`; if the workflow's `cmp` flags that ~32-byte lockfile delta, regenerate `rethink-standalone.html` in the synced repo via `npm ci && env -u NODE_ENV npm run build` and commit it alongside `tests/fidelity.cjs`. Preserve v1.6 UI scope and keep version `1.5.0` until approved.
+**Next — Implementer (AI Studio).** Resolve V-3 below: trace the later DNS navigation test after the capturedHome scenario reset, determine whether it is a stale test assumption or actual route bug, and make only the necessary test or UI fix. Commit with the same v1.6 scope and version `1.5.0`; GitHub Actions will rerun automatically. Return to Reviewer for full Chromium verification.
 
-## v1.6 · Navigation · Pending review (V-1 and V-2 fixed)
+## v1.6 · Navigation · Needs implementation (V-3 browser check)
+
+**Reviewer verification on GitHub Actions [run #3](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52087083659), commit `95f9332`, 2026-12-27:** `npm ci`, `tsc --noEmit`, production build and committed-standalone byte comparison all **passed** (`STANDALONE_MATCH=true`); Playwright/Chromium installed successfully. Earlier V-1 and V-2 blockers are resolved as evidenced by the runner. The browser suite progressed through Home, Pause, root navigation, RPN, permissions, blocked apps/domains, Configure, firewall, DNS, proxy, anti-censorship, network, settings, logs, Stats, About, RPN purchase and Stats country map / Show All tests.
+
+- **V-3 · Open — Later DNS navigation test times out at `tests/fidelity.cjs:310`.** After `scenario('capturedHome'); tap('Configure'); click('DNS')`, the test calls `click('Rethink DNS')`, but Playwright reports **no visible exact text match** within 3,200 ms. `DnsDetailScreen` defines the row unconditionally, so this needs **actual route/DOM diagnostics**, not an assumed app bug. Confirm current tab, active route, visible heading and the clicked DNS element immediately after scenario reset and navigation; determine whether a stale/ambiguous selector, reset state or actual routing failure is responsible. Fix only the demonstrated cause, preserve retained tab stacks and add a targeted regression assertion. The full suite stopped here, so later N-1–N-3 assertions and final v1.6 acceptance remain unverified.
+
+
 
 **GitHub Actions reviewer evidence, 2026-12-27:** [Run 1](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52086161604) and [Run 2](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52086249348) on workflow commit `17f296d`. The [UI fidelity workflow](.github/workflows/ui-fidelity.yml) now tests on relevant code pushes or manual dispatch; Markdown-only commits do not trigger it. It never publishes HTML or screenshots.
 
