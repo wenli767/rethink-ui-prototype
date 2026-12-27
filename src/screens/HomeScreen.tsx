@@ -52,11 +52,19 @@ export const HomeScreen: React.FC = () => {
     openOverlay,
     startVpnFlow,
     pauseVpn,
+    resumeVpn,
     openHomeProxyRoute,
     setDemoOpen,
     closeTopOverlay,
     showToast,
   } = useApp();
+
+  const formatCountdown = (sec: number) => {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  };
 
   const running = state.service === 'running';
   const firewallActive = running && state.mode !== 'dns';
@@ -374,10 +382,52 @@ export const HomeScreen: React.FC = () => {
         </header>
         <div className="home-pair">{dnsCard}{appsCard}</div>
         <div className="home-pair home-protection">{rulesCard}{proxyCard}</div>
+        {state.service === 'paused' && (
+          <div
+            className="mx-3 mt-1 mb-2 rounded-2xl px-4 py-3 flex items-center justify-between gap-3"
+            style={{
+              backgroundColor: 'var(--surface-container)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold" style={{ color: 'var(--accent-warning)' }}>
+                Paused · <span className="font-mono-num">{formatCountdown(state.secondsRemaining ?? 900)}</span>
+              </div>
+              <div className="text-[12px] truncate" style={{ color: 'var(--text-secondary)' }}>
+                Protection resumes automatically
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => pushRoute({ name: 'pause' })}
+                className="px-3 py-2 rounded-full text-[12px] font-medium cursor-pointer active:opacity-80"
+                style={{
+                  backgroundColor: 'var(--surface-variant)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                Reopen
+              </button>
+              <button
+                type="button"
+                onClick={resumeVpn}
+                className="px-3 py-2 rounded-full text-[12px] font-semibold cursor-pointer active:opacity-80"
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--text-on-primary)',
+                }}
+              >
+                Resume
+              </button>
+            </div>
+          </div>
+        )}
         {running && state.logging ? <HomeActivity /> :
-          <button className="home-inactive" onClick={() => openOverlay({type:'firewallAssistSheet'})}>
+          <button className="home-inactive" onClick={() => pushRoute({ name: 'firewallAssist' })}>
             <Icon name="ic_firewall_bubble" size={22} />
-            {running ? 'Logging is disabled' : 'Protection is inactive'} ›
+            {running ? 'Logging is disabled' : state.service === 'paused' ? 'Protection is paused' : 'Protection is inactive'} ›
           </button>}
       </div>
 

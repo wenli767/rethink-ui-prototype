@@ -448,7 +448,7 @@ export const SummaryStatsScreen: React.FC = () => {
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <div
         className="flex-1 rethink-scroll"
-        style={{ paddingTop: 15, paddingBottom: 100 }}
+        style={{ paddingTop: 15, paddingBottom: 24 }}
       >
         {/* Header matching SummaryStatisticsScreen.kt.txt lines 55-83 */}
         <div
@@ -914,7 +914,12 @@ export const SummaryStatsScreen: React.FC = () => {
 };
 
 export const SummaryStatsFilterSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { dataEpoch, openOverlay, closeTopOverlay } = useApp();
   const { selected, apply } = useStatsFilters();
+  const [baseSnapshot, setBaseSnapshot] = useState(() => ({
+    epoch: dataEpoch,
+    sig: [...selected].sort().join(','),
+  }));
   const [draft, setDraft] = useState<Set<StatsSectionFilter>>(() => new Set(selected));
 
   const toggle = (f: StatsSectionFilter) => {
@@ -924,6 +929,44 @@ export const SummaryStatsFilterSheet: React.FC<{ onClose: () => void }> = ({ onC
       else next.add(f);
       return next;
     });
+  };
+
+  const commit = () => {
+    apply(draft.size === 0 ? new Set(ALL_SECTION_FILTERS) : draft);
+    onClose();
+  };
+
+  const handleApply = () => {
+    const currentSig = [...selected].sort().join(',');
+    if (dataEpoch !== baseSnapshot.epoch || currentSig !== baseSnapshot.sig) {
+      openOverlay({
+        type: 'dialog',
+        title: 'Filters changed',
+        message: 'Summary stats filters changed while this sheet was open.',
+        actions: [
+          { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+          {
+            label: 'Reload latest',
+            variant: 'neutral',
+            onClick: () => {
+              closeTopOverlay();
+              setBaseSnapshot({ epoch: dataEpoch, sig: currentSig });
+              setDraft(new Set(selected));
+            },
+          },
+          {
+            label: 'Overwrite',
+            variant: 'primary',
+            onClick: () => {
+              closeTopOverlay();
+              commit();
+            },
+          },
+        ],
+      });
+      return;
+    }
+    commit();
   };
 
   return (
@@ -962,10 +1005,7 @@ export const SummaryStatsFilterSheet: React.FC<{ onClose: () => void }> = ({ onC
 
         <button
           type="button"
-          onClick={() => {
-            apply(draft.size === 0 ? new Set(ALL_SECTION_FILTERS) : draft);
-            onClose();
-          }}
+          onClick={handleApply}
           className="w-full py-2.5 rounded-full text-sm font-medium cursor-pointer active:opacity-85"
           style={{
             marginTop: 16,
@@ -1036,7 +1076,25 @@ export const NetworkLogsScreen: React.FC<{
   initialTab?: 'network' | 'dns' | 'rethink' | 'wireguard';
   appId?: number;
   filterDecision?: string;
-}> = ({ initialTab = 'network', appId, filterDecision, rule, rpnServer }) => {
+  host?: string;
+  ip?: string;
+  minAgoStart?: number;
+  minAgoEnd?: number;
+  windowLabel?: string;
+  eventId?: string;
+}> = ({
+  initialTab = 'network',
+  appId,
+  filterDecision,
+  rule,
+  rpnServer,
+  host,
+  ip,
+  minAgoStart,
+  minAgoEnd,
+  windowLabel,
+  eventId,
+}) => {
   const { state, popRoute, pushRoute, openOverlay, closeTopOverlay, updateState, showToast } = useApp();
   const [tab, setTab] = useState<'network' | 'dns' | 'rethink' | 'wireguard'>(initialTab);
   const [search, setSearch] = useState(rule ? 'rule:' + rule : rpnServer ? 'rpn:' + rpnServer : '');
@@ -1044,11 +1102,26 @@ export const NetworkLogsScreen: React.FC<{
   const [decisionFilter, setDecisionFilter] = useState<'all' | 'allowed' | 'blocked'>(
     filterDecision === 'blocked' ? 'blocked' : filterDecision === 'allowed' ? 'allowed' : 'all'
   );
+  const [scopeAppId, setScopeAppId] = useState<number | undefined>(appId);
+  const [scopeHost, setScopeHost] = useState<string | undefined>(host);
+  const [scopeIp, setScopeIp] = useState<string | undefined>(ip);
+  const [scopeWindow, setScopeWindow] = useState<{ start?: number; end?: number; label?: string } | null>(
+    minAgoStart !== undefined || minAgoEnd !== undefined
+      ? { start: minAgoStart, end: minAgoEnd, label: windowLabel }
+      : null
+  );
+  const [focusedEventId, setFocusedEventId] = useState<string | undefined>(eventId);
 
   const items = useMemo(() => {
     const q = search.trim().toLowerCase();
     return state.history.filter((h) => {
-      if (appId !== undefined && h.app !== appId) return false;
+      if (scopeAppId !== undefined && h.app !== scopeAppId) return false;
+      if (scopeHost && h.host.toLowerCase() !== scopeHost.toLowerCase()) return false;
+      if (scopeIp && h.ip !== scopeIp) return false;
+      if (scopeWindow) {
+        if (scopeWindow.start !== undefined && h.minutesAgo < scopeWindow.start) return false;
+        if (scopeWindow.end !== undefined && h.minutesAgo >= scopeWindow.end) return false;
+      }
       if (tab === 'network' && h.kind !== 'connection') return false;
       if (tab === 'dns' && h.kind !== 'dns') return false;
       if (tab === 'rethink' && h.decision !== 'blocked') return false;
@@ -1065,11 +1138,14 @@ export const NetworkLogsScreen: React.FC<{
       }
       return true;
     });
-  }, [state.history, state.apps, state.profiles, appId, tab, decisionFilter, search]);
+  }, [state.history, state.apps, state.profiles, scopeAppId, scopeHost, scopeIp, scopeWindow, tab, decisionFilter, search]);
+
+  const scopedAppName = scopeAppId !== undefined ? state.apps.find((a) => a.id === scopeAppId)?.name ?? `App ${scopeAppId}` : null;
+  const hasScopeChips = Boolean(scopedAppName || scopeHost || scopeIp || scopeWindow);
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      {/* Primary tab bar matching logs-network.webp: Network | DNS + Android icon right */}
+      {/* Primary tab bar matching logs-network.webp: visible Back + Network | DNS + Android icon right */}
       <div
         className="flex items-center px-1 shrink-0"
         style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--divider)' }}
@@ -1078,10 +1154,12 @@ export const NetworkLogsScreen: React.FC<{
           type="button"
           onClick={popRoute}
           aria-label="Back"
-          className="sr-only focus:not-sr-only"
+          className="flex items-center justify-center size-12 shrink-0 rounded-full cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           style={{ color: 'var(--text-primary)' }}
         >
-          <Icon name="ic_arrow_back" size={22} />
+          <span className="inline-flex rtl:-scale-x-100">
+            <Icon name="ic_arrow_back" size={22} />
+          </span>
         </button>
         <div className="flex flex-1 items-center">
           {(
@@ -1205,6 +1283,38 @@ export const NetworkLogsScreen: React.FC<{
             />
           </div>
         )}
+        {hasScopeChips && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {scopedAppName && (
+              <SegmentedChip
+                label={`${scopedAppName} ×`}
+                selected
+                onClick={() => { setScopeAppId(undefined); setFocusedEventId(undefined); }}
+              />
+            )}
+            {scopeHost && (
+              <SegmentedChip
+                label={`${scopeHost} ×`}
+                selected
+                onClick={() => { setScopeHost(undefined); setFocusedEventId(undefined); }}
+              />
+            )}
+            {scopeIp && (
+              <SegmentedChip
+                label={`${scopeIp} ×`}
+                selected
+                onClick={() => { setScopeIp(undefined); setFocusedEventId(undefined); }}
+              />
+            )}
+            {scopeWindow && (
+              <SegmentedChip
+                label={`${scopeWindow.label ?? `${scopeWindow.start ?? 0}–${scopeWindow.end ?? '∞'}m`} ×`}
+                selected
+                onClick={() => setScopeWindow(null)}
+              />
+            )}
+          </div>
+        )}
       </div>
 
       {/* Full-width stacked rows separated by thin dividers */}
@@ -1234,14 +1344,16 @@ export const NetworkLogsScreen: React.FC<{
               const protocol = evt.kind === 'dns' || evt.universalRule === 'blockUDP' ? 'UDP' : 'TCP';
               const countryCode = inferLogCountry(evt);
               const clock = formatLogClock(state.scenarioStartedAt ?? Date.now(), evt.minutesAgo, idx);
+              const isFocused = focusedEventId === evt.id;
               return (
                 <button
                   key={evt.id}
                   type="button"
-                  onClick={() => openOverlay({ type: 'connTrackerSheet', eventId: evt.id })}
+                  onClick={() => pushRoute({ name: 'connTracker', eventId: evt.id })}
                   className="w-full min-h-[104px] px-3.5 py-3.5 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
                   style={{
-                    borderLeft: isBlocked ? '2px solid var(--accent-bad)' : '2px solid transparent',
+                    backgroundColor: isFocused ? 'var(--chip-bg-highlight)' : undefined,
+                    borderLeft: isBlocked ? '2px solid var(--accent-bad)' : isFocused ? '2px solid var(--accent)' : '2px solid transparent',
                     borderBottom: '1px solid var(--divider)',
                   }}
                 >
@@ -1323,20 +1435,18 @@ export const NetworkLogsScreen: React.FC<{
   );
 };
 
-export const ConnTrackerBottomSheet: React.FC<{ eventId: string; onClose: () => void }> = ({
-  eventId,
-  onClose,
-}) => {
-  const { state, addOrUpdateRule, pushRoute, showToast } = useApp();
+export const ConnTrackerScreen: React.FC<{ eventId: string }> = ({ eventId }) => {
+  const { state, popRoute, addOrUpdateRule, pushRoute, showToast } = useApp();
   const evt: HistoryEvent | undefined = state.history.find((h) => h.id === eventId);
 
   if (!evt) {
     return (
-      <BottomSheet title="Connection Details" onClose={onClose}>
-        <div className="text-xs py-4" style={{ color: 'var(--text-secondary)' }}>
+      <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
+        <AppTopBar title="Connection Details" onBack={popRoute} />
+        <div className="p-6 text-sm" style={{ color: 'var(--text-secondary)' }}>
           Log entry is no longer available.
         </div>
-      </BottomSheet>
+      </div>
     );
   }
 
@@ -1344,8 +1454,13 @@ export const ConnTrackerBottomSheet: React.FC<{ eventId: string; onClose: () => 
   const reasonLabel = resolveReasonLabel(state, evt.reasonId, evt.reason);
 
   return (
-    <BottomSheet title={evt.host} onClose={onClose}>
-      <div className="space-y-3 py-1">
+    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
+      <AppTopBar
+        title={evt.host}
+        subtitle={`${app?.name ?? `App ${evt.app}`} · ${evt.ip}`}
+        onBack={popRoute}
+      />
+      <div className="flex-1 rethink-scroll px-4 pt-3 pb-8 space-y-4">
         <div className="flex items-center gap-3">
           <AppIconBadge name={app?.name ?? 'A'} appId={evt.app} size={40} rounded="squircle" />
           <div className="min-w-0 flex-1">
@@ -1367,7 +1482,7 @@ export const ConnTrackerBottomSheet: React.FC<{ eventId: string; onClose: () => 
           </span>
         </div>
 
-        <div className="rounded-2xl p-3.5 space-y-2 text-xs" style={{ backgroundColor: 'var(--surface-variant)' }}>
+        <div className="rounded-2xl p-3.5 space-y-2 text-xs" style={{ backgroundColor: 'var(--surface-container)' }}>
           <div className="flex justify-between">
             <span style={{ color: 'var(--text-secondary)' }}>Decision reason</span>
             <span className="font-medium text-right" style={{ color: 'var(--text-primary)' }}>{reasonLabel}</span>
@@ -1403,7 +1518,7 @@ export const ConnTrackerBottomSheet: React.FC<{ eventId: string; onClose: () => 
                 action: 'allow',
               });
               showToast(`Allowed ${evt.host} for ${app?.name ?? 'app'}`);
-              onClose();
+              popRoute();
             }}
             className="w-full py-2.5 rounded-full text-sm font-semibold cursor-pointer"
             style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
@@ -1420,7 +1535,7 @@ export const ConnTrackerBottomSheet: React.FC<{ eventId: string; onClose: () => 
                 action: 'block',
               });
               showToast(`Blocked ${evt.host} for ${app?.name ?? 'app'}`);
-              onClose();
+              popRoute();
             }}
             className="w-full py-2.5 rounded-full text-sm font-medium cursor-pointer"
             style={{ backgroundColor: 'var(--chip-negative-bg)', color: 'var(--accent-bad)' }}
@@ -1429,10 +1544,7 @@ export const ConnTrackerBottomSheet: React.FC<{ eventId: string; onClose: () => 
           </button>
           <button
             type="button"
-            onClick={() => {
-              onClose();
-              pushRoute({ name: 'appInfo', appId: evt.app });
-            }}
+            onClick={() => pushRoute({ name: 'appInfo', appId: evt.app })}
             className="w-full py-2 rounded-full text-xs font-medium cursor-pointer"
             style={{ color: 'var(--accent)' }}
           >
@@ -1440,7 +1552,7 @@ export const ConnTrackerBottomSheet: React.FC<{ eventId: string; onClose: () => 
           </button>
         </div>
       </div>
-    </BottomSheet>
+    </div>
   );
 };
 

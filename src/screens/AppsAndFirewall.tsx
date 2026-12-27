@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useApp } from '../store/useAppState';
+import { useApp, useDraftGuard } from '../store/useAppState';
 import {
   AppTopBar,
   BottomSheet,
@@ -64,17 +64,18 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <div
-        className="flex items-center gap-2 mx-2 mt-1 px-3 pt-2.5 pb-2 shrink-0 rounded-t-xl bg-[var(--surface-container)]"
-        
+        className="flex items-center gap-1 mx-2 mt-1 pl-1 pr-3 pt-2 pb-2 shrink-0 rounded-t-xl bg-[var(--surface-container)]"
       >
         <button
           type="button"
           onClick={popRoute}
           aria-label="Back"
-          className="sr-only focus:not-sr-only"
+          className="flex items-center justify-center size-12 shrink-0 rounded-full cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           style={{ color: 'var(--text-primary)' }}
         >
-          <Icon name="ic_arrow_back" size={22} />
+          <span className="inline-flex rtl:-scale-x-100">
+            <Icon name="ic_arrow_back" size={22} />
+          </span>
         </button>
         <div
           className="flex-1 flex items-center gap-2 px-3.5 rounded-full"
@@ -350,7 +351,7 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
 };
 
 export const AppInfoScreen: React.FC<{ appId: number }> = ({ appId }) => {
-  const { state, popRoute, pushRoute, updateAppPolicy, openOverlay, showToast } = useApp();
+  const { state, popRoute, pushRoute, updateAppPolicy, showToast } = useApp();
   const app = state.apps.find((a) => a.id === appId);
   if (!app) {
     return (
@@ -459,14 +460,14 @@ export const AppInfoScreen: React.FC<{ appId: number }> = ({ appId }) => {
             title="Domain rules"
             description={`${domainRules.length} scoped rules`}
             chevron
-            onClick={() => openOverlay({ type: 'appRuleSheet', appId: app.id, kind: 'domain' })}
+            onClick={() => pushRoute({ name: 'customRules', tab: 'domain', scope: 'APP_SPECIFIC_RULES', appId: app.id })}
           />
           <SettingsRow
             icon="universal_ip_rule"
             title="IP rules"
             description={`${ipRules.length} scoped rules`}
             chevron
-            onClick={() => openOverlay({ type: 'appRuleSheet', appId: app.id, kind: 'ip' })}
+            onClick={() => pushRoute({ name: 'customRules', tab: 'ip', scope: 'APP_SPECIFIC_RULES', appId: app.id })}
           />
           <SettingsRow
             icon="ic_logs_accent"
@@ -481,106 +482,11 @@ export const AppInfoScreen: React.FC<{ appId: number }> = ({ appId }) => {
   );
 };
 
-export const AppRuleSheet: React.FC<{ appId: number; kind: 'domain' | 'ip'; onClose: () => void }> = ({
-  appId,
-  kind,
-  onClose,
-}) => {
-  const { state, addOrUpdateRule, deleteRule, showToast } = useApp();
-  const app = state.apps.find((a) => a.id === appId);
-  const rules = state.rules.filter((r) => r.app === appId && r.scope === kind);
-  const [match, setMatch] = useState('');
-  const [action, setAction] = useState<RuleAction>('allow');
-
-  const handleAdd = () => {
-    const trimmed = match.trim();
-    if (!trimmed) {
-      showToast(`Enter a ${kind} first`);
-      return;
-    }
-    addOrUpdateRule({ app: appId, scope: kind, match: trimmed, action });
-    setMatch('');
-    showToast(`Saved ${action} rule for ${app?.name ?? 'app'}`);
-  };
-
-  return (
-    <BottomSheet title={`${app?.name ?? 'App'} · ${kind === 'domain' ? 'Domain' : 'IP'} rules`} onClose={onClose}>
-      <div className="flex gap-2 mb-3">
-        <input
-          type="text"
-          value={match}
-          onChange={(e) => setMatch(e.target.value)}
-          placeholder={kind === 'domain' ? 'ads.example' : '198.51.100.4'}
-          className="flex-1 px-3 py-2 rounded-xl text-sm outline-none"
-          style={{
-            backgroundColor: 'var(--surface-variant)',
-            color: 'var(--text-primary)',
-            border: '1px solid var(--border-subtle)',
-          }}
-        />
-        <select
-          value={action}
-          onChange={(e) => setAction(e.target.value as RuleAction)}
-          className="px-2 py-2 rounded-xl text-xs font-medium outline-none"
-          style={{
-            backgroundColor: 'var(--surface-variant)',
-            color: 'var(--text-primary)',
-            border: '1px solid var(--border-subtle)',
-          }}
-        >
-          <option value="allow">Allow</option>
-          <option value="block">Block</option>
-        </select>
-        <button
-          type="button"
-          onClick={handleAdd}
-          className="px-3 py-2 rounded-xl text-xs font-medium cursor-pointer"
-          style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
-        >
-          Add
-        </button>
-      </div>
-
-      {rules.length === 0 ? (
-        <div className="py-6 text-center text-xs" style={{ color: 'var(--text-secondary)' }}>
-          No per-app {kind} rules yet.
-        </div>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {rules.map((r) => (
-            <div
-              key={r.id}
-              className="flex items-center gap-3 p-3 rounded-xl"
-              style={{ backgroundColor: 'var(--surface-variant)' }}
-            >
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-mono-num truncate">{r.match}</div>
-                <div className="text-[11px]" style={{ color: r.action === 'allow' ? 'var(--chip-positive-text)' : 'var(--accent-bad)' }}>
-                  {r.action.toUpperCase()} · scoped to {app?.name ?? `App ${appId}`}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => deleteRule(r.id)}
-                className="p-2 cursor-pointer"
-                style={{ color: 'var(--text-secondary)' }}
-                aria-label="Delete rule"
-              >
-                <Icon name="ic_delete" size={18} />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </BottomSheet>
-  );
-};
-
 export const FirewallSettingsScreen: React.FC = () => {
   const { popRoute, pushRoute } = useApp();
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
+      <AppTopBar title="Firewall" onBack={popRoute} />
       <div className="flex-1 rethink-scroll pb-8 pt-0">
         <GroupLabel>Universal</GroupLabel>
         <SettingsCard paddingVertical={2}>
@@ -663,8 +569,9 @@ export const UniversalFirewallScreen: React.FC = () => {
     updateState(prev => ({...prev,globalPolicies:{...prev.globalPolicies,[key]:!prev.globalPolicies[key]}}));
   };
   return (
-    <div className="h-full rethink-scroll pb-6">
-      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
+    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
+      <AppTopBar title="Universal firewall" onBack={popRoute} />
+      <div className="flex-1 rethink-scroll pb-6">
       <GroupLabel>Universal</GroupLabel>
       <p className="px-4 py-2 text-[13.5px] leading-snug text-[var(--text-secondary)]">
         Apply firewall rules on all applications based on device events, for example, firewall when the device is locked or when a particular app is not in use.
@@ -686,39 +593,67 @@ export const UniversalFirewallScreen: React.FC = () => {
           </button>
         </div>;
       })}
+      </div>
     </div>
   );
 };
+
+function isValidIpv4(value: string): boolean {
+  const parts = value.split('.');
+  if (parts.length !== 4) return false;
+  return parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) >= 0 && Number(p) <= 255);
+}
+
+const DOMAIN_RE = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$/i;
 
 export const CustomRulesScreen: React.FC<{
   initialTab?: 'ip' | 'domain';
   scope: 'ALL_RULES' | 'APP_SPECIFIC_RULES';
   appId: number | null;
 }> = ({ initialTab = 'ip', scope, appId }) => {
-  const { state, popRoute, addOrUpdateRule, deleteRule, openOverlay, showToast } = useApp();
+  const { state, popRoute, pushRoute, addOrUpdateRule, deleteRule, showToast } = useApp();
   const [tab, setTab] = useState<'ip' | 'domain'>(initialTab);
   const [newMatch, setNewMatch] = useState('');
   const [newPort, setNewPort] = useState('');
   const [newAction, setNewAction] = useState<RuleAction>('block');
-  const [selectedApp, setSelectedApp] = useState<number | null>(appId);
+  const [selectedApp, setSelectedApp] = useState<number | null>(
+    scope === 'ALL_RULES' ? (appId ?? state.apps[0]?.id ?? null) : appId
+  );
+
+  const isUniversal = scope === 'APP_SPECIFIC_RULES' && appId === null;
+  const isLockedApp = scope === 'APP_SPECIFIC_RULES' && appId !== null;
+  const lockedApp = isLockedApp ? state.apps.find((a) => a.id === appId) ?? null : null;
+  const targetAppId = isUniversal
+    ? null
+    : isLockedApp
+    ? (lockedApp ? lockedApp.id : null)
+    : (state.apps.some((a) => a.id === selectedApp) ? selectedApp : state.apps[0]?.id ?? null);
 
   const visibleRules = useMemo(() => {
     return state.rules.filter((r) => {
       if (r.scope !== tab) return false;
-      if (scope === 'APP_SPECIFIC_RULES') return r.app === appId;
+      if (isUniversal) return r.app === null;
+      if (isLockedApp) return r.app === appId;
       return r.app !== null;
     });
-  }, [state.rules, tab, scope, appId]);
+  }, [state.rules, tab, isUniversal, isLockedApp, appId]);
 
   const handleAdd = () => {
-    const m = newMatch.trim();
-    if (!m) {
-      showToast(`Enter a valid ${tab}`);
+    if (isLockedApp && !lockedApp) {
+      showToast('Target app no longer exists');
       return;
     }
-    const targetApp = scope === 'APP_SPECIFIC_RULES' ? appId : selectedApp ?? state.apps[0]?.id ?? null;
+    if (scope === 'ALL_RULES' && targetAppId === null) {
+      showToast('Choose a target app first');
+      return;
+    }
+    const m = newMatch.trim();
+    if (!m || (tab === 'ip' ? !isValidIpv4(m) : !DOMAIN_RE.test(m))) {
+      showToast(tab === 'ip' ? 'Enter a valid IPv4 address' : 'Enter a valid domain');
+      return;
+    }
     addOrUpdateRule({
-      app: targetApp,
+      app: targetAppId,
       scope: tab,
       match: m,
       port: tab === 'ip' && newPort ? Number(newPort) : undefined,
@@ -729,17 +664,36 @@ export const CustomRulesScreen: React.FC<{
     showToast(`Rule added (${newAction})`);
   };
 
+  const title = isUniversal
+    ? 'Universal IP & Domain rules'
+    : isLockedApp
+    ? `${lockedApp?.name ?? 'Missing app'} rules`
+    : 'Per app IP / Domain rules';
+  const subtitle = isUniversal
+    ? 'Applies to all apps'
+    : isLockedApp
+    ? (lockedApp ? `Scoped to ${lockedApp.name}` : 'App not found')
+    : 'Choose target app per rule';
+
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <AppTopBar
-        title={scope === 'ALL_RULES' ? 'Per app IP / Domain rules' : 'Universal IP & Domain rules'}
-        subtitle={scope === 'ALL_RULES' ? 'ALL_RULES · scoped' : 'APP_SPECIFIC_RULES · UID_EVERYBODY'}
+        title={title}
+        subtitle={subtitle}
         onBack={popRoute}
         actions={
           <button
             type="button"
-            onClick={() => openOverlay({ type: 'rulesImportSheet', appId, kind: tab })}
-            className="px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer"
+            disabled={isLockedApp && !lockedApp}
+            onClick={() =>
+              pushRoute({
+                name: 'rulesImport',
+                scope,
+                appId: isUniversal ? null : isLockedApp ? appId : targetAppId,
+                kind: tab,
+              })
+            }
+            className="px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
             style={{ backgroundColor: 'var(--surface-container)', color: 'var(--accent)' }}
           >
             Import
@@ -882,94 +836,285 @@ export const CustomRulesScreen: React.FC<{
   );
 };
 
-export const RulesImportSheet: React.FC<{
+export const RulesImportScreen: React.FC<{
+  scope: 'ALL_RULES' | 'APP_SPECIFIC_RULES';
   appId: number | null;
   kind: 'ip' | 'domain';
-  onClose: () => void;
-}> = ({ appId, kind, onClose }) => {
-  const { state, addOrUpdateRule, showToast } = useApp();
-  const [text, setText] = useState(
-    kind === 'domain' ? 'ads.example\ntracking.example\ninvalid domain!!' : '198.51.100.4\n203.0.113.20\nnot-an-ip'
-  );
-  const [result, setResult] = useState<{ valid: string[]; dup: string[]; invalid: string[] } | null>(null);
+}> = ({ scope, appId, kind }) => {
+  const { state, dataEpoch, popRoute, addOrUpdateRule, openOverlay, closeTopOverlay, showToast } = useApp();
+  const isUniversal = scope === 'APP_SPECIFIC_RULES' && appId === null;
+  const isLockedApp = scope === 'APP_SPECIFIC_RULES' && appId !== null;
+  const initialTargetApp = isUniversal
+    ? null
+    : isLockedApp
+    ? appId
+    : (appId !== null && state.apps.some((a) => a.id === appId) ? appId : state.apps[0]?.id ?? null);
+
+  const [selectedApp, setSelectedApp] = useState<number | null>(initialTargetApp);
+  const effectiveAppId = isUniversal ? null : isLockedApp ? appId : selectedApp;
+  const targetApp = effectiveAppId === null ? null : state.apps.find((a) => a.id === effectiveAppId) ?? null;
+  const targetMissing = !isUniversal && !targetApp;
+
+  const initialText =
+    kind === 'domain'
+      ? 'ads.example\ntracking.example\ninvalid domain!!'
+      : '198.51.100.4\n203.0.113.20\nnot-an-ip';
+  const [text, setText] = useState(initialText);
+  const [dirty, setDirty] = useState(false);
+
+  const getRulesSignature = (target: number | null) =>
+    state.rules
+      .filter((r) => r.scope === kind && r.app === target)
+      .map((r) => `${r.id}:${r.match}:${r.action}`)
+      .sort()
+      .join('|');
+
+  const [result, setResult] = useState<{
+    targetAppId: number | null;
+    targetLabel: string;
+    valid: string[];
+    dup: string[];
+    invalid: string[];
+    epoch: number;
+    rulesSig: string;
+  } | null>(null);
+
+  const confirmDiscard = () => {
+    openOverlay({
+      type: 'dialog',
+      title: 'Discard import draft?',
+      message: 'You have unimported edits. Leave without importing them?',
+      actions: [
+        { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+        {
+          label: 'Discard',
+          variant: 'danger',
+          onClick: () => {
+            closeTopOverlay();
+            popRoute();
+          },
+        },
+      ],
+    });
+  };
+
+  useDraftGuard(dirty, confirmDiscard);
+
+  const handleCancel = () => {
+    if (dirty) confirmDiscard();
+    else popRoute();
+  };
 
   const preview = () => {
+    if (targetMissing) {
+      showToast('Target app is no longer available');
+      return;
+    }
     const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
     const valid: string[] = [];
     const dup: string[] = [];
     const invalid: string[] = [];
-    const ipRe = /^\d{1,3}(\.\d{1,3}){3}$/;
-    const domRe = /^[a-z0-9.-]+\.[a-z]{2,}$/i;
+    const seen = new Set<string>();
 
     for (const l of lines) {
-      const ok = kind === 'ip' ? ipRe.test(l) : domRe.test(l);
+      const ok = kind === 'ip' ? isValidIpv4(l) : DOMAIN_RE.test(l);
+      const norm = kind === 'domain' ? l.toLowerCase() : l;
       if (!ok) {
         invalid.push(l);
-      } else if (state.rules.some((r) => r.app === appId && r.scope === kind && r.match === l)) {
+      } else if (
+        seen.has(norm) ||
+        state.rules.some(
+          (r) => r.app === effectiveAppId && r.scope === kind && r.match?.toLowerCase() === norm
+        )
+      ) {
         dup.push(l);
       } else {
+        seen.add(norm);
         valid.push(l);
       }
     }
-    setResult({ valid, dup, invalid });
+    setResult({
+      targetAppId: effectiveAppId,
+      targetLabel: isUniversal ? 'All apps (universal)' : targetApp?.name ?? `App ${effectiveAppId}`,
+      valid,
+      dup,
+      invalid,
+      epoch: dataEpoch,
+      rulesSig: getRulesSignature(effectiveAppId),
+    });
   };
 
   const commit = () => {
     if (!result) return;
-    result.valid.forEach((m) => addOrUpdateRule({ app: appId, scope: kind, match: m, action: 'block' }));
-    showToast(`Imported ${result.valid.length} rules (${result.dup.length} dup, ${result.invalid.length} invalid)`);
-    onClose();
+    const stillValidTarget =
+      result.targetAppId === null || state.apps.some((a) => a.id === result.targetAppId);
+    if (!stillValidTarget) {
+      openOverlay({
+        type: 'dialog',
+        title: 'Target app unavailable',
+        message: 'The app selected for this import no longer exists. Nothing was imported.',
+        actions: [{ label: 'OK', variant: 'primary', onClick: closeTopOverlay }],
+      });
+      setResult(null);
+      return;
+    }
+    const currentSig = getRulesSignature(result.targetAppId);
+    if (dataEpoch !== result.epoch || currentSig !== result.rulesSig) {
+      openOverlay({
+        type: 'dialog',
+        title: 'Rules changed',
+        message:
+          'Existing rules changed since you ran validation. Re-validate to review duplicates before importing.',
+        actions: [
+          { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+          {
+            label: 'Re-validate',
+            variant: 'primary',
+            onClick: () => {
+              closeTopOverlay();
+              preview();
+            },
+          },
+        ],
+      });
+      return;
+    }
+    result.valid.forEach((m) =>
+      addOrUpdateRule({ app: result.targetAppId, scope: kind, match: m, action: 'block' })
+    );
+    setDirty(false);
+    showToast(
+      `Imported ${result.valid.length} ${kind} rule${result.valid.length === 1 ? '' : 's'} for ${result.targetLabel}`
+    );
+    popRoute();
   };
 
+  const scopeBadgeLabel = isUniversal
+    ? 'Universal · applies to all apps'
+    : isLockedApp
+    ? `Locked to ${targetApp?.name ?? `App ${appId}`}`
+    : `Per-app · ${targetApp?.name ?? 'Select app'}`;
+
   return (
-    <BottomSheet title={`Import ${kind.toUpperCase()} rules`} onClose={onClose}>
-      <textarea
-        rows={5}
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          setResult(null);
-        }}
-        className="w-full rounded-xl p-3 text-xs font-mono-num outline-none mb-3"
-        style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
+    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
+      <AppTopBar
+        title={`Import ${kind.toUpperCase()} rules`}
+        subtitle={scopeBadgeLabel}
+        onBack={handleCancel}
       />
-      {result && (
-        <div className="rounded-xl p-3 mb-3 text-xs space-y-1" style={{ backgroundColor: 'var(--surface-variant)' }}>
-          <div style={{ color: 'var(--chip-positive-text)' }}>Valid: {result.valid.length} ({result.valid.join(', ') || 'none'})</div>
-          <div style={{ color: 'var(--accent-warning)' }}>Duplicate: {result.dup.length} ({result.dup.join(', ') || 'none'})</div>
-          <div style={{ color: 'var(--accent-bad)' }}>Invalid: {result.invalid.length} ({result.invalid.join(', ') || 'none'})</div>
-        </div>
-      )}
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex-1 py-2.5 rounded-full text-sm font-medium cursor-pointer"
-          style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
+      <div className="flex-1 rethink-scroll p-4 flex flex-col gap-3">
+        <div
+          className="rounded-xl px-3 py-2.5 text-xs"
+          style={{
+            backgroundColor: 'var(--surface-container)',
+            border: '1px solid var(--border-subtle)',
+            color: 'var(--text-secondary)',
+          }}
         >
-          Cancel
-        </button>
-        {!result ? (
-          <button
-            type="button"
-            onClick={preview}
-            className="flex-1 py-2.5 rounded-full text-sm font-medium cursor-pointer"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
+          <div className="font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
+            Import target
+          </div>
+          {scope === 'ALL_RULES' ? (
+            <select
+              aria-label="Target app"
+              value={selectedApp ?? ''}
+              onChange={(e) => {
+                setSelectedApp(e.target.value ? Number(e.target.value) : null);
+                setResult(null);
+                setDirty(true);
+              }}
+              className="w-full px-3 py-2 rounded-lg text-sm outline-none mt-1"
+              style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
+            >
+              {state.apps.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div style={{ color: targetMissing ? 'var(--accent-bad)' : 'var(--accent)' }}>
+              {isUniversal
+                ? 'All apps (universal rule scope)'
+                : targetApp
+                ? `${targetApp.name} (per-app scope, locked)`
+                : 'Target app not found'}
+            </div>
+          )}
+        </div>
+
+        <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+          One {kind === 'ip' ? 'IPv4 address' : 'domain'} per line
+          <textarea
+            rows={7}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setDirty(true);
+              setResult(null);
+            }}
+            className="w-full rounded-xl p-3 mt-1.5 text-xs font-mono-num outline-none"
+            style={{
+              backgroundColor: 'var(--surface-variant)',
+              color: 'var(--text-primary)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          />
+        </label>
+
+        {result && (
+          <div
+            className="rounded-xl p-3 text-xs space-y-1.5"
+            style={{ backgroundColor: 'var(--surface-container)', border: '1px solid var(--border-subtle)' }}
           >
-            Validate
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={commit}
-            className="flex-1 py-2.5 rounded-full text-sm font-medium cursor-pointer"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
-          >
-            Confirm Import
-          </button>
+            <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+              Preview for {result.targetLabel}
+            </div>
+            <div style={{ color: 'var(--chip-positive-text)' }}>
+              Valid: {result.valid.length} ({result.valid.join(', ') || 'none'})
+            </div>
+            <div style={{ color: 'var(--accent-warning)' }}>
+              Duplicate: {result.dup.length} ({result.dup.join(', ') || 'none'})
+            </div>
+            <div style={{ color: 'var(--accent-bad)' }}>
+              Invalid: {result.invalid.length} ({result.invalid.join(', ') || 'none'})
+            </div>
+          </div>
         )}
+
+        <div className="flex gap-2 pt-2">
+          <button
+            type="button"
+            onClick={handleCancel}
+            className="flex-1 py-2.5 rounded-full text-sm font-medium cursor-pointer"
+            style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
+          >
+            Cancel
+          </button>
+          {!result ? (
+            <button
+              type="button"
+              disabled={targetMissing}
+              onClick={preview}
+              className="flex-1 py-2.5 rounded-full text-sm font-medium cursor-pointer disabled:opacity-45"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
+            >
+              Validate
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={result.valid.length === 0 || targetMissing}
+              onClick={commit}
+              className="flex-1 py-2.5 rounded-full text-sm font-medium cursor-pointer disabled:opacity-45"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
+            >
+              Confirm Import
+            </button>
+          )}
+        </div>
       </div>
-    </BottomSheet>
+    </div>
   );
 };
 

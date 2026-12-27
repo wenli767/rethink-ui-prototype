@@ -267,17 +267,27 @@ export interface SimulationState {
 
 export type RootTab = 'home' | 'stats' | 'rpn' | 'configure' | 'about';
 
+export interface RouteEntry {
+  id: string;
+  route: ScreenRoute;
+}
+
+export type TabStacks = Record<RootTab, RouteEntry[]>;
+
 export type ScreenRoute =
   | { name: 'apps'; filter?: { network?: string; policy?: string; search?: string } }
   | { name: 'appInfo'; appId: number }
   | { name: 'firewall' }
   | { name: 'universalFirewall' }
   | { name: 'customRules'; tab?: 'ip' | 'domain'; scope: 'ALL_RULES' | 'APP_SPECIFIC_RULES'; appId: number | null }
+  | { name: 'rulesImport'; scope: 'ALL_RULES' | 'APP_SPECIFIC_RULES'; appId: number | null; kind: 'ip' | 'domain' }
   | { name: 'dnsDetail'; tab?: 'configure' | 'providers' | 'blocklists' | 'logs' }
   | { name: 'dnsProtocolGrid' }
   | { name: 'dnsProviderList'; dnsType: string }
   | { name: 'blocklists'; source?: 'local' | 'remote' }
   | { name: 'proxySettings' }
+  | { name: 'orbot' }
+  | { name: 'orbotIncludeApps' }
   | { name: 'wireguard' }
   | { name: 'wgEditor'; profileId?: string; mode?: 'create' | 'file' | 'qr' }
   | { name: 'wgDetail'; profileId: string }
@@ -289,12 +299,30 @@ export type ScreenRoute =
   | { name: 'miscSettings' }
   | { name: 'advancedSettings' }
   | { name: 'automation' }
+  | { name: 'backupRestore'; mode?: 'backup' | 'restore' }
   | { name: 'pingTest' }
   | { name: 'connectionCheck' }
-  | { name: 'networkLogs'; rpnServer?: string; tab?: 'network' | 'dns' | 'rethink' | 'wireguard'; appId?: number; filterDecision?: string; rule?: keyof GlobalPolicies }
+  | {
+      name: 'networkLogs';
+      rpnServer?: string;
+      tab?: 'network' | 'dns' | 'rethink' | 'wireguard';
+      appId?: number;
+      filterDecision?: string;
+      rule?: keyof GlobalPolicies;
+      host?: string;
+      ip?: string;
+      minAgoStart?: number;
+      minAgoEnd?: number;
+      windowLabel?: string;
+      eventId?: string;
+    }
   | { name: 'detailedStats'; metric?: string; period?: string }
   | { name: 'consoleLogs' }
   | { name: 'events' }
+  | { name: 'firewallAssist'; initialTab?: 'apps' | 'domains' }
+  | { name: 'activityDetails' }
+  | { name: 'logInterval'; intervalIndex: number; blocked: boolean; openedAt?: number }
+  | { name: 'connTracker'; eventId: string }
   | { name: 'pause' }
   | { name: 'welcome' }
   | { name: 'appLock' }
@@ -304,6 +332,10 @@ export type ScreenRoute =
   | { name: 'rpnOffer' }
   | { name: 'rpnPurchase' }
   | { name: 'rpnConfigDetail'; serverId: string }
+  | { name: 'rpnServerSettings' }
+  | { name: 'rpnRecovery' }
+  | { name: 'rpnStats' }
+  | { name: 'rpnSsids'; serverId: string }
   | { name: 'rpnBypassApps' }
   | { name: 'rpnRemoteService' }
   | { name: 'rpnManagePurchase' }
@@ -316,28 +348,21 @@ export type ScreenRoute =
 
 export type OverlaySpec =
   | { type: 'homeModeSheet' }
-  | { type: 'firewallAssistSheet'; initialTab?: 'apps' | 'domains' }
-  | { type: 'activityDetails' }
-  | { type: 'logIntervalSheet'; intervalIndex: number; blocked: boolean }
-  | { type: 'connTrackerSheet'; eventId: string }
-  | { type: 'appFilterSheet' }
-  | { type: 'appRuleSheet'; appId: number; kind: 'domain' | 'ip' }
-  | { type: 'rulesImportSheet'; appId: number | null; kind: 'ip' | 'domain' }
   | { type: 'dnsRecordTypesSheet' }
-  | { type: 'dnsBlocklistSheet'; listId: string }
-  | { type: 'orbotSheet' }
   | { type: 'statsFilterSheet' }
-  | { type: 'backupRestoreSheet'; mode?: 'backup' | 'restore' }
-  | { type: 'serverSettingsSheet' }
-  | { type: 'rpnRecoverySheet' }
-  | { type: 'purchaseConflictSheet' }
   | { type: 'autoExcludeCountriesSheet' }
   | { type: 'bugReportFilesSheet' }
-  | { type: 'pcapFilesSheet' }
-  | { type: 'dialog'; title: string; message: string; dismissible?: boolean; actions: { label: string; variant?: 'primary' | 'danger' | 'neutral'; onClick: () => void }[] };
+  | {
+      type: 'dialog';
+      title: string;
+      message: string;
+      dismissible?: boolean;
+      actions: { label: string; variant?: 'primary' | 'danger' | 'neutral'; onClick: () => void }[];
+    };
 
 export type ToastMessage = {
   id: number;
   text: string;
 };
+
 

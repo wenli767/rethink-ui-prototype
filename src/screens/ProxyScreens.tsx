@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import orbotEnabledImg from '../assets/orbot_enabled.png';
 import orbotDisabledImg from '../assets/orbot_disabled.png';
-import { useApp } from '../store/useAppState';
+import { useApp, useDraftGuard } from '../store/useAppState';
 import {
   AppTopBar,
   SettingsCard,
@@ -65,7 +65,7 @@ export const ProxySettingsScreen: React.FC = () => {
       showToast('Start Rethink to proceed.');
       return;
     }
-    openOverlay({ type: 'orbotSheet' });
+    pushRoute({ name: 'orbot' });
   };
 
   const orbotDescription = !state.orbotInstalled
@@ -80,26 +80,29 @@ export const ProxySettingsScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
-      <div className="rethink-scroll pb-8">
+      <AppTopBar
+        title="Proxy"
+        onBack={popRoute}
+        actions={
+          <button
+            type="button"
+            onClick={handleRefresh}
+            aria-label="Refresh proxies"
+            className="flex items-center justify-center size-11 rounded-full cursor-pointer active:opacity-70"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            <Icon name="ic_refresh_white" size={20} />
+          </button>
+        }
+      />
+      <div className="flex-1 rethink-scroll pb-8">
         {!canEnableProxy && (
           <div className="px-4 pt-4 text-sm leading-snug" style={{ color: 'var(--text-secondary)' }}>
             Cannot setup proxies when VPN is running in DNS only mode.
           </div>
         )}
 
-        <div className="flex items-center justify-between pr-4">
-          <GroupLabel>RPN</GroupLabel>
-          <button
-            type="button"
-            onClick={handleRefresh}
-            aria-label="Refresh proxies"
-            className="p-2 mt-2 rounded-full cursor-pointer active:opacity-70"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            <Icon name="ic_refresh_white" size={20} />
-          </button>
-        </div>
+        <GroupLabel>RPN</GroupLabel>
         <SettingsCard>
           <SettingsRow
             icon="ic_rethink_plus"
@@ -316,24 +319,85 @@ export const CustomProxyEditorScreen: React.FC<{
   proxyType: 'SOCKS5' | 'HTTP';
   proxyId?: string;
 }> = ({ proxyType, proxyId }) => {
-  const { state, popRoute, upsertProxy, showToast } = useApp();
+  const { state, dataEpoch, popRoute, upsertProxy, openOverlay, closeTopOverlay, showToast } = useApp();
   const existing = proxyId ? state.proxies.find((p) => p.id === proxyId) : undefined;
   const proxyLockdown = Boolean(state.network.wgGlobalLockdown);
 
+  const [baseSnapshot, setBaseSnapshot] = useState(() => ({
+    epoch: dataEpoch,
+    sig: existing ? JSON.stringify(existing) : 'new',
+    existed: Boolean(existing),
+    name: existing?.name ?? `${proxyType} Endpoint`,
+    host: existing?.host ?? '127.0.0.1',
+    port: String(existing?.port ?? (proxyType === 'SOCKS5' ? 1080 : 8080)),
+    username: existing?.username ?? '',
+    assignedApps: existing?.assignedApps ?? [],
+    forwarderAppId: existing?.forwarderAppId ?? null,
+    enabled: existing?.enabled ?? false,
+  }));
+
   // Draft copy so Cancel discards edits
-  const [name, setName] = useState(existing?.name ?? `${proxyType} Endpoint`);
-  const [host, setHost] = useState(existing?.host ?? '127.0.0.1');
-  const [port, setPort] = useState(String(existing?.port ?? (proxyType === 'SOCKS5' ? 1080 : 8080)));
-  const [username, setUsername] = useState(existing?.username ?? '');
-  const [assignedApps, setAssignedApps] = useState<number[]>(existing?.assignedApps ?? []);
-  const [forwarderAppId, setForwarderAppId] = useState<number | null>(existing?.forwarderAppId ?? null);
+  const [name, setName] = useState(baseSnapshot.name);
+  const [host, setHost] = useState(baseSnapshot.host);
+  const [port, setPort] = useState(baseSnapshot.port);
+  const [username, setUsername] = useState(baseSnapshot.username);
+  const [assignedApps, setAssignedApps] = useState<number[]>(baseSnapshot.assignedApps);
+  const [forwarderAppId, setForwarderAppId] = useState<number | null>(baseSnapshot.forwarderAppId);
   const [forwarderPickerOpen, setForwarderPickerOpen] = useState(false);
   const forwarderApp = state.apps.find((app) => app.id === forwarderAppId);
-  const [enabled, setEnabled] = useState<boolean>(existing?.enabled ?? false);
+  const [enabled, setEnabled] = useState<boolean>(baseSnapshot.enabled);
   const [error, setError] = useState<string | null>(null);
+
+  const isDirty =
+    name !== baseSnapshot.name ||
+    host !== baseSnapshot.host ||
+    port !== baseSnapshot.port ||
+    username !== baseSnapshot.username ||
+    enabled !== baseSnapshot.enabled ||
+    forwarderAppId !== baseSnapshot.forwarderAppId ||
+    assignedApps.slice().sort().join(',') !== baseSnapshot.assignedApps.slice().sort().join(',');
+
+  const confirmDiscard = () =>
+    openOverlay({
+      type: 'dialog',
+      title: 'Discard changes?',
+      message: 'You have unsaved proxy edits.',
+      actions: [
+        { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+        {
+          label: 'Discard',
+          variant: 'danger',
+          onClick: () => {
+            closeTopOverlay();
+            popRoute();
+          },
+        },
+      ],
+    });
+
+  useDraftGuard(isDirty, confirmDiscard);
 
   const toggleApp = (id: number) => {
     setAssignedApps((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const commitSave = () => {
+    const portNum = Number(port);
+    const record: ProxyRecord = {
+      id: existing?.id ?? `${proxyType.toLowerCase()}-${Date.now()}`,
+      type: proxyType,
+      name: name.trim() || `${proxyType} (${host.trim()})`,
+      host: host.trim(),
+      port: portNum,
+      username: username.trim() || undefined,
+      assignedApps: assignedApps.filter((id) => state.apps.some((a) => a.id === id)),
+      forwarderAppId:
+        forwarderAppId !== null && state.apps.some((a) => a.id === forwarderAppId) ? forwarderAppId : null,
+      enabled,
+    };
+    upsertProxy(record);
+    showToast(existing ? 'Proxy updated' : 'Proxy added');
+    popRoute();
   };
 
   const handleSave = () => {
@@ -346,27 +410,86 @@ export const CustomProxyEditorScreen: React.FC<{
       setError('Enter a valid port between 1 and 65535.');
       return;
     }
-    const record: ProxyRecord = {
-      id: existing?.id ?? `${proxyType.toLowerCase()}-${Date.now()}`,
-      type: proxyType,
-      name: name.trim() || `${proxyType} (${host.trim()})`,
-      host: host.trim(),
-      port: portNum,
-      username: username.trim() || undefined,
-      assignedApps,
-      forwarderAppId,
-      enabled,
-    };
-    upsertProxy(record);
-    showToast(existing ? 'Proxy updated' : 'Proxy added');
-    popRoute();
+    if (baseSnapshot.existed && !existing) {
+      openOverlay({
+        type: 'dialog',
+        title: 'Proxy no longer exists',
+        message: 'This proxy was deleted while you were editing it. Changes were not saved.',
+        actions: [
+          { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+          {
+            label: 'Close editor',
+            variant: 'danger',
+            onClick: () => {
+              closeTopOverlay();
+              popRoute();
+            },
+          },
+        ],
+      });
+      return;
+    }
+    const currentSig = existing ? JSON.stringify(existing) : 'new';
+    if (dataEpoch !== baseSnapshot.epoch || currentSig !== baseSnapshot.sig) {
+      openOverlay({
+        type: 'dialog',
+        title: 'Proxy changed',
+        message: 'This proxy changed while this editor was parked.',
+        actions: [
+          { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+          ...(existing
+            ? [
+                {
+                  label: 'Reload latest',
+                  variant: 'neutral' as const,
+                  onClick: () => {
+                    closeTopOverlay();
+                    setBaseSnapshot({
+                      epoch: dataEpoch,
+                      sig: JSON.stringify(existing),
+                      existed: true,
+                      name: existing.name ?? '',
+                      host: existing.host ?? '127.0.0.1',
+                      port: String(existing.port ?? (proxyType === 'SOCKS5' ? 1080 : 8080)),
+                      username: existing.username ?? '',
+                      assignedApps: existing.assignedApps,
+                      forwarderAppId: existing.forwarderAppId ?? null,
+                      enabled: existing.enabled,
+                    });
+                    setName(existing.name ?? '');
+                    setHost(existing.host ?? '127.0.0.1');
+                    setPort(String(existing.port ?? (proxyType === 'SOCKS5' ? 1080 : 8080)));
+                    setUsername(existing.username ?? '');
+                    setAssignedApps(existing.assignedApps);
+                    setForwarderAppId(existing.forwarderAppId ?? null);
+                    setEnabled(existing.enabled);
+                    setError(null);
+                  },
+                },
+              ]
+            : []),
+          {
+            label: 'Overwrite',
+            variant: 'primary',
+            onClick: () => {
+              closeTopOverlay();
+              commitSave();
+            },
+          },
+        ],
+      });
+      return;
+    }
+    commitSave();
   };
+
+  const handleCancel = () => (isDirty ? confirmDiscard() : popRoute());
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <AppTopBar
         title={existing ? `Edit ${proxyType}` : `New ${proxyType}`}
-        onBack={popRoute}
+        onBack={handleCancel}
         actions={
           <button
             type="button"
@@ -378,7 +501,7 @@ export const CustomProxyEditorScreen: React.FC<{
           </button>
         }
       />
-      <div className="rethink-scroll pb-8 pt-3 space-y-4">
+      <div className="flex-1 rethink-scroll pb-8 pt-3 space-y-4">
         <SettingsCard>
           <div className="p-4 space-y-3">
             <div>
@@ -528,22 +651,14 @@ export const CustomProxyEditorScreen: React.FC<{
           </BottomSheet>
         )}
 
-        <div className="flex gap-2 px-3">
+        <div className="px-3">
           <button
             type="button"
-            onClick={popRoute}
-            className="flex-1 py-2.5 rounded-full text-sm font-medium cursor-pointer"
+            onClick={handleCancel}
+            className="w-full py-2.5 rounded-full text-sm font-medium cursor-pointer"
             style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
           >
             Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            className="flex-1 py-2.5 rounded-full text-sm font-semibold cursor-pointer"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
-          >
-            Save changes
           </button>
         </div>
       </div>
@@ -551,9 +666,8 @@ export const CustomProxyEditorScreen: React.FC<{
   );
 };
 
-export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { state, updateState, openOverlay, closeTopOverlay, pushRoute, showToast } = useApp();
-  const [appsOpen, setAppsOpen] = useState(false);
+export const OrbotScreen: React.FC = () => {
+  const { state, popRoute, updateState, openOverlay, closeTopOverlay, pushRoute, showToast } = useApp();
   const existing = state.proxies.find((proxy) => proxy.type === 'Orbot');
   const mode = existing?.orbotProxyType ?? (existing?.enabled ? 'SOCKS5' : 'NONE');
   const assignedApps = existing?.assignedApps ?? [];
@@ -585,7 +699,7 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
             orbotProxyType: next,
           };
       const proxies = current
-        ? prev.proxies.map((proxy) => proxy.type === 'Orbot' ? nextProxy : proxy)
+        ? prev.proxies.map((proxy) => (proxy.type === 'Orbot' ? nextProxy : proxy))
         : [...prev.proxies, nextProxy];
       return { ...prev, proxies, orbotRunning: next !== 'NONE' };
     });
@@ -607,7 +721,11 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
         return;
       }
       writeMode(next);
-      showToast(next === 'HTTP_SOCKS5' ? 'Orbot HTTP and SOCKS5 proxies enabled (simulated)' : 'Orbot ' + next + ' proxy enabled (simulated)');
+      showToast(
+        next === 'HTTP_SOCKS5'
+          ? 'Orbot HTTP and SOCKS5 proxies enabled (simulated)'
+          : 'Orbot ' + next + ' proxy enabled (simulated)'
+      );
       return;
     }
 
@@ -620,30 +738,25 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
         : 'Rethink has stopped forwarding connections to Orbot, but Orbot maybe running in the background.',
       actions: [
         { label: 'Dismiss', onClick: closeTopOverlay },
-        { label: 'Stop Orbot', onClick: () => { closeTopOverlay(); showToast('Open Orbot app (external action simulated)'); } },
-        ...(isOrbotDns ? [{
-          label: 'Change DNS',
+        {
+          label: 'Stop Orbot',
           onClick: () => {
             closeTopOverlay();
-            onClose();
-            pushRoute({ name: 'dnsDetail', tab: 'configure' });
+            showToast('Open Orbot app (external action simulated)');
           },
-        }] : []),
+        },
+        ...(isOrbotDns
+          ? [
+              {
+                label: 'Change DNS',
+                onClick: () => {
+                  closeTopOverlay();
+                  pushRoute({ name: 'dnsDetail', tab: 'configure' });
+                },
+              },
+            ]
+          : []),
       ],
-    });
-  };
-
-  const toggleApp = (appId: number) => {
-    updateState((prev) => {
-      const proxy = prev.proxies.find((item) => item.type === 'Orbot');
-      if (!proxy) return prev;
-      const assignedApps = proxy.assignedApps.includes(appId)
-        ? proxy.assignedApps.filter((id) => id !== appId)
-        : [...proxy.assignedApps, appId];
-      return {
-        ...prev,
-        proxies: prev.proxies.map((item) => item.type === 'Orbot' ? { ...item, assignedApps } : item),
-      };
     });
   };
 
@@ -655,111 +768,254 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
   ] as const;
 
   return (
-    <>
-      <BottomSheet label="Orbot" onClose={onClose}>
-        <div className="px-4 pb-4">
-          <div className="flex items-center justify-center gap-3 pt-2 pb-4">
-            <button
-              type="button"
-              aria-label="Open Orbot"
-              onClick={() => showToast('Open Orbot app (external action simulated)')}
-              className="rounded-full cursor-pointer"
-            >
-              <img
-                src={state.orbotRunning ? orbotEnabledImg : orbotDisabledImg}
-                alt="Orbot"
-                className="w-10 h-10 object-contain"
-              />
-            </button>
-            <span className="text-base font-medium" style={{ color: 'var(--text-primary)' }}>Orbot</span>
-            <button
-              type="button"
-              aria-label="Orbot information"
-              onClick={() => openOverlay({
-                type: 'dialog',
-                title: 'Orbot and Proxies',
-                message: 'Orbot is a free proxy app that empowers other apps to use the Internet more securely.\n\nOrbot uses Tor to encrypt your Internet traffic which helps you bypass censorship and defend against forms of network surveillance that threaten personal freedom and privacy.\n\nTCP Proxy: Rethink forwards only TCP connections of included apps to Orbot.\n\nHTTP Proxy: Rethink establishes HTTP CONNECT tunnel to Orbot and forwards only TCP connections of included apps.',
-                actions: [{ label: 'Dismiss', onClick: closeTopOverlay }],
-              })}
-              className="p-2 rounded-full cursor-pointer"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <Icon name="ic_info_white_16" size={18} />
-            </button>
-          </div>
-
+    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
+      <AppTopBar
+        title="Orbot"
+        onBack={popRoute}
+        actions={
           <button
             type="button"
-            onClick={() => setAppsOpen(true)}
-            className="w-full flex items-center justify-between gap-3 rounded-xl px-3 py-3 text-left cursor-pointer"
-            style={{ backgroundColor: 'var(--surface-variant)' }}
+            aria-label="Orbot information"
+            onClick={() =>
+              openOverlay({
+                type: 'dialog',
+                title: 'Orbot and Proxies',
+                message:
+                  'Orbot is a free proxy app that empowers other apps to use the Internet more securely.\n\nOrbot uses Tor to encrypt your Internet traffic which helps you bypass censorship and defend against forms of network surveillance that threaten personal freedom and privacy.\n\nTCP Proxy: Rethink forwards only TCP connections of included apps to Orbot.\n\nHTTP Proxy: Rethink establishes HTTP CONNECT tunnel to Orbot and forwards only TCP connections of included apps.',
+                actions: [{ label: 'Dismiss', onClick: closeTopOverlay }],
+              })
+            }
+            className="flex items-center justify-center size-11 rounded-full cursor-pointer"
+            style={{ color: 'var(--text-secondary)' }}
           >
-            <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Add / Remove ({appCountText})</span>
-            <span className="flex items-center text-xs" style={{ color: 'var(--text-secondary)' }}>
-              <Icon name="ic_right_arrow_white" size={18} />
-            </span>
+            <Icon name="ic_info_white_16" size={18} />
           </button>
-
-          <div className="py-4 text-center text-sm" style={{ color: 'var(--text-secondary)' }}>
-            {state.orbotInstalled ? status : 'Orbot is not installed.'}
-          </div>
-
-          <div className="space-y-1">
-            {options.map((option) => {
-              const selected = mode === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-label={'Orbot ' + option.title}
-                  aria-checked={selected}
-                  onClick={() => selectMode(option.id)}
-                  className="w-full flex items-center gap-3 pl-4 pr-2 py-2.5 text-left rounded-xl cursor-pointer active:opacity-75"
-                  style={{ backgroundColor: selected ? 'var(--surface-variant)' : 'transparent' }}
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px]" style={{ color: 'var(--text-primary)' }}>{option.title}</span>
-                    <span className="block text-xs mt-0.5 opacity-75" style={{ color: 'var(--text-secondary)' }}>{option.description}</span>
-                  </span>
-                  <span
-                    className="w-5 h-5 shrink-0 rounded-full flex items-center justify-center"
-                    style={{ border: '2px solid ' + (selected ? 'var(--accent)' : 'var(--text-secondary)') }}
-                  >
-                    {selected && <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        }
+      />
+      <div className="flex-1 rethink-scroll px-4 pt-3 pb-8">
+        <div className="flex items-center justify-center gap-3 pt-2 pb-4">
+          <button
+            type="button"
+            aria-label="Open Orbot"
+            onClick={() => showToast('Open Orbot app (external action simulated)')}
+            className="rounded-full cursor-pointer"
+          >
+            <img
+              src={state.orbotRunning ? orbotEnabledImg : orbotDisabledImg}
+              alt="Orbot"
+              className="w-10 h-10 object-contain"
+            />
+          </button>
+          <span className="text-base font-medium" style={{ color: 'var(--text-primary)' }}>
+            Orbot
+          </span>
         </div>
-      </BottomSheet>
 
-      {appsOpen && (
-        <BottomSheet label="Include applications" onClose={() => setAppsOpen(false)}>
-          <div className="flex items-center justify-between px-4 py-4">
-            <div>
-              <div className="text-base font-medium" style={{ color: 'var(--text-primary)' }}>Include applications</div>
-              <div className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>{assignedApps.length} selected</div>
-            </div>
-            <button type="button" onClick={() => setAppsOpen(false)} className="text-sm font-medium cursor-pointer" style={{ color: 'var(--accent)' }}>
-              Done
-            </button>
-          </div>
-          <div className="overflow-y-auto pb-6">
-            {state.apps.map((app) => {
-              const checked = assignedApps.includes(app.id);
-              return (
+        <button
+          type="button"
+          onClick={() => pushRoute({ name: 'orbotIncludeApps' })}
+          className="w-full flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-left cursor-pointer"
+          style={{ backgroundColor: 'var(--surface-container)' }}
+        >
+          <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+            Add / Remove ({appCountText})
+          </span>
+          <span className="flex items-center text-xs" style={{ color: 'var(--text-secondary)' }}>
+            <Icon name="ic_right_arrow_white" size={18} />
+          </span>
+        </button>
+
+        <div className="py-4 text-center text-sm" style={{ color: 'var(--text-secondary)' }}>
+          {state.orbotInstalled ? status : 'Orbot is not installed.'}
+        </div>
+
+        <div className="space-y-1">
+          {options.map((option) => {
+            const selected = mode === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-label={'Orbot ' + option.title}
+                aria-checked={selected}
+                onClick={() => selectMode(option.id)}
+                className="w-full flex items-center gap-3 pl-4 pr-3 py-3 text-left rounded-xl cursor-pointer active:opacity-75"
+                style={{ backgroundColor: selected ? 'var(--surface-variant)' : 'transparent' }}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px]" style={{ color: 'var(--text-primary)' }}>
+                    {option.title}
+                  </span>
+                  <span className="block text-xs mt-0.5 opacity-75" style={{ color: 'var(--text-secondary)' }}>
+                    {option.description}
+                  </span>
+                </span>
+                <span
+                  className="w-5 h-5 shrink-0 rounded-full flex items-center justify-center"
+                  style={{ border: '2px solid ' + (selected ? 'var(--accent)' : 'var(--text-secondary)') }}
+                >
+                  {selected && (
+                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const OrbotIncludeAppsScreen: React.FC = () => {
+  const { state, dataEpoch, popRoute, updateState, openOverlay, closeTopOverlay, showToast } = useApp();
+  const existing = state.proxies.find((proxy) => proxy.type === 'Orbot');
+  const currentAssigned = existing?.assignedApps ?? [];
+
+  const [baseSnapshot, setBaseSnapshot] = useState(() => ({
+    epoch: dataEpoch,
+    sig: [...currentAssigned].sort((a, b) => a - b).join(','),
+    apps: [...currentAssigned],
+  }));
+  const [draftApps, setDraftApps] = useState<number[]>(() => [...currentAssigned]);
+
+  const isDirty =
+    [...draftApps].sort((a, b) => a - b).join(',') !==
+    [...baseSnapshot.apps].sort((a, b) => a - b).join(',');
+
+  const confirmDiscard = () =>
+    openOverlay({
+      type: 'dialog',
+      title: 'Discard changes?',
+      message: 'You have unsaved Orbot app selections.',
+      actions: [
+        { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+        {
+          label: 'Discard',
+          variant: 'danger',
+          onClick: () => {
+            closeTopOverlay();
+            popRoute();
+          },
+        },
+      ],
+    });
+
+  useDraftGuard(isDirty, confirmDiscard);
+
+  const toggleApp = (appId: number) => {
+    setDraftApps((prev) =>
+      prev.includes(appId) ? prev.filter((id) => id !== appId) : [...prev, appId]
+    );
+  };
+
+  const commit = () => {
+    const validIds = new Set(state.apps.map((a) => a.id));
+    const filtered = draftApps.filter((id) => validIds.has(id));
+    updateState((prev) => {
+      const proxy = prev.proxies.find((item) => item.type === 'Orbot');
+      if (proxy) {
+        return {
+          ...prev,
+          proxies: prev.proxies.map((item) =>
+            item.type === 'Orbot' ? { ...item, assignedApps: filtered } : item
+          ),
+        };
+      }
+      return {
+        ...prev,
+        proxies: [
+          ...prev.proxies,
+          {
+            id: 'o1',
+            type: 'Orbot',
+            name: 'Orbot',
+            host: '127.0.0.1',
+            port: 9050,
+            enabled: false,
+            assignedApps: filtered,
+            orbotProxyType: 'NONE',
+          },
+        ],
+      };
+    });
+    showToast(`Updated Orbot apps (${filtered.length} selected)`);
+    popRoute();
+  };
+
+  const handleApply = () => {
+    const currentSig = [...currentAssigned].sort((a, b) => a - b).join(',');
+    if (dataEpoch !== baseSnapshot.epoch || currentSig !== baseSnapshot.sig) {
+      openOverlay({
+        type: 'dialog',
+        title: 'App selection changed',
+        message: 'Orbot included apps changed while this editor was parked.',
+        actions: [
+          { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+          {
+            label: 'Reload latest',
+            variant: 'neutral',
+            onClick: () => {
+              closeTopOverlay();
+              setBaseSnapshot({ epoch: dataEpoch, sig: currentSig, apps: [...currentAssigned] });
+              setDraftApps([...currentAssigned]);
+            },
+          },
+          {
+            label: 'Apply draft',
+            variant: 'primary',
+            onClick: () => {
+              closeTopOverlay();
+              commit();
+            },
+          },
+        ],
+      });
+      return;
+    }
+    commit();
+  };
+
+  const handleCancel = () => (isDirty ? confirmDiscard() : popRoute());
+
+  return (
+    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
+      <AppTopBar
+        title="Include applications"
+        subtitle={`${draftApps.length} selected`}
+        onBack={handleCancel}
+        actions={
+          <button
+            type="button"
+            onClick={handleApply}
+            className="px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer"
+            style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
+          >
+            Apply
+          </button>
+        }
+      />
+      <div className="flex-1 rethink-scroll pb-8 pt-2">
+        <SettingsCard>
+          {state.apps.map((app, i) => {
+            const checked = draftApps.includes(app.id);
+            return (
+              <React.Fragment key={app.id}>
+                {i > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
                 <button
-                  key={app.id}
                   type="button"
                   onClick={() => toggleApp(app.id)}
                   className="w-full flex items-center gap-3 px-4 py-3 text-left cursor-pointer"
                 >
                   <AppAvatar name={app.name} size={34} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{app.name}</span>
-                    <span className="block text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{app.packageName}</span>
+                    <span className="block text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                      {app.name}
+                    </span>
+                    <span className="block text-xs truncate" style={{ color: 'var(--text-secondary)' }}>
+                      {app.packageName}
+                    </span>
                   </span>
                   <span
                     className="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold"
@@ -772,12 +1028,22 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
                     {checked ? '✓' : ''}
                   </span>
                 </button>
-              );
-            })}
-          </div>
-        </BottomSheet>
-      )}
-    </>
+              </React.Fragment>
+            );
+          })}
+        </SettingsCard>
+        <div className="px-3 pt-4">
+          <button
+            type="button"
+            onClick={handleCancel}
+            className="w-full py-2.5 rounded-full text-sm font-medium cursor-pointer"
+            style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
   );
 };
 
@@ -884,6 +1150,12 @@ export const WgMainScreen: React.FC = () => {
           className="mx-3 mt-2 rounded-2xl p-2 flex flex-wrap gap-2"
           style={{ backgroundColor: 'var(--surface-variant)', border: '1px solid var(--border-subtle)' }}
         >
+          <button
+            type="button"
+            data-back-handler
+            className="hidden"
+            onClick={() => setAddMenuOpen(false)}
+          />
           <button
             type="button"
             onClick={() => { setAddMenuOpen(false); pushRoute({ name: 'wgEditor', mode: 'create' }); }}
@@ -1148,24 +1420,61 @@ export const WgEditorScreen: React.FC<{
   profileId?: string;
   mode?: 'create' | 'file' | 'qr';
 }> = ({ profileId, mode = 'create' }) => {
-  const { state, popRoute, upsertWgProfile, showToast } = useApp();
+  const { state, dataEpoch, popRoute, upsertWgProfile, openOverlay, closeTopOverlay, showToast } = useApp();
   const existing = profileId ? state.profiles.find((p) => p.id === profileId) : undefined;
 
-  const [name, setName] = useState(
-    existing?.name ?? (mode === 'file' ? 'Imported Tunnel' : mode === 'qr' ? 'QR Tunnel' : 'New Tunnel')
-  );
-  const [peer, setPeer] = useState(existing?.peer ?? 'peer-new.example:51820');
-  const [mtu, setMtu] = useState(String(existing?.mtu ?? 1280));
-  const [keepAlive, setKeepAlive] = useState(String(existing?.keepAlive ?? 25));
-  const [lockdown, setLockdown] = useState(existing?.lockdown ?? false);
+  const [baseSnapshot, setBaseSnapshot] = useState(() => ({
+    epoch: dataEpoch,
+    sig: existing ? JSON.stringify(existing) : 'new',
+    existed: Boolean(existing),
+    name: existing?.name ?? (mode === 'file' ? 'Imported Tunnel' : mode === 'qr' ? 'QR Tunnel' : 'New Tunnel'),
+    peer: existing?.peer ?? 'peer-new.example:51820',
+    mtu: String(existing?.mtu ?? 1280),
+    keepAlive: String(existing?.keepAlive ?? 25),
+    lockdown: existing?.lockdown ?? false,
+  }));
 
-  const handleSave = () => {
+  const [name, setName] = useState(baseSnapshot.name);
+  const [peer, setPeer] = useState(baseSnapshot.peer);
+  const [mtu, setMtu] = useState(baseSnapshot.mtu);
+  const [keepAlive, setKeepAlive] = useState(baseSnapshot.keepAlive);
+  const [lockdown, setLockdown] = useState(baseSnapshot.lockdown);
+  const [error, setError] = useState<string | null>(null);
+
+  const isDirty =
+    name !== baseSnapshot.name ||
+    peer !== baseSnapshot.peer ||
+    mtu !== baseSnapshot.mtu ||
+    keepAlive !== baseSnapshot.keepAlive ||
+    lockdown !== baseSnapshot.lockdown;
+
+  const confirmDiscard = () =>
+    openOverlay({
+      type: 'dialog',
+      title: 'Discard changes?',
+      message: 'You have unsaved WireGuard profile edits.',
+      actions: [
+        { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+        {
+          label: 'Discard',
+          variant: 'danger',
+          onClick: () => {
+            closeTopOverlay();
+            popRoute();
+          },
+        },
+      ],
+    });
+
+  useDraftGuard(isDirty, confirmDiscard);
+
+  const commitSave = () => {
     const profile: WireGuardProfile = {
       id: existing?.id ?? `wg-${Date.now()}`,
-      name: name.trim() || 'WireGuard',
-      peer: peer.trim() || 'peer.example:51820',
-      mtu: Number(mtu) || 1280,
-      keepAlive: Number(keepAlive) || 25,
+      name: name.trim(),
+      peer: peer.trim(),
+      mtu: Number(mtu),
+      keepAlive: Number(keepAlive),
       lockdown,
       enabled: existing?.enabled ?? false,
       assignedApps: existing?.assignedApps ?? [],
@@ -1177,11 +1486,101 @@ export const WgEditorScreen: React.FC<{
     popRoute();
   };
 
+  const handleSave = () => {
+    const mtuNum = Number(mtu);
+    const keepNum = Number(keepAlive);
+    if (!name.trim()) {
+      setError('Profile name is required.');
+      return;
+    }
+    if (!peer.trim()) {
+      setError('Peer endpoint is required.');
+      return;
+    }
+    if (!Number.isInteger(mtuNum) || mtuNum < 576 || mtuNum > 9000) {
+      setError('MTU must be an integer between 576 and 9000.');
+      return;
+    }
+    if (!Number.isInteger(keepNum) || keepNum < 0 || keepNum > 3600) {
+      setError('Keepalive must be an integer between 0 and 3600.');
+      return;
+    }
+    if (baseSnapshot.existed && !existing) {
+      openOverlay({
+        type: 'dialog',
+        title: 'Profile no longer exists',
+        message: 'This WireGuard profile was deleted while you were editing it. Changes were not saved.',
+        actions: [
+          { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+          {
+            label: 'Close editor',
+            variant: 'danger',
+            onClick: () => {
+              closeTopOverlay();
+              popRoute();
+            },
+          },
+        ],
+      });
+      return;
+    }
+    const currentSig = existing ? JSON.stringify(existing) : 'new';
+    if (dataEpoch !== baseSnapshot.epoch || currentSig !== baseSnapshot.sig) {
+      openOverlay({
+        type: 'dialog',
+        title: 'Profile changed',
+        message: 'This WireGuard profile changed while this editor was parked.',
+        actions: [
+          { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+          ...(existing
+            ? [
+                {
+                  label: 'Reload latest',
+                  variant: 'neutral' as const,
+                  onClick: () => {
+                    closeTopOverlay();
+                    setBaseSnapshot({
+                      epoch: dataEpoch,
+                      sig: JSON.stringify(existing),
+                      existed: true,
+                      name: existing.name,
+                      peer: existing.peer,
+                      mtu: String(existing.mtu ?? 1280),
+                      keepAlive: String(existing.keepAlive ?? 25),
+                      lockdown: existing.lockdown,
+                    });
+                    setName(existing.name);
+                    setPeer(existing.peer);
+                    setMtu(String(existing.mtu ?? 1280));
+                    setKeepAlive(String(existing.keepAlive ?? 25));
+                    setLockdown(existing.lockdown);
+                    setError(null);
+                  },
+                },
+              ]
+            : []),
+          {
+            label: 'Overwrite',
+            variant: 'primary',
+            onClick: () => {
+              closeTopOverlay();
+              commitSave();
+            },
+          },
+        ],
+      });
+      return;
+    }
+    commitSave();
+  };
+
+  const handleCancel = () => (isDirty ? confirmDiscard() : popRoute());
+
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <AppTopBar
         title={existing ? 'Edit WireGuard' : mode === 'qr' ? 'Scan QR (simulated)' : mode === 'file' ? 'Import File (simulated)' : 'New WireGuard'}
-        onBack={popRoute}
+        onBack={handleCancel}
         actions={
           <button
             type="button"
@@ -1193,7 +1592,7 @@ export const WgEditorScreen: React.FC<{
           </button>
         }
       />
-      <div className="rethink-scroll pb-8 pt-3 space-y-4">
+      <div className="flex-1 rethink-scroll pb-8 pt-3 space-y-4">
         {mode !== 'create' && !existing && (
           <div
             className="mx-3 px-4 py-3 rounded-2xl text-xs"
@@ -1258,8 +1657,23 @@ export const WgEditorScreen: React.FC<{
               </span>
               <SettingsSwitch checked={lockdown} onChange={setLockdown} />
             </div>
+            {error && (
+              <div className="text-xs" style={{ color: 'var(--accent-bad)' }}>
+                {error}
+              </div>
+            )}
           </div>
         </SettingsCard>
+        <div className="px-3">
+          <button
+            type="button"
+            onClick={handleCancel}
+            className="w-full py-2.5 rounded-full text-sm font-medium cursor-pointer"
+            style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
+          >
+            Cancel
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useApp } from '../store/useAppState';
+import { useApp, useDraftGuard } from '../store/useAppState';
 import {
   AppTopBar,
   SettingsCard,
@@ -21,10 +21,10 @@ export const TunnelSettingsScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
-      <div className="rethink-scroll pt-0 pb-8">
-        <div className="flex items-center justify-between pr-4">
-          <GroupLabel>Network</GroupLabel>
+      <AppTopBar
+        title="Network"
+        onBack={popRoute}
+        actions={
           <button
             type="button"
             aria-label="Restore default network settings"
@@ -46,12 +46,15 @@ export const TunnelSettingsScreen: React.FC = () => {
                 ],
               })
             }
-            className="p-2 mt-2 rounded-full cursor-pointer active:opacity-70"
-            style={{ color: 'var(--text-secondary)' }}
+            className="flex items-center justify-center size-11 rounded-full cursor-pointer active:opacity-70"
+            style={{ color: 'var(--text-primary)' }}
           >
             <Icon name="ic_backup_restore" size={22} />
           </button>
-        </div>
+        }
+      />
+      <div className="flex-1 rethink-scroll pt-0 pb-8">
+        <GroupLabel>Network</GroupLabel>
 
         <SettingsCard radius={12} paddingVertical={4}>
           <SettingsRow
@@ -450,8 +453,8 @@ export const AntiCensorshipScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
-      <div className="rethink-scroll pb-16">
+      <AppTopBar title="Anti-censorship" onBack={popRoute} />
+      <div className="flex-1 rethink-scroll pb-16">
         {heading('technique')}
         {description('Anti-censorship tools can grant internet freedom, but those may not work everywhere. Only attempted on non-proxied connections.')}
         <SettingsCard radius={12} paddingVertical={10} marginHorizontal={12}>
@@ -508,8 +511,8 @@ export const MiscSettingsScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
-      <div className="rethink-scroll pb-8">
+      <AppTopBar title="Settings" onBack={popRoute} />
+      <div className="flex-1 rethink-scroll pb-8">
         <GroupLabel>General</GroupLabel>
         <SettingsCard>
           <SettingsRow
@@ -532,17 +535,8 @@ export const MiscSettingsScreen: React.FC = () => {
             icon="ic_backup_restore"
             title="Backup &amp; Restore"
             description="Manually back up or restore app data and settings."
-            trailing={
-              <span
-                className="shrink-0 flex items-center transition-transform"
-                style={{
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <Icon name="ic_arrow_down_small" size={20} />
-              </span>
-            }
-            onClick={()=>openOverlay({type:'backupRestoreSheet'})}
+            chevron
+            onClick={() => pushRoute({ name: 'backupRestore' })}
           />
           <div style={{ height: 1, marginLeft: 56, marginRight: 16, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
@@ -636,9 +630,17 @@ export const MiscSettingsScreen: React.FC = () => {
           <SettingsRow
             icon="ic_pcap"
             title="PCAP captures"
-            description={prefs.pcapEnabled ? 'Simulated capture enabled' : 'Manage sample local capture files'}
-            chevron
-            onClick={() => openOverlay({ type: 'pcapFilesSheet' })}
+            description="Simulated packet capture state only; no real capture files are written in the web preview."
+            trailing={
+              <SettingsSwitch
+                checked={Boolean(prefs.pcapEnabled)}
+                ariaLabel="Enable PCAP logging"
+                onChange={(next) => {
+                  setPref({ pcapEnabled: next });
+                  showToast(next ? 'PCAP capture started (sim)' : 'PCAP capture stopped');
+                }}
+              />
+            }
           />
           <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
@@ -848,36 +850,117 @@ export const AdvancedSettingsScreen: React.FC = () => {
 };
 
 export const AutomationScreen: React.FC = () => {
-  const {state,updateState,popRoute,showToast,addLogEvent}=useApp();
-  const prefs=state.preferences;
-  const packages=prefs.allowedPackages ?? [];
-  const [input,setInput]=useState(packages.join(','));
-  const [category,setCategory]=useState('VPN');
-  const save=()=>{
-    const allowedPackages=[...new Set(input.split(',').map(value=>value.trim()).filter(Boolean))];
-    setInput(allowedPackages.join(','));
-    updateState(prev=>({...prev,preferences:{...prev.preferences,allowedPackages}}));
-    addLogEvent('UI_SETTING_CHANGED','Automation allowed apps updated',allowedPackages.join(','));
-    showToast(allowedPackages.length ? allowedPackages.length+' apps allowed' : 'Blocked');
+  const { state, dataEpoch, updateState, popRoute, openOverlay, closeTopOverlay, showToast, addLogEvent } = useApp();
+  const prefs = state.preferences;
+  const packages = prefs.allowedPackages ?? [];
+  const currentSig = packages.join(',');
+
+  const [baseSnapshot, setBaseSnapshot] = useState(() => ({
+    epoch: dataEpoch,
+    sig: currentSig,
+    input: currentSig,
+  }));
+  const [input, setInput] = useState(baseSnapshot.input);
+  const [category, setCategory] = useState('VPN');
+  const isDirty = input !== baseSnapshot.input;
+
+  const confirmDiscard = () =>
+    openOverlay({
+      type: 'dialog',
+      title: 'Discard changes?',
+      message: 'You have unsaved allowed app package edits.',
+      actions: [
+        { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+        {
+          label: 'Discard',
+          variant: 'danger',
+          onClick: () => {
+            closeTopOverlay();
+            popRoute();
+          },
+        },
+      ],
+    });
+
+  useDraftGuard(isDirty, confirmDiscard);
+
+  const commitSave = () => {
+    const allowedPackages = [...new Set(input.split(',').map((value) => value.trim()).filter(Boolean))];
+    const nextSig = allowedPackages.join(',');
+    setInput(nextSig);
+    setBaseSnapshot({ epoch: dataEpoch, sig: nextSig, input: nextSig });
+    updateState((prev) => ({ ...prev, preferences: { ...prev.preferences, allowedPackages } }));
+    addLogEvent('UI_SETTING_CHANGED', 'Automation allowed apps updated', nextSig);
+    showToast(allowedPackages.length ? allowedPackages.length + ' apps allowed' : 'Blocked');
   };
-  const toggle=(key:'automation'|'wgAutomation')=>{
-    updateState(prev=>({...prev,preferences:{...prev.preferences,[key]:!prev.preferences[key]}}));
-    addLogEvent('UI_SETTING_CHANGED',key==='automation'?'DNS automation toggled':'WireGuard automation toggled',String(!prefs[key]));
+
+  const save = () => {
+    if (dataEpoch !== baseSnapshot.epoch || currentSig !== baseSnapshot.sig) {
+      openOverlay({
+        type: 'dialog',
+        title: 'Allowed apps changed',
+        message: 'Allowed automation packages changed while this screen was parked.',
+        actions: [
+          { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+          {
+            label: 'Reload latest',
+            variant: 'neutral',
+            onClick: () => {
+              closeTopOverlay();
+              setBaseSnapshot({ epoch: dataEpoch, sig: currentSig, input: currentSig });
+              setInput(currentSig);
+            },
+          },
+          {
+            label: 'Overwrite',
+            variant: 'primary',
+            onClick: () => {
+              closeTopOverlay();
+              commitSave();
+            },
+          },
+        ],
+      });
+      return;
+    }
+    commitSave();
   };
-  const references:Record<string,string[]>={VPN:['VPN_START','VPN_STOP'],WireGuard:['WG_START','WG_STOP','WG_PAUSE','WG_RESUME'],DNS:['DNS_SET','DNS_SETTINGS']};
+
+  const toggle = (key: 'automation' | 'wgAutomation') => {
+    updateState((prev) => ({ ...prev, preferences: { ...prev.preferences, [key]: !prev.preferences[key] } }));
+    addLogEvent('UI_SETTING_CHANGED', key === 'automation' ? 'DNS automation toggled' : 'WireGuard automation toggled', String(!prefs[key]));
+  };
+  const references: Record<string, string[]> = {
+    VPN: ['VPN_START', 'VPN_STOP'],
+    WireGuard: ['WG_START', 'WG_STOP', 'WG_PAUSE', 'WG_RESUME'],
+    DNS: ['DNS_SET', 'DNS_SETTINGS'],
+  };
+  const handleBack = () => (isDirty ? confirmDiscard() : popRoute());
+
   return <div className="flex flex-col h-full">
-    <AppTopBar title="Automation" onBack={popRoute}/>
-    <div className="rethink-scroll pb-8">
+    <AppTopBar title="Automation" onBack={handleBack} />
+    <div className="flex-1 rethink-scroll pb-8">
       <GroupLabel>Allowed apps</GroupLabel>
       <SettingsCard>
         <div className="p-4 space-y-4">
           <div className="flex justify-between text-sm">
-            <span>{packages.length ? packages.length+' apps allowed' : 'Blocked'}</span>
-            <span>VPN · {packages.length?'Active':'Inactive'}</span>
+            <span>{packages.length ? packages.length + ' apps allowed' : 'Blocked'}</span>
+            <span>VPN · {packages.length ? 'Active' : 'Inactive'}</span>
           </div>
           <input className="w-full p-3 rounded-xl bg-[var(--surface)]" aria-label="Allowed apps"
-            value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')save();}}/>
-          <button onClick={save} className="text-[var(--accent)] p-2">Save</button>
+            value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={save} className="text-[var(--accent)] p-2 font-medium cursor-pointer">Save</button>
+            {isDirty && (
+              <button
+                type="button"
+                onClick={() => setInput(baseSnapshot.input)}
+                className="text-[var(--text-secondary)] p-2 cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+          </div>
         </div>
       </SettingsCard>
       <div className="h-5"/>
@@ -1017,45 +1100,124 @@ export const ConnectionCheckScreen: React.FC = () => {
   );
 };
 
-export const BackupRestoreSheet: React.FC<{ onClose: () => void }> = ({onClose}) => {
-  const {state,updateState,showToast,addLogEvent,openOverlay,closeTopOverlay,closeAllOverlays,selectRootTab}=useApp();
-  const [includeLogs,setIncludeLogs]=useState(false);
-  const backup=()=>{
-    const {preferences,dnsExtras,network,profiles,proxies,globalPolicies,rules,apps,resolvers,resolver,
-      blocklists,mode,dnsRecordTypes,splitDns,wireguardMode,theme,fontScale,locationSettings,rpnBypassApps}=state;
-    const snapshot={preferences,dnsExtras,network,profiles,proxies,globalPolicies,rules,apps,resolvers,resolver,
-      blocklists,mode,dnsRecordTypes,splitDns,wireguardMode,theme,fontScale,locationSettings,rpnBypassApps,
-      history:includeLogs?state.history:undefined};
-    updateState(prev=>({...prev,localBackup:snapshot}));
-    addLogEvent('BACKUP','Local backup created',includeLogs?'With logs':'Without logs');
+export const BackupRestoreScreen: React.FC = () => {
+  const { state, popRoute, updateState, completeBackupRestore, showToast, addLogEvent, openOverlay, closeTopOverlay } = useApp();
+  const [includeLogs, setIncludeLogs] = useState(false);
+  const backup = () => {
+    const {
+      preferences,
+      dnsExtras,
+      network,
+      profiles,
+      proxies,
+      globalPolicies,
+      rules,
+      apps,
+      resolvers,
+      resolver,
+      blocklists,
+      mode,
+      dnsRecordTypes,
+      splitDns,
+      wireguardMode,
+      theme,
+      fontScale,
+      locationSettings,
+      rpnBypassApps,
+    } = state;
+    const snapshot = {
+      preferences,
+      dnsExtras,
+      network,
+      profiles,
+      proxies,
+      globalPolicies,
+      rules,
+      apps,
+      resolvers,
+      resolver,
+      blocklists,
+      mode,
+      dnsRecordTypes,
+      splitDns,
+      wireguardMode,
+      theme,
+      fontScale,
+      locationSettings,
+      rpnBypassApps,
+      history: includeLogs ? state.history : undefined,
+    };
+    updateState((prev) => ({ ...prev, localBackup: snapshot }));
+    addLogEvent('BACKUP', 'Local backup created', includeLogs ? 'With logs' : 'Without logs');
     showToast('Backup complete');
     closeTopOverlay();
   };
-  const restore=()=>{
-    const snapshot=state.localBackup;
+  const restore = () => {
+    const snapshot = state.localBackup;
     closeTopOverlay();
     if (!snapshot) {
-      openOverlay({type:'dialog',title:'Restore failed',message:'No backup file available.',
-        actions:[{label:'Dismiss',onClick:closeTopOverlay}]});
+      openOverlay({
+        type: 'dialog',
+        title: 'Restore failed',
+        message: 'No backup file available.',
+        actions: [{ label: 'Dismiss', onClick: closeTopOverlay }],
+      });
       return;
     }
-    updateState(prev=>({...prev,...snapshot,history:snapshot.history ?? prev.history}));
-    closeAllOverlays();
-    selectRootTab('home');
+    completeBackupRestore(snapshot);
     showToast('Restore complete');
   };
-  const confirm=(save:boolean)=>openOverlay({type:'dialog',title:save?'Take backup':'Restore backup',
-    message:save?'Backs up your app settings, firewall rules, and proxy configurations to a file.':
-      'Restore app settings, network, and dns logs from a backup file. This will restart the app.',
-    actions:[{label:'Cancel',onClick:closeTopOverlay},{label:save?'Backup':'Restore',variant:'primary',onClick:save?backup:restore}]});
-  return <BottomSheet title="Backup & restore" onClose={onClose}>
-    <SettingsRow title="Backup" description="Backup app settings, firewall rules, and proxies" onClick={()=>confirm(true)}/>
-    <SettingsRow title="Include network and DNS logs" description="Off by default for smaller, faster backups"
-      onClick={()=>setIncludeLogs(value=>!value)}
-      trailing={<SettingsSwitch ariaLabel="Include network and DNS logs" checked={includeLogs} onChange={setIncludeLogs}/>}/>
-    <SettingsRow title="Restore" description="Restore from a backup file" onClick={()=>confirm(false)}/>
-    <p className="px-4 pb-4 text-sm text-[var(--text-secondary)]">Backups from older versions migrate automatically. Newer backups require updating the app first.</p>
-  </BottomSheet>;
+  const confirm = (save: boolean) =>
+    openOverlay({
+      type: 'dialog',
+      title: save ? 'Take backup' : 'Restore backup',
+      message: save
+        ? 'Backs up your app settings, firewall rules, and proxy configurations to a file.'
+        : 'Restore app settings, network, and dns logs from a backup file. This will restart the app.',
+      actions: [
+        { label: 'Cancel', onClick: closeTopOverlay },
+        { label: save ? 'Backup' : 'Restore', variant: 'primary', onClick: save ? backup : restore },
+      ],
+    });
+  return (
+    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
+      <AppTopBar title="Backup & Restore" onBack={popRoute} />
+      <div className="flex-1 rethink-scroll pb-8 pt-3 space-y-4">
+        <SettingsCard>
+          <SettingsRow
+            icon="ic_backup_restore"
+            title="Backup"
+            description="Backup app settings, firewall rules, and proxies"
+            chevron
+            onClick={() => confirm(true)}
+          />
+          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            title="Include network and DNS logs"
+            description="Off by default for smaller, faster backups"
+            onClick={() => setIncludeLogs((value) => !value)}
+            trailing={
+              <SettingsSwitch
+                ariaLabel="Include network and DNS logs"
+                checked={includeLogs}
+                onChange={setIncludeLogs}
+              />
+            }
+          />
+          <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            title="Restore"
+            description={state.localBackup ? 'Restore from your saved local backup' : 'No local backup saved yet'}
+            chevron
+            onClick={() => confirm(false)}
+          />
+        </SettingsCard>
+        <p className="px-5 text-sm leading-snug text-[var(--text-secondary)]">
+          Backups from older versions migrate automatically. Newer backups require updating the app first.
+        </p>
+      </div>
+    </div>
+  );
 };
 
 export const BugReportFilesSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -1083,7 +1245,10 @@ export const BugReportFilesSheet: React.FC<{ onClose: () => void }> = ({ onClose
             </div>
             <button
               type="button"
-              onClick={() => showToast(`Shared ${f.name} (simulated)`)}
+              onClick={() => {
+                onClose();
+                showToast(`Exported ${f.name} (simulated)`);
+              }}
               className="px-2.5 py-1 rounded-full text-xs cursor-pointer"
               style={{ color: 'var(--accent)', backgroundColor: 'var(--chip-bg-highlight)' }}
             >
@@ -1091,42 +1256,6 @@ export const BugReportFilesSheet: React.FC<{ onClose: () => void }> = ({ onClose
             </button>
           </div>
         ))}
-      </div>
-    </BottomSheet>
-  );
-};
-
-export const PcapFilesSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { state, updateState, showToast } = useApp();
-  return (
-    <BottomSheet title="PCAP Captures" onClose={onClose}>
-      <div className="space-y-3 py-1">
-        <div
-          className="flex items-center justify-between px-4 py-3 rounded-2xl"
-          style={{ backgroundColor: 'var(--surface-variant)' }}
-        >
-          <div>
-            <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-              Enable PCAP logging
-            </div>
-            <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Simulated capture state only
-            </div>
-          </div>
-          <SettingsSwitch
-            checked={Boolean(state.preferences.pcapEnabled)}
-            onChange={(next) => {
-              updateState((prev) => ({
-                ...prev,
-                preferences: { ...prev.preferences, pcapEnabled: next },
-              }));
-              showToast(next ? 'PCAP capture started (sim)' : 'PCAP capture stopped');
-            }}
-          />
-        </div>
-        <div className="text-xs px-1" style={{ color: 'var(--text-secondary)' }}>
-          No real packet capture files are written in the web preview.
-        </div>
       </div>
     </BottomSheet>
   );

@@ -18,10 +18,12 @@ export const BottomNav: React.FC<{
     aria-label="Root navigation"
     className="flex items-stretch shrink-0 select-none"
     style={{
-      height: 86,
+      minHeight: 76,
+      height: 'auto',
       backgroundColor: 'var(--nav-bg)',
-      paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-      
+      paddingTop: 6,
+      paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 6px)',
+      borderTop: '1px solid var(--border-subtle)',
     }}
   >
     {ITEMS.map((item) => {
@@ -32,8 +34,8 @@ export const BottomNav: React.FC<{
           type="button"
           onClick={() => onSelect(item.id)}
           aria-current={isSelected ? 'page' : undefined}
-          className="flex-1 flex flex-col items-center justify-center gap-1 cursor-pointer active:opacity-80"
-          style={{ minWidth: 0 }}
+          className="flex-1 flex flex-col items-center justify-center gap-1 cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-[-2px] rounded-lg"
+          style={{ minWidth: 0, minHeight: 48 }}
         >
           <div
             className="flex items-center justify-center transition-colors"

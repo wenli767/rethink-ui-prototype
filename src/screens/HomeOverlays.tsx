@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../store/useAppState';
-import { BottomSheet } from '../components/Controls';
+import { AppTopBar, BottomSheet } from '../components/Controls';
 import { AppIconBadge } from '../components/AppBadge';
 import { Icon } from '../components/Icon';
 import { formatUptime } from '../store/scenarios';
@@ -173,8 +173,8 @@ export const HomeModeSheet: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   );
 };
 
-export const FirewallAssistSheet: React.FC<{ onClose: () => void; initialTab?: 'apps' | 'domains' }> = ({ onClose, initialTab = 'apps' }) => {
-  const { state, pushRoute, updateState, showToast } = useApp();
+export const FirewallAssistScreen: React.FC<{ initialTab?: 'apps' | 'domains' }> = ({ initialTab = 'apps' }) => {
+  const { state, pushRoute, handleBack, updateState, showToast } = useApp();
   const [tab, setTab] = useState<'apps' | 'domains'>(initialTab);
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -351,53 +351,40 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void; initialTab?: '
   };
 
   return (
-    <BottomSheet label="Recently Blocked" onClose={onClose}>
-      {/* Header matching blocked-apps.webp / blocked-domains.webp */}
-      <div className="flex items-center gap-3 mb-4 pt-1">
-        <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-          style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
-        >
-          <Icon name="ic_firewall_bubble" size={22} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-[23px] font-bold leading-tight" style={{ color: 'var(--text-primary)' }}>
-            Recently Blocked
-          </div>
-          <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-            {blockedApps.length} apps · {allBlockedDomains.length} domains
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={handleRefresh}
-          aria-label="Refresh"
-          className="p-2 rounded-full cursor-pointer active:opacity-70"
-          style={{ color: 'var(--text-primary)' }}
-        >
-          <Icon name="ic_refresh_white" size={20} className={refreshing ? 'animate-rethink-spin' : ''} />
-        </button>
-      </div>
-
+    <div className="flex flex-col h-full min-h-0" style={{ backgroundColor: 'var(--bg)' }}>
+      <AppTopBar
+        title="Recently Blocked"
+        subtitle={`${blockedApps.length} apps · ${allBlockedDomains.length} domains`}
+        onBack={handleBack}
+        actions={
+          <button
+            type="button"
+            onClick={handleRefresh}
+            aria-label="Refresh"
+            className="flex items-center justify-center size-11 rounded-full cursor-pointer active:opacity-70"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            <Icon name="ic_refresh_white" size={20} className={refreshing ? 'animate-rethink-spin' : ''} />
+          </button>
+        }
+      />
+      <div className="rethink-scroll flex-1 px-4 pt-3 pb-8">
       {!running ? (
-        <div className="py-8 text-center">
+        <div className="py-10 text-center">
           <div className="text-sm font-medium">Protection is inactive</div>
           <div className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
             Start Rethink to inspect recent blocked attempts and quick fixes.
           </div>
         </div>
       ) : !state.logging ? (
-        <div className="py-8 text-center">
+        <div className="py-10 text-center">
           <div className="text-sm font-medium">Logging is disabled</div>
           <div className="text-xs mt-1 mb-4" style={{ color: 'var(--text-secondary)' }}>
             Enable logs in Settings to see recently blocked apps and domains.
           </div>
           <button
             type="button"
-            onClick={() => {
-              onClose();
-              pushRoute({ name: 'miscSettings' });
-            }}
+            onClick={() => pushRoute({ name: 'miscSettings' })}
             className="px-4 py-2 rounded-full text-xs font-medium cursor-pointer"
             style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
           >
@@ -558,16 +545,16 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void; initialTab?: '
           </div>
         </>
       )}
-    </BottomSheet>
+      </div>
+    </div>
   );
 };
 
-export const LogIntervalSheet: React.FC<{
+export const LogIntervalScreen: React.FC<{
   intervalIndex: number;
   blocked: boolean;
-  onClose: () => void;
-}> = ({ intervalIndex, blocked: _initialBlocked, onClose }) => {
-  const { state, pushRoute } = useApp();
+}> = ({ intervalIndex, blocked: _initialBlocked }) => {
+  const { state, pushRoute, handleBack } = useApp();
   const [windowMode, setWindowMode] = useState<'10m' | '1h' | '24h'>('10m');
   const [expandedApp, setExpandedApp] = useState<number | null>(null);
 
@@ -611,13 +598,13 @@ export const LogIntervalSheet: React.FC<{
   }, [matching, state.apps]);
 
   return (
-    <BottomSheet label="Activity interval" onClose={onClose}>
-      <div
-        className="text-[15px] text-left font-normal pt-2 pb-4"
-        style={{ color: 'var(--text-secondary)' }}
-      >
-        {time(minAgoStart)} – {time(minAgoEnd)}
-      </div>
+    <div className="flex flex-col h-full min-h-0" style={{ backgroundColor: 'var(--bg)' }}>
+      <AppTopBar
+        title="Activity interval"
+        subtitle={`${time(minAgoStart)} – ${time(minAgoEnd)}`}
+        onBack={handleBack}
+      />
+      <div className="rethink-scroll flex-1 px-4 pt-3 pb-8">
 
       {/* Joined pill-ended 3-segment bar matching home-interval.webp */}
       <div
@@ -726,29 +713,43 @@ export const LogIntervalSheet: React.FC<{
                 {expanded && (
                   <div className="pl-12 pr-2 pb-2 space-y-1">
                     {group.events.slice(0, 5).map((evt) => (
-                      <button
-                        key={evt.id}
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          pushRoute({
-                            name: 'networkLogs',
-                            tab: evt.kind === 'dns' ? 'dns' : 'network',
-                            appId: evt.app,
-                          });
-                        }}
-                        className="w-full flex items-center justify-between py-1.5 text-left text-xs cursor-pointer"
-                      >
-                        <span className="truncate font-mono-num pr-2" style={{ color: 'var(--text-primary)' }}>
-                          {evt.host}
-                        </span>
-                        <span
-                          className="shrink-0"
-                          style={{ color: evt.decision === 'blocked' ? 'var(--accent-bad)' : 'var(--accent)' }}
+                      <div key={evt.id} className="flex items-center gap-2 py-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            pushRoute({
+                              name: 'networkLogs',
+                              tab: evt.kind === 'dns' ? 'dns' : 'network',
+                              appId: evt.app,
+                              host: evt.host,
+                              minAgoStart: minAgoEnd,
+                              minAgoEnd: minAgoStart,
+                              windowLabel: windowMode === '10m' ? '10 min' : windowMode === '1h' ? '1 hr' : '24 hr',
+                              eventId: evt.id,
+                            })
+                          }
+                          className="flex-1 min-w-0 flex items-center justify-between py-1 text-left text-xs cursor-pointer"
                         >
-                          {evt.decision}
-                        </span>
-                      </button>
+                          <span className="truncate font-mono-num pr-2" style={{ color: 'var(--text-primary)' }}>
+                            {evt.host}
+                          </span>
+                          <span
+                            className="shrink-0"
+                            style={{ color: evt.decision === 'blocked' ? 'var(--accent-bad)' : 'var(--accent)' }}
+                          >
+                            {evt.decision}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Inspect ${evt.host}`}
+                          onClick={() => pushRoute({ name: 'connTracker', eventId: evt.id })}
+                          className="shrink-0 px-2 py-1 rounded-full text-[11px] font-medium cursor-pointer"
+                          style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--accent)' }}
+                        >
+                          Details
+                        </button>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -757,7 +758,8 @@ export const LogIntervalSheet: React.FC<{
           })}
         </div>
       )}
-    </BottomSheet>
+      </div>
+    </div>
   );
 };
 

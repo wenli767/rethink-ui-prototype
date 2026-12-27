@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useApp } from '../store/useAppState';
 import { formatBytes } from '../store/scenarios';
 import { Icon } from '../components/Icon';
-import { BottomSheet } from '../components/Controls';
+import { AppTopBar } from '../components/Controls';
 import {
   ActivityHeatmap,
   TopAppsHistogram,
@@ -49,8 +49,8 @@ const SeparateSeriesPills: React.FC<{
 
 
 // The original 24-hour charts remain available from the comparison graph.
-export function ActivityDetails({ onClose }: { onClose: () => void }) {
-  const { state, openOverlay, pushRoute } = useApp();
+export function ActivityDetailsScreen() {
+  const { state, pushRoute, handleBack } = useApp();
   const firewallActive = state.mode !== 'dns';
   const [logsPage, setLogsPage] = useState(0);
   const [activityBlocked, setActivityBlocked] = useState(false);
@@ -90,7 +90,9 @@ export function ActivityDetails({ onClose }: { onClose: () => void }) {
 
 
   return (
-    <BottomSheet onClose={onClose} title="Last 24 hours">
+    <div className="flex flex-col h-full min-h-0" style={{ backgroundColor: 'var(--bg)' }}>
+      <AppTopBar title="Last 24 hours" onBack={handleBack} />
+      <div className="rethink-scroll flex-1 px-4 pt-3 pb-8">
       <div
         className="relative select-none touch-pan-y"
         onPointerDown={(e) => {
@@ -120,8 +122,7 @@ export function ActivityDetails({ onClose }: { onClose: () => void }) {
               logsSwiped.current = false;
               return;
             }
-            onClose();
-            pushRoute({ name: 'networkLogs', tab: 'network' });
+            pushRoute({ name: 'networkLogs', tab: 'network', minAgoEnd: 1440, windowLabel: '24h' });
           }}
         >
           {logsPage === 0 && (
@@ -182,14 +183,14 @@ export function ActivityDetails({ onClose }: { onClose: () => void }) {
                 />
               </div>
 
-              <div className="mt-1">
+              <div className="mt-1" onClick={(e) => e.stopPropagation()}>
                 <ActivityHeatmap
                   intervals={heatmapIntervals}
                   blocked={activityBlocked}
                   light={state.theme === 'light'}
                   onCellClick={(idx) =>
-                    !logsSwiped.current && openOverlay({
-                      type: 'logIntervalSheet',
+                    !logsSwiped.current && pushRoute({
+                      name: 'logInterval',
                       intervalIndex: idx,
                       blocked: activityBlocked,
                     })
@@ -326,6 +327,7 @@ export function ActivityDetails({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       </div>
-    </BottomSheet>
+      </div>
+    </div>
   );
 }

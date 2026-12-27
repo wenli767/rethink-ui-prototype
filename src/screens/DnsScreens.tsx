@@ -1,6 +1,6 @@
 import { BLOCKLIST_GROUPS } from '../store/blocklists';
 import React, { useMemo, useState } from 'react';
-import { useApp } from '../store/useAppState';
+import { useApp, useDraftGuard } from '../store/useAppState';
 import {
   AppTopBar,
   BottomSheet,
@@ -206,7 +206,7 @@ const DnsSettingRow: React.FC<{
 };
 
 export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' | 'blocklists' | 'logs' }> = () => {
-  const { state, pushRoute, updateState, openOverlay, showToast } = useApp();
+  const { state, popRoute, pushRoute, updateState, openOverlay, showToast } = useApp();
   const [refreshing, setRefreshing] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [systemDnsDialog, setSystemDnsDialog] = useState<string | null>(null);
@@ -305,8 +305,19 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
         {/* Global header row matching DnsSettingsScreen.kt.txt line 36 */}
         <div
           className="flex items-center"
-          style={{ paddingLeft: 55, paddingTop: 10, paddingRight: 20 }}
+          style={{ paddingLeft: 4, paddingTop: 6, paddingRight: 12 }}
         >
+          <button
+            type="button"
+            onClick={popRoute}
+            aria-label="Back"
+            className="flex items-center justify-center size-12 shrink-0 rounded-full cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            <span className="inline-flex rtl:-scale-x-100">
+              <Icon name="ic_arrow_back" size={22} />
+            </span>
+          </button>
           <div
             className="flex-1 font-medium"
             style={{ padding: 5, fontSize: 16, color: 'var(--accent)' }}
@@ -573,20 +584,43 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
       )}
 
       {bypassDialogOpen && (
-        <ModalDialog
-          title="DNS for bypass"
-          message="Choose which DNS resolver handles bypassed apps."
-          onDismiss={() => setBypassDialogOpen(false)}
-          actions={['System DNS', 'Rethink DNS', 'None'].map((option) => ({
-            label: option,
-            variant: extras.bypassDnsMode === option ? 'primary' : 'neutral',
-            onClick: () => {
-              setExtra('bypassDnsMode', option);
-              setBypassDialogOpen(false);
-              showToast(`DNS for bypass: ${option}`);
-            },
-          }))}
-        />
+        <BottomSheet title="DNS for bypass" onClose={() => setBypassDialogOpen(false)}>
+          <div className="text-xs px-1 mb-3" style={{ color: 'var(--text-secondary)' }}>
+            Choose which DNS resolver handles bypassed apps.
+          </div>
+          <div className="flex flex-col gap-1">
+            {['System DNS', 'Rethink DNS', 'None'].map((option) => {
+              const selected = extras.bypassDnsMode === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    setExtra('bypassDnsMode', option);
+                    setBypassDialogOpen(false);
+                    showToast(`DNS for bypass: ${option}`);
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-3.5 rounded-xl text-left cursor-pointer active:opacity-75"
+                  style={{ backgroundColor: selected ? 'var(--surface-variant)' : 'transparent' }}
+                >
+                  <span className="text-[15px] font-medium" style={{ color: 'var(--text-primary)' }}>
+                    {option}
+                  </span>
+                  <span
+                    className="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
+                    style={{ border: `2px solid ${selected ? 'var(--accent)' : 'var(--text-secondary)'}` }}
+                  >
+                    {selected && (
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </BottomSheet>
       )}
     </div>
   );
@@ -866,31 +900,122 @@ export const DnsProviderListScreen: React.FC<{ dnsType: string }> = ({ dnsType }
   );
 };
 
-export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> = ({initialSource='local'}) => {
-  const { state, popRoute, updateState, openOverlay, closeTopOverlay, showToast } = useApp();
+export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> = ({ initialSource = 'local' }) => {
+  const { state, dataEpoch, popRoute, updateState, openOverlay, closeTopOverlay, showToast } = useApp();
   const [mode, setMode] = useState<'simple' | 'advanced'>('simple');
-  const lists = state.blocklists.filter(b => b.source === initialSource);
-  const [draftIds, setDraftIds] = useState(() => new Set(lists.filter(b => b.enabled).map(b => b.id)));
-  const changed = lists.some(b => draftIds.has(b.id) !== b.enabled);
-  const apply = () => {
-    updateState(prev => ({...prev, blocklists:prev.blocklists.map(b =>
-      b.source === initialSource ? {...b,enabled:draftIds.has(b.id)} : b)}));
+  const lists = state.blocklists.filter((b) => b.source === initialSource);
+
+  const [baseSnapshot, setBaseSnapshot] = useState(() => ({
+    epoch: dataEpoch,
+    enabledMap: Object.fromEntries(lists.map((b) => [b.id, b.enabled])),
+  }));
+  const [draftIds, setDraftIds] = useState(() => new Set(lists.filter((b) => b.enabled).map((b) => b.id)));
+
+  const changed = lists.some((b) => {
+    const baseVal = b.id in baseSnapshot.enabledMap ? baseSnapshot.enabledMap[b.id] : b.enabled;
+    return draftIds.has(b.id) !== baseVal;
+  });
+
+  const commitDraft = () => {
+    const validIds = new Set(state.blocklists.filter((b) => b.source === initialSource).map((b) => b.id));
+    updateState((prev) => ({
+      ...prev,
+      blocklists: prev.blocklists.map((b) =>
+        b.source === initialSource && validIds.has(b.id)
+          ? { ...b, enabled: draftIds.has(b.id) }
+          : b
+      ),
+    }));
     showToast(initialSource === 'remote' ? 'Applied RDNS Plus blocklists' : 'Applied on-device blocklists');
     popRoute();
   };
-  const confirmBack = () => openOverlay({
-    type:'dialog', title:'Save Changes', message:'Do you want to apply newly configured blocklists?',
-    actions:[
-      {label:'Continue',onClick:closeTopOverlay},
-      {label:'Discard',onClick:()=>{ closeTopOverlay(); popRoute(); }},
-      {label:'Apply',variant:'primary',onClick:()=>{ closeTopOverlay(); apply(); }},
-    ],
-  });
-  const toggleGroup = (tags:string[], checked:boolean) => setDraftIds(prev => {
-    const next = new Set(prev);
-    for (const tag of tags) { if (checked) next.delete(tag); else next.add(tag); }
-    return next;
-  });
+
+  const reloadLatest = () => {
+    const latest = state.blocklists.filter((b) => b.source === initialSource);
+    setBaseSnapshot({
+      epoch: dataEpoch,
+      enabledMap: Object.fromEntries(latest.map((b) => [b.id, b.enabled])),
+    });
+    setDraftIds(new Set(latest.filter((b) => b.enabled).map((b) => b.id)));
+    showToast('Reloaded latest blocklists');
+  };
+
+  const apply = () => {
+    const currentKeys = lists.map((b) => b.id).sort().join('|');
+    const baseKeys = Object.keys(baseSnapshot.enabledMap).sort().join('|');
+    const drifted =
+      dataEpoch !== baseSnapshot.epoch ||
+      currentKeys !== baseKeys ||
+      lists.some((b) => baseSnapshot.enabledMap[b.id] !== b.enabled);
+
+    if (drifted) {
+      openOverlay({
+        type: 'dialog',
+        title: 'Blocklists changed',
+        message:
+          'Blocklists were updated while this editor was parked. Reload the latest state or apply your selection to the lists that still exist.',
+        actions: [
+          { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+          {
+            label: 'Reload latest',
+            variant: 'neutral',
+            onClick: () => {
+              closeTopOverlay();
+              reloadLatest();
+            },
+          },
+          {
+            label: 'Apply to current',
+            variant: 'primary',
+            onClick: () => {
+              closeTopOverlay();
+              commitDraft();
+            },
+          },
+        ],
+      });
+      return;
+    }
+    commitDraft();
+  };
+
+  const confirmBack = () =>
+    openOverlay({
+      type: 'dialog',
+      title: 'Save Changes',
+      message: 'Do you want to apply newly configured blocklists?',
+      actions: [
+        { label: 'Continue', onClick: closeTopOverlay },
+        {
+          label: 'Discard',
+          variant: 'danger',
+          onClick: () => {
+            closeTopOverlay();
+            popRoute();
+          },
+        },
+        {
+          label: 'Apply',
+          variant: 'primary',
+          onClick: () => {
+            closeTopOverlay();
+            apply();
+          },
+        },
+      ],
+    });
+
+  useDraftGuard(changed, confirmBack);
+
+  const toggleGroup = (tags: string[], checked: boolean) =>
+    setDraftIds((prev) => {
+      const next = new Set(prev);
+      for (const tag of tags) {
+        if (checked) next.delete(tag);
+        else next.add(tag);
+      }
+      return next;
+    });
 
   const toggleList = (id: string) => {
     setDraftIds((prev) => {
@@ -903,11 +1028,21 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      {changed && <button data-back-handler className="sr-only" onClick={confirmBack}>Back</button>}
-      {/* Centered Simple / Advanced pill selector matching dns-blocklists.webp */}
-      <div className="flex justify-center px-8 pt-4 pb-3 shrink-0">
+      {/* Centered Simple / Advanced pill selector with visible Back */}
+      <div className="flex items-center gap-2 px-1 pt-3 pb-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => (changed ? confirmBack() : popRoute())}
+          aria-label="Back"
+          className="flex items-center justify-center size-12 shrink-0 rounded-full cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          <span className="inline-flex rtl:-scale-x-100">
+            <Icon name="ic_arrow_back" size={22} />
+          </span>
+        </button>
         <div
-          className="flex items-stretch overflow-hidden rounded-full w-full max-w-[300px]"
+          className="flex-1 flex items-stretch overflow-hidden rounded-full max-w-[300px] mx-auto"
           style={{
             border: '1px solid var(--accent)',
             backgroundColor: 'var(--bg)',
@@ -936,6 +1071,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
             Advanced
           </button>
         </div>
+        <div className="size-12 shrink-0" aria-hidden="true" />
       </div>
 
       <div className="flex-1 rethink-scroll px-3 pb-20">
@@ -1063,7 +1199,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
       >
         <button
           type="button"
-          onClick={popRoute}
+          onClick={() => (changed ? confirmBack() : popRoute())}
           className="flex-1 h-full text-[15px] font-medium cursor-pointer active:opacity-75"
           style={{ color: 'var(--text-primary)' }}
         >
@@ -1082,65 +1218,59 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
   );
 };
 
-export const DnsBlocklistSheet: React.FC<{ listId: string; onClose: () => void }> = ({ listId, onClose }) => {
-  const { state, deleteBlocklist, updateState, showToast } = useApp();
-  const bl = state.blocklists.find((b) => b.id === listId);
-  if (!bl) return null;
-  return (
-    <BottomSheet title={bl.name} onClose={onClose}>
-      <div className="text-xs mb-3" style={{ color: 'var(--text-secondary)' }}>
-        {bl.description} · Source: {bl.source}
-      </div>
-      <div className="flex flex-wrap gap-1.5 mb-4">
-        {bl.domains.map((d) => (
-          <span
-            key={d}
-            className="text-xs font-mono-num px-2.5 py-1 rounded-full"
-            style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
-          >
-            {d}
-          </span>
-        ))}
-      </div>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            updateState((p) => ({
-              ...p,
-              blocklists: p.blocklists.map((b) => (b.id === bl.id ? { ...b, enabled: !b.enabled } : b)),
-            }));
-          }}
-          className="flex-1 py-2.5 rounded-full text-xs font-medium cursor-pointer"
-          style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
-        >
-          {bl.enabled ? 'Disable' : 'Enable'}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            deleteBlocklist(bl.id);
-            showToast(`Removed ${bl.name} (history labels preserved)`);
-            onClose();
-          }}
-          className="flex-1 py-2.5 rounded-full text-xs font-medium cursor-pointer"
-          style={{ backgroundColor: 'var(--chip-negative-bg)', color: 'var(--accent-bad)' }}
-        >
-          Remove list
-        </button>
-      </div>
-    </BottomSheet>
-  );
-};
-
 export const DnsRecordTypesSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { state, updateState } = useApp();
+  const { state, dataEpoch, updateState, openOverlay, closeTopOverlay, showToast } = useApp();
   const types = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'SRV', 'HTTPS', 'SVCB', 'PTR'];
+  const [baseSnapshot, setBaseSnapshot] = useState(() => ({
+    epoch: dataEpoch,
+    sig: [...state.dnsRecordTypes].sort().join(','),
+  }));
+  const [draft, setDraft] = useState<string[]>(() => [...state.dnsRecordTypes]);
+
+  const commit = () => {
+    updateState((p) => ({ ...p, dnsRecordTypes: [...draft] }));
+    showToast(`Updated allowed DNS record types (${draft.length})`);
+    onClose();
+  };
+
+  const handleApply = () => {
+    const currentSig = [...state.dnsRecordTypes].sort().join(',');
+    if (dataEpoch !== baseSnapshot.epoch || currentSig !== baseSnapshot.sig) {
+      openOverlay({
+        type: 'dialog',
+        title: 'Record types changed',
+        message: 'Allowed DNS record types changed while this sheet was open.',
+        actions: [
+          { label: 'Keep editing', variant: 'neutral', onClick: closeTopOverlay },
+          {
+            label: 'Reload latest',
+            variant: 'neutral',
+            onClick: () => {
+              closeTopOverlay();
+              setBaseSnapshot({ epoch: dataEpoch, sig: currentSig });
+              setDraft([...state.dnsRecordTypes]);
+            },
+          },
+          {
+            label: 'Overwrite',
+            variant: 'primary',
+            onClick: () => {
+              closeTopOverlay();
+              commit();
+            },
+          },
+        ],
+      });
+      return;
+    }
+    commit();
+  };
+
   return (
     <BottomSheet title="Allowed DNS record types" onClose={onClose}>
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1 mb-4">
         {types.map((t) => {
-          const checked = state.dnsRecordTypes.includes(t);
+          const checked = draft.includes(t);
           return (
             <SettingsRow
               key={t}
@@ -1148,19 +1278,33 @@ export const DnsRecordTypesSheet: React.FC<{ onClose: () => void }> = ({ onClose
               trailing={
                 <SettingsSwitch
                   checked={checked}
+                  ariaLabel={t}
                   onChange={(v) =>
-                    updateState((p) => ({
-                      ...p,
-                      dnsRecordTypes: v
-                        ? Array.from(new Set([...p.dnsRecordTypes, t]))
-                        : p.dnsRecordTypes.filter((x) => x !== t),
-                    }))
+                    setDraft((prev) => (v ? Array.from(new Set([...prev, t])) : prev.filter((x) => x !== t)))
                   }
                 />
               }
             />
           );
         })}
+      </div>
+      <div className="flex gap-2 pb-1">
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex-1 py-2.5 rounded-full text-sm font-medium cursor-pointer"
+          style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handleApply}
+          className="flex-1 py-2.5 rounded-full text-sm font-semibold cursor-pointer"
+          style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
+        >
+          Apply
+        </button>
       </div>
     </BottomSheet>
   );

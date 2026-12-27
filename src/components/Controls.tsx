@@ -21,10 +21,12 @@ export const AppTopBar: React.FC<{
         type="button"
         onClick={onBack}
         aria-label="Back"
-        className="flex items-center justify-center rounded-full p-2 cursor-pointer active:opacity-70"
+        className="flex items-center justify-center size-12 -ml-2 shrink-0 rounded-full cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
         style={{ color: 'var(--text-primary)' }}
       >
-        <Icon name="ic_arrow_back" size={22} />
+        <span className="inline-flex rtl:-scale-x-100">
+          <Icon name="ic_arrow_back" size={22} />
+        </span>
       </button>
     )}
     <div className="min-w-0 flex-1 px-1">
@@ -235,7 +237,7 @@ export const SettingsRow: React.FC<{
 // along either path and keep the previous layer mounted for a one-step return.
 function useModalLayer() {
   const ref = React.useRef<HTMLDivElement>(null);
-  const { routeStack, demoOpen } = useApp();
+  const { rootTab, routeStack, demoOpen } = useApp();
   React.useLayoutEffect(() => {
     const layer = ref.current;
     if (!layer || demoOpen || !layer.getClientRects().length) return;
@@ -255,7 +257,7 @@ function useModalLayer() {
       for (const el of background) el.inert = false;
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [routeStack, demoOpen]);
+  }, [rootTab, routeStack, demoOpen]);
   return ref;
 }
 

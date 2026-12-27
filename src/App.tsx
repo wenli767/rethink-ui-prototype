@@ -1,35 +1,35 @@
 import React, { useEffect } from 'react';
 import icLauncherImg from './assets/ic_launcher.png';
-import { AppProvider, useApp } from './store/useAppState';
+import { AppProvider, EntryIdContext, useApp } from './store/useAppState';
+import type { RootTab, ScreenRoute } from './types';
 import { BottomNav } from './components/BottomNav';
 import { ModalDialog, ToastOverlay } from './components/Controls';
 import { DemoDrawer } from './components/DemoDrawer';
-import { ActivityDetails } from './screens/ActivityDetails';
+import { ActivityDetailsScreen } from './screens/ActivityDetails';
 import { HomeScreen } from './screens/HomeScreen';
 import { ConfigureScreen } from './screens/ConfigureScreen';
-import { HomeModeSheet, FirewallAssistSheet, LogIntervalSheet } from './screens/HomeOverlays';
+import { HomeModeSheet, FirewallAssistScreen, LogIntervalScreen } from './screens/HomeOverlays';
 import {
   AppListScreen,
   AppInfoScreen,
-  AppRuleSheet,
   FirewallSettingsScreen,
   UniversalFirewallScreen,
   CustomRulesScreen,
-  RulesImportSheet,
+  RulesImportScreen,
 } from './screens/AppsAndFirewall';
 import {
   DnsDetailScreen,
   DnsProtocolGridScreen,
   DnsProviderListScreen,
   BlocklistsScreen,
-  DnsBlocklistSheet,
   DnsRecordTypesSheet,
 } from './screens/DnsScreens';
 import {
   ProxySettingsScreen,
   CustomProxyListScreen,
   CustomProxyEditorScreen,
-  OrbotBottomSheet,
+  OrbotScreen,
+  OrbotIncludeAppsScreen,
   WgMainScreen,
   WgDetailScreen,
   WgEditorScreen,
@@ -43,23 +43,24 @@ import {
   AutomationScreen,
   PingTestScreen,
   ConnectionCheckScreen,
-  BackupRestoreSheet,
+  BackupRestoreScreen,
   BugReportFilesSheet,
-  PcapFilesSheet,
 } from './screens/NetworkAndSettingsScreens';
 import {
   SummaryStatsScreen,
   SummaryStatsFilterSheet,
   DetailedStatsScreen,
   NetworkLogsScreen,
-  ConnTrackerBottomSheet,
+  ConnTrackerScreen,
   ConsoleLogsScreen,
   EventsScreen,
 } from './screens/StatsAndLogsScreens';
 import {
   RethinkPlusScreen,
   ServerSelectionScreen,
-  ServerSettingsSheet,
+  RpnServerSettingsScreen,
+  RpnStatsScreen,
+  RpnSsidsScreen,
   RpnConfigDetailScreen,
   RpnBypassAppsScreen,
   RpnRemoteServiceScreen,
@@ -67,8 +68,7 @@ import {
   PurchaseHistoryScreen,
   ServerOrderHistoryScreen,
   CheckoutScreen,
-  RpnRecoverySheet,
-  PurchaseConflictSheet,
+  RpnRecoveryScreen,
   AutoExcludeCountriesSheet,
   AboutScreen,
   WelcomeScreen,
@@ -86,19 +86,17 @@ const AppShell: React.FC = () => {
   const {
     state,
     rootTab,
+    visitedTabs,
+    tabStacks,
     currentRoute,
     scenarioEpoch,
-    routeStack,
     overlays,
     toasts,
     selectRootTab,
     closeTopOverlay,
     updateState,
-    openOverlay,
-    showToast,
   } = useApp();
 
-  // Keep local state clean when sessionExited resets
   useEffect(() => {
     document.title = state.alpha ? 'Rethink α · v1.5' : 'Rethink UI · v1.5';
   }, [state.alpha]);
@@ -126,25 +124,25 @@ const AppShell: React.FC = () => {
     );
   }
 
-  const renderRoute = (currentRoute: typeof routeStack[number] | null) => {
-    if (!currentRoute) {
-      if (rootTab === 'stats') return <SummaryStatsScreen />;
-      if (rootTab === 'rpn') {
-        if (state.subscription === 'valid' || state.subscription === 'expired') {
-          return <ServerSelectionScreen isRoot />;
-        }
-        return <RethinkPlusScreen />;
+  const renderRoot = (tab: RootTab) => {
+    if (tab === 'stats') return <SummaryStatsScreen />;
+    if (tab === 'rpn') {
+      if (state.subscription === 'valid' || state.subscription === 'expired') {
+        return <ServerSelectionScreen isRoot />;
       }
-      if (rootTab === 'configure') return <ConfigureScreen />;
-      if (rootTab === 'about') return <AboutScreen />;
-      return <HomeScreen />;
+      return <RethinkPlusScreen isRoot />;
     }
+    if (tab === 'configure') return <ConfigureScreen />;
+    if (tab === 'about') return <AboutScreen />;
+    return <HomeScreen />;
+  };
 
-    switch (currentRoute.name) {
+  const renderRoute = (route: ScreenRoute) => {
+    switch (route.name) {
       case 'apps':
-        return <AppListScreen initialFilter={currentRoute.filter} />;
+        return <AppListScreen initialFilter={route.filter} />;
       case 'appInfo':
-        return <AppInfoScreen appId={currentRoute.appId} />;
+        return <AppInfoScreen appId={route.appId} />;
       case 'firewall':
         return <FirewallSettingsScreen />;
       case 'universalFirewall':
@@ -152,39 +150,64 @@ const AppShell: React.FC = () => {
       case 'customRules':
         return (
           <CustomRulesScreen
-            initialTab={currentRoute.tab}
-            scope={currentRoute.scope}
-            appId={currentRoute.appId}
+            initialTab={route.tab}
+            scope={route.scope}
+            appId={route.appId}
+          />
+        );
+      case 'rulesImport':
+        return (
+          <RulesImportScreen
+            scope={route.scope}
+            appId={route.appId}
+            kind={route.kind}
+          />
+        );
+      case 'firewallAssist':
+        return <FirewallAssistScreen initialTab={route.initialTab} />;
+      case 'activityDetails':
+        return <ActivityDetailsScreen />;
+      case 'logInterval':
+        return (
+          <LogIntervalScreen
+            intervalIndex={route.intervalIndex}
+            blocked={route.blocked}
           />
         );
       case 'dnsDetail':
-        return <DnsDetailScreen initialTab={currentRoute.tab} />;
+        return <DnsDetailScreen initialTab={route.tab} />;
       case 'dnsProtocolGrid':
         return <DnsProtocolGridScreen />;
       case 'dnsProviderList':
-        return <DnsProviderListScreen dnsType={currentRoute.dnsType} />;
+        return <DnsProviderListScreen dnsType={route.dnsType} />;
       case 'blocklists':
-        return <BlocklistsScreen initialSource={currentRoute.source} />;
+        return <BlocklistsScreen initialSource={route.source} />;
       case 'proxySettings':
         return <ProxySettingsScreen />;
+      case 'orbot':
+        return <OrbotScreen />;
+      case 'orbotIncludeApps':
+        return <OrbotIncludeAppsScreen />;
       case 'wireguard':
         return <WgMainScreen />;
       case 'wgEditor':
-        return <WgEditorScreen profileId={currentRoute.profileId} mode={currentRoute.mode} />;
+        return <WgEditorScreen profileId={route.profileId} mode={route.mode} />;
       case 'wgDetail':
-        return <WgDetailScreen profileId={currentRoute.profileId} />;
+        return <WgDetailScreen profileId={route.profileId} />;
       case 'wgIncludeApps':
-        return <WgIncludeAppsScreen profileId={currentRoute.profileId} />;
+        return <WgIncludeAppsScreen profileId={route.profileId} />;
       case 'customProxyList':
-        return <CustomProxyListScreen proxyType={currentRoute.proxyType} />;
+        return <CustomProxyListScreen proxyType={route.proxyType} />;
       case 'customProxyEditor':
-        return <CustomProxyEditorScreen proxyType={currentRoute.proxyType} proxyId={currentRoute.proxyId} />;
+        return <CustomProxyEditorScreen proxyType={route.proxyType} proxyId={route.proxyId} />;
       case 'antiCensorship':
         return <AntiCensorshipScreen />;
       case 'tunnelSettings':
         return <TunnelSettingsScreen />;
       case 'miscSettings':
         return <MiscSettingsScreen />;
+      case 'backupRestore':
+        return <BackupRestoreScreen />;
       case 'advancedSettings':
         return <AdvancedSettingsScreen />;
       case 'automation':
@@ -196,15 +219,23 @@ const AppShell: React.FC = () => {
       case 'networkLogs':
         return (
           <NetworkLogsScreen
-            initialTab={currentRoute.tab}
-            appId={currentRoute.appId}
-            rule={currentRoute.rule}
-            rpnServer={currentRoute.rpnServer}
-            filterDecision={currentRoute.filterDecision}
+            initialTab={route.tab}
+            appId={route.appId}
+            rule={route.rule}
+            rpnServer={route.rpnServer}
+            filterDecision={route.filterDecision}
+            host={route.host}
+            ip={route.ip}
+            minAgoStart={route.minAgoStart}
+            minAgoEnd={route.minAgoEnd}
+            windowLabel={route.windowLabel}
+            eventId={route.eventId}
           />
         );
+      case 'connTracker':
+        return <ConnTrackerScreen eventId={route.eventId} />;
       case 'detailedStats':
-        return <DetailedStatsScreen metric={currentRoute.metric} period={currentRoute.period} />;
+        return <DetailedStatsScreen metric={route.metric} period={route.period} />;
       case 'consoleLogs':
         return <ConsoleLogsScreen />;
       case 'events':
@@ -222,23 +253,31 @@ const AppShell: React.FC = () => {
       case 'rpnPurchase':
         return <RpnManagePurchaseScreen purchase />;
       case 'rpnOffer':
-        return <RethinkPlusScreen />;
+        return <RethinkPlusScreen isRoot={false} />;
       case 'rpnServerSelection':
-        return <ServerSelectionScreen />;
+        return <ServerSelectionScreen isRoot={false} />;
+      case 'rpnServerSettings':
+        return <RpnServerSettingsScreen />;
+      case 'rpnStats':
+        return <RpnStatsScreen />;
+      case 'rpnSsids':
+        return <RpnSsidsScreen serverId={route.serverId} />;
       case 'rpnConfigDetail':
-        return <RpnConfigDetailScreen serverId={currentRoute.serverId} />;
+        return <RpnConfigDetailScreen serverId={route.serverId} />;
       case 'rpnBypassApps':
         return <RpnBypassAppsScreen />;
       case 'rpnRemoteService':
         return <RpnRemoteServiceScreen />;
       case 'rpnManagePurchase':
         return <RpnManagePurchaseScreen />;
+      case 'rpnRecovery':
+        return <RpnRecoveryScreen />;
       case 'purchaseHistory':
         return <PurchaseHistoryScreen />;
       case 'serverOrderHistory':
         return <ServerOrderHistoryScreen />;
       case 'checkout':
-        return <CheckoutScreen planId={currentRoute.planId} />;
+        return <CheckoutScreen planId={route.planId} />;
       case 'tcpProxy':
         return <TcpProxyScreen />;
       case 'bubble':
@@ -255,71 +294,14 @@ const AppShell: React.FC = () => {
     switch (overlay.type) {
       case 'homeModeSheet':
         return <HomeModeSheet key={index} onClose={close} />;
-      case 'firewallAssistSheet':
-        return <FirewallAssistSheet key={index} initialTab={overlay.initialTab} onClose={close} />;
-      case 'activityDetails':
-        return <ActivityDetails key={index} onClose={close} />;
-      case 'logIntervalSheet':
-        return (
-          <LogIntervalSheet
-            key={index}
-            intervalIndex={overlay.intervalIndex}
-            blocked={overlay.blocked}
-            onClose={close}
-          />
-        );
-      case 'connTrackerSheet':
-        return <ConnTrackerBottomSheet key={index} eventId={overlay.eventId} onClose={close} />;
-      case 'appFilterSheet':
-        return (
-          <ModalDialog
-            key={index}
-            title="Filter apps"
-            message="Use the search bar and status chips at the top of the Apps list to filter by allowed, blocked, isolated, bypassed, or excluded."
-            onDismiss={close}
-            actions={[{ label: 'OK', variant: 'primary', onClick: close }]}
-          />
-        );
-      case 'appRuleSheet':
-        return (
-          <AppRuleSheet
-            key={index}
-            appId={overlay.appId}
-            kind={overlay.kind}
-            onClose={close}
-          />
-        );
-      case 'rulesImportSheet':
-        return (
-          <RulesImportSheet
-            key={index}
-            appId={overlay.appId}
-            kind={overlay.kind}
-            onClose={close}
-          />
-        );
       case 'dnsRecordTypesSheet':
         return <DnsRecordTypesSheet key={index} onClose={close} />;
-      case 'dnsBlocklistSheet':
-        return <DnsBlocklistSheet key={index} listId={overlay.listId} onClose={close} />;
-      case 'orbotSheet':
-        return <OrbotBottomSheet key={index} onClose={close} />;
       case 'statsFilterSheet':
         return <SummaryStatsFilterSheet key={index} onClose={close} />;
-      case 'backupRestoreSheet':
-        return <BackupRestoreSheet key={index} onClose={close} />;
-      case 'serverSettingsSheet':
-        return <ServerSettingsSheet key={index} onClose={close} />;
-      case 'rpnRecoverySheet':
-        return <RpnRecoverySheet key={index} onClose={close} />;
-      case 'purchaseConflictSheet':
-        return <PurchaseConflictSheet key={index} onClose={close} />;
       case 'autoExcludeCountriesSheet':
         return <AutoExcludeCountriesSheet key={index} onClose={close} />;
       case 'bugReportFilesSheet':
         return <BugReportFilesSheet key={index} onClose={close} />;
-      case 'pcapFilesSheet':
-        return <PcapFilesSheet key={index} onClose={close} />;
       case 'dialog':
         return (
           <ModalDialog
@@ -330,9 +312,7 @@ const AppShell: React.FC = () => {
             onDismiss={close}
             actions={overlay.actions.map((a) => ({
               ...a,
-              onClick: () => {
-                return a.onClick();
-              },
+              onClick: () => a.onClick(),
             }))}
           />
         );
@@ -341,9 +321,7 @@ const AppShell: React.FC = () => {
     }
   };
 
-  // Expose helper safely for keyboard-only debugging check (never shown in UI)
-  void openOverlay;
-  void showToast;
+  const hideBottomNav = currentRoute?.name === 'welcome';
 
   return (
     <div
@@ -351,15 +329,36 @@ const AppShell: React.FC = () => {
       style={{ backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
     >
       <main key={scenarioEpoch} className="flex-1 min-h-0 flex flex-col overflow-hidden">
-        {/* Keep caller DOM, scroll and draft state until its stack entry is removed. */}
-        {[null, ...routeStack].map((route, depth) => (
-          <div key={depth + ':' + (route ? JSON.stringify(route) : rootTab)}
-            className={depth === routeStack.length ? 'flex flex-col min-h-0 h-full' : 'hidden'}>
-            {renderRoute(route)}
-          </div>
-        ))}
+        {visitedTabs.map((tab) => {
+          const stack = tabStacks[tab];
+          const isCurrentTab = tab === rootTab;
+          return (
+            <React.Fragment key={tab}>
+              <EntryIdContext.Provider value={`root:${tab}`}>
+                <div
+                  className={isCurrentTab && stack.length === 0 ? 'flex flex-col min-h-0 h-full' : 'hidden'}
+                >
+                  {renderRoot(tab)}
+                </div>
+              </EntryIdContext.Provider>
+              {stack.map((entry, idx) => (
+                <EntryIdContext.Provider key={entry.id} value={entry.id}>
+                  <div
+                    className={
+                      isCurrentTab && idx === stack.length - 1
+                        ? 'flex flex-col min-h-0 h-full'
+                        : 'hidden'
+                    }
+                  >
+                    {renderRoute(entry.route)}
+                  </div>
+                </EntryIdContext.Provider>
+              ))}
+            </React.Fragment>
+          );
+        })}
       </main>
-      {!currentRoute && <BottomNav selected={rootTab} onSelect={selectRootTab} />}
+      {!hideBottomNav && <BottomNav selected={rootTab} onSelect={selectRootTab} />}
       {overlays.map((ov, i) => renderOverlay(ov, i))}
       <TourOverlay />
       <DemoDrawer />
@@ -375,4 +374,3 @@ export default function App() {
     </AppProvider>
   );
 }
-

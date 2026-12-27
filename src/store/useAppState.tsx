@@ -3,6 +3,8 @@ import type {
   SimulationState,
   RootTab,
   ScreenRoute,
+  RouteEntry,
+  TabStacks,
   OverlaySpec,
   ToastMessage,
   RuleScope,
@@ -25,6 +27,12 @@ interface PersistedData {
   rootTab: RootTab;
 }
 
+const ALL_TABS: RootTab[] = ['home', 'stats', 'rpn', 'configure', 'about'];
+
+function emptyTabStacks(): TabStacks {
+  return { home: [], stats: [], rpn: [], configure: [], about: [] };
+}
+
 function loadInitialState(): PersistedData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -32,10 +40,14 @@ function loadInitialState(): PersistedData {
       const parsed = JSON.parse(raw) as PersistedData;
       if (parsed?.state?.version === 1 && Array.isArray(parsed.state.apps)) {
         return {
-          state: { ...parsed.state, sessionExited: false, blocklists:withTagCatalog(parsed.state.blocklists),
+          state: {
+            ...parsed.state,
+            sessionExited: false,
+            blocklists: withTagCatalog(parsed.state.blocklists),
             rpnConnections: parsed.state.rpnConnections ?? {},
-            apps: parsed.state.apps.some(a => a.packageName === 'com.celzero.bravedns') ? parsed.state.apps :
-              [...parsed.state.apps, ...buildScenarioState('running').apps.filter(a => a.packageName === 'com.celzero.bravedns')],
+            apps: parsed.state.apps.some((a) => a.packageName === 'com.celzero.bravedns')
+              ? parsed.state.apps
+              : [...parsed.state.apps, ...buildScenarioState('running').apps.filter((a) => a.packageName === 'com.celzero.bravedns')],
           },
           rootTab: startupTab(parsed.rootTab),
         };
@@ -47,11 +59,26 @@ function loadInitialState(): PersistedData {
   return { state: buildScenarioState('running'), rootTab: 'home' };
 }
 
-interface AppContextValue {
+const RPN_PURCHASE_ROUTES = new Set<ScreenRoute['name']>([
+  'rpnOffer',
+  'checkout',
+  'rpnPurchase',
+  'rpnRecovery',
+  'rpnServerSettings',
+  'rpnManagePurchase',
+  'rpnServerSelection',
+]);
+
+export interface AppContextValue {
   state: SimulationState;
   rootTab: RootTab;
+  visitedTabs: RootTab[];
+  tabStacks: TabStacks;
   scenarioEpoch: number;
+  dataEpoch: number;
+  routeEntries: RouteEntry[];
   routeStack: ScreenRoute[];
+  currentEntry: RouteEntry | null;
   currentRoute: ScreenRoute | null;
   overlays: OverlaySpec[];
   toasts: ToastMessage[];
@@ -71,6 +98,9 @@ interface AppContextValue {
   closeTopOverlay: () => void;
   closeAllOverlays: () => void;
   handleBack: () => void;
+  registerDraftGuard: (entryId: string, guard: (() => void) | null) => void;
+  completeRpnActivation: (patch: Partial<Pick<SimulationState, 'subscription' | 'subscriptionCancelled' | 'rpnActive' | 'handshake'>>) => void;
+  completeBackupRestore: (snapshot: NonNullable<SimulationState['localBackup']>) => void;
   loadScenario: (name: string) => void;
   resetApp: () => void;
   updateState: (updater: (prev: SimulationState) => SimulationState) => void;
@@ -96,18 +126,63 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+export const EntryIdContext = createContext<string>('root');
+
+export function useEntryId() {
+  return useContext(EntryIdContext);
+}
+
+export function useIsActiveEntry(tab: RootTab, entryId: string) {
+  const { rootTab, currentEntry } = useApp();
+  if (rootTab !== tab) return false;
+  if (entryId === `root:${tab}`) return currentEntry === null;
+  return currentEntry?.id === entryId;
+}
+
+export function useDraftGuard(isDirty: boolean, onGuard: () => void) {
+  const { registerDraftGuard } = useApp();
+  const entryId = useEntryId();
+  const guardRef = useRef(onGuard);
+  guardRef.current = onGuard;
+
+  useEffect(() => {
+    if (!isDirty) {
+      registerDraftGuard(entryId, null);
+      return;
+    }
+    registerDraftGuard(entryId, () => guardRef.current());
+    return () => registerDraftGuard(entryId, null);
+  }, [entryId, isDirty, registerDraftGuard]);
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initial = useRef<PersistedData | null>(null);
   if (initial.current === null) {
     initial.current = loadInitialState();
   }
 
+  const entrySeqRef = useRef(1);
+  const makeEntry = useCallback((route: ScreenRoute): RouteEntry => ({
+    id: `entry-${entrySeqRef.current++}`,
+    route,
+  }), []);
+
   const [state, setState] = useState<SimulationState>(initial.current.state);
   const [rootTab, setRootTab] = useState<RootTab>(initial.current.rootTab);
+  const [visitedTabs, setVisitedTabs] = useState<RootTab[]>(() => [initial.current!.rootTab]);
   const [scenarioEpoch, setScenarioEpoch] = useState(0);
-  const [routeStack, setRouteStack] = useState<ScreenRoute[]>(() =>
-    initial.current?.state.service === 'paused' ? [{ name: 'pause' }] : initial.current?.state.screen === 'Welcome' ? [{ name: 'welcome' }] : []
-  );
+  const [dataEpoch, setDataEpoch] = useState(0);
+  const [tabStacks, setTabStacks] = useState<TabStacks>(() => {
+    const base = emptyTabStacks();
+    const s = initial.current!.state;
+    const tab = initial.current!.rootTab;
+    if (s.screen === 'Welcome') {
+      base.home = [{ id: `entry-init-welcome`, route: { name: 'welcome' } }];
+    } else if (s.service === 'paused') {
+      base[tab] = [{ id: `entry-init-pause`, route: { name: 'pause' } }];
+    }
+    return base;
+  });
   const [overlays, setOverlays] = useState<OverlaySpec[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [demoOpen, setDemoOpen] = useState(false);
@@ -115,6 +190,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [tourStep, setTourStep] = useState(0);
   const toastIdRef = useRef(1);
   const startTapLockRef = useRef(false);
+  const draftGuardsRef = useRef(new Map<string, () => void>());
+
+  const registerDraftGuard = useCallback((entryId: string, guard: (() => void) | null) => {
+    if (guard) draftGuardsRef.current.set(entryId, guard);
+    else draftGuardsRef.current.delete(entryId);
+  }, []);
 
   // Persist to localStorage
   useEffect(() => {
@@ -132,7 +213,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     document.documentElement.style.fontSize = `${16 * (state.fontScale || 1)}px`;
   }, [state.theme, state.fontScale]);
 
-  // Live uptime & pause countdown timer
+  // Live uptime & pause countdown timer (single independent timer across all tabs)
   useEffect(() => {
     if (state.service === 'running' && !state.sessionExited) {
       const id = window.setInterval(() => {
@@ -213,41 +294,111 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const pushRoute = useCallback((route: ScreenRoute) => {
-    setRouteStack((prev) => [...prev, route]);
-  }, []);
+    setTabStacks((prev) => ({
+      ...prev,
+      [rootTab]: [...prev[rootTab], makeEntry(route)],
+    }));
+  }, [rootTab, makeEntry]);
 
   const replaceRoute = useCallback((route: ScreenRoute) => {
-    setRouteStack((prev) => (prev.length === 0 ? [route] : [...prev.slice(0, -1), route]));
-  }, []);
+    setTabStacks((prev) => {
+      const current = prev[rootTab];
+      const next = current.length === 0 ? [makeEntry(route)] : [...current.slice(0, -1), makeEntry(route)];
+      return { ...prev, [rootTab]: next };
+    });
+  }, [rootTab, makeEntry]);
 
   const popRoute = useCallback(() => {
-    setRouteStack((prev) => prev.slice(0, -1));
-  }, []);
+    setTabStacks((prev) => {
+      const current = prev[rootTab];
+      if (current.length === 0) return prev;
+      return { ...prev, [rootTab]: current.slice(0, -1) };
+    });
+  }, [rootTab]);
 
   const clearRoutes = useCallback(() => {
-    setRouteStack([]);
+    setTabStacks((prev) => ({ ...prev, [rootTab]: [] }));
+  }, [rootTab]);
+
+  const removePauseFromAllStacks = useCallback(() => {
+    setTabStacks((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const tab of ALL_TABS) {
+        const filtered = prev[tab].filter((e) => e.route.name !== 'pause');
+        if (filtered.length !== prev[tab].length) {
+          next[tab] = filtered;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
   }, []);
+
+  // F-4: After successful RPN activation, renewal or recovery, remove obsolete
+  // purchase/checkout/offer/recovery entries and duplicate dashboard destinations
+  // while keeping the true caller (including Proxy or About).
+  const completeRpnActivation = useCallback(
+    (patch: Partial<Pick<SimulationState, 'subscription' | 'subscriptionCancelled' | 'rpnActive' | 'handshake'>>) => {
+      setState((prev) => ({ ...prev, ...patch }));
+      setTabStacks((prev) => {
+        const current = prev[rootTab];
+        const cleaned = current.filter((entry) => !RPN_PURCHASE_ROUTES.has(entry.route.name));
+        if (rootTab === 'rpn') {
+          // On the RPN tab, the root itself renders ServerSelectionScreen once valid.
+          return { ...prev, rpn: cleaned };
+        }
+        return {
+          ...prev,
+          [rootTab]: [...cleaned, makeEntry({ name: 'rpnServerSelection' })],
+        };
+      });
+    },
+    [rootTab, makeEntry]
+  );
+
+  const completeBackupRestore = useCallback(
+    (snapshot: NonNullable<SimulationState['localBackup']>) => {
+      setState((prev) => ({
+        ...prev,
+        ...snapshot,
+        history: snapshot.history ?? prev.history,
+      }));
+      draftGuardsRef.current.clear();
+      setOverlays([]);
+      setTourActive(false);
+      setDataEpoch((n) => n + 1);
+      setScenarioEpoch((n) => n + 1);
+      setTabStacks(emptyTabStacks());
+      setVisitedTabs(['home']);
+      setRootTab('home');
+    },
+    []
+  );
 
   const loadScenario = useCallback(
     (name: string) => {
       const next = buildScenarioState(name);
-      setScenarioEpoch(n => n + 1);
+      draftGuardsRef.current.clear();
+      setScenarioEpoch((n) => n + 1);
+      setDataEpoch((n) => n + 1);
       startTapLockRef.current = false;
       setToasts([]);
       setOverlays([]);
       setTourActive(false);
       setState(next);
       setRootTab('home');
+      setVisitedTabs(['home']);
+      const stacks = emptyTabStacks();
       if (next.screen === 'Welcome') {
-        setRouteStack([{ name: 'welcome' }]);
+        stacks.home = [makeEntry({ name: 'welcome' })];
       } else if (next.service === 'paused') {
-        setRouteStack([{ name: 'pause' }]);
-      } else {
-        setRouteStack([]);
+        stacks.home = [makeEntry({ name: 'pause' })];
       }
+      setTabStacks(stacks);
       showToast(`Scenario: ${name}`);
     },
-    [showToast]
+    [showToast, makeEntry]
   );
 
   const resetApp = useCallback(() => {
@@ -256,16 +407,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const selectRootTab = useCallback(
     (tab: RootTab) => {
-      if (tab === 'rpn') {
-        if (state.alpha) {
-          showToast('coming soon');
+      if (tab === 'rpn' && state.alpha) {
+        showToast('coming soon');
+        return;
+      }
+      if (tab !== rootTab) {
+        setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
+        setRootTab(tab);
+        return;
+      }
+      // Tapping the active tab at depth returns to that tab's root after draft guards.
+      const stack = tabStacks[tab];
+      if (stack.length === 0) return;
+      for (let i = stack.length - 1; i >= 0; i--) {
+        const entry = stack[i];
+        const guard = draftGuardsRef.current.get(entry.id);
+        if (guard) {
+          // Bring the dirty entry to the top so the user sees its prompt in context.
+          if (i < stack.length - 1) {
+            setTabStacks((prev) => ({
+              ...prev,
+              [tab]: prev[tab].slice(0, i + 1),
+            }));
+            window.setTimeout(() => guard(), 0);
+          } else {
+            guard();
+          }
           return;
         }
       }
-      setRouteStack([]);
-      setRootTab(tab);
+      setTabStacks((prev) => ({ ...prev, [tab]: [] }));
     },
-    [state.alpha, showToast]
+    [rootTab, state.alpha, showToast, tabStacks]
   );
 
   const openHomeRpnTab = useCallback(() => {
@@ -289,15 +462,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [state.rpnActive, state.subscription, state.profiles, state.proxies, pushRoute]);
 
+  const routeEntries = tabStacks[rootTab];
+  const currentEntry = routeEntries.length > 0 ? routeEntries[routeEntries.length - 1] : null;
+  const routeStack = routeEntries.map((e) => e.route);
+  const currentRoute = currentEntry ? currentEntry.route : null;
+
   const handleBack = useCallback(() => {
-    // A local sheet can be nested inside a route or a global overlay.
+    // 1. Topmost visible dismissible overlay / sheet / dialog
     const scrim = Array.from(document.querySelectorAll<HTMLElement>('[data-dismiss-layer]'))
-      .filter(node => node.getClientRects().length).at(-1);
+      .filter((node) => node.getClientRects().length)
+      .at(-1);
     if (scrim) {
       scrim.click();
       return;
     }
-    // 1. Dismiss topmost dismissible overlay first
     if (overlays.length > 0) {
       const top = overlays[overlays.length - 1];
       if (top.type === 'dialog' && top.dismissible === false) return;
@@ -309,24 +487,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTourActive(false);
       return;
     }
+    // 3. Active entry draft guard (in-memory registry)
+    if (currentEntry) {
+      const guard = draftGuardsRef.current.get(currentEntry.id);
+      if (guard) {
+        guard();
+        return;
+      }
+    }
+    // Also honor any explicit visible DOM back handler (e.g. local submenu dismissal)
     const backHandler = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-back-handler]'))
-      .find(node => node.getClientRects().length);
-    if (backHandler) { backHandler.click(); return; }
-    // 3. Pop nested screen
-    if (routeStack.length > 0) {
-      setRouteStack((prev) => prev.slice(0, -1));
+      .find((node) => node.getClientRects().length);
+    if (backHandler) {
+      backHandler.click();
       return;
     }
-    // 4. From any non-Home root tab, return to Home (no tab history accumulation)
+    // 4. Pop one entry from the current tab's stack
+    if (routeEntries.length > 0) {
+      setTabStacks((prev) => ({
+        ...prev,
+        [rootTab]: prev[rootTab].slice(0, -1),
+      }));
+      return;
+    }
+    // 5. From any non-Home root tab, switch to Home (restoring Home's saved stack)
     if (rootTab !== 'home') {
+      setVisitedTabs((prev) => (prev.includes('home') ? prev : [...prev, 'home']));
       setRootTab('home');
       return;
     }
-    // 5. From Home, simulate leaving the app without navigating host browser away
+    // 6. From Home root, simulate leaving the app
     setState((prev) => ({ ...prev, sessionExited: true }));
-  }, [overlays, tourActive, routeStack.length, rootTab]);
+  }, [overlays, tourActive, currentEntry, routeEntries.length, rootTab]);
 
-  // Keyboard shortcut Alt+D (and Ctrl+Shift+D fallback for browsers that reserve Alt+D)
+  // Keyboard shortcuts & edge-swipe back
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.altKey && (e.key === 'd' || e.key === 'D')) || (e.ctrlKey && e.shiftKey && (e.key === 'd' || e.key === 'D'))) {
@@ -350,14 +544,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const origin = start;
       start = undefined;
       const point = e.changedTouches[0];
-      if (!origin || point.identifier !== origin.identifier || point.clientX - origin.clientX < 64 ||
-          Math.abs(point.clientY - origin.clientY) > 40) return;
+      if (!origin || point.identifier !== origin.identifier || point.clientX - origin.clientX < 64 || Math.abs(point.clientY - origin.clientY) > 40) return;
       if (demoOpen) setDemoOpen(false);
       else handleBack();
     };
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('touchstart', begin, {passive:true});
-    window.addEventListener('touchend', end, {passive:true});
+    window.addEventListener('touchstart', begin, { passive: true });
+    window.addEventListener('touchend', end, { passive: true });
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('touchstart', begin);
@@ -392,9 +585,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       dns: 'unknown',
       uptimeSeconds: 0,
     }));
-    setRouteStack((prev) => prev.filter((r) => r.name !== 'pause'));
+    removePauseFromAllStacks();
     addLogEvent('VPN_STOP', 'Protection stopped', 'Tunnel stopped');
-  }, [addLogEvent]);
+  }, [addLogEvent, removePauseFromAllStacks]);
 
   const startVpnFlow = useCallback(() => {
     if (startTapLockRef.current) return;
@@ -404,7 +597,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const cancel = { label: 'Cancel', variant: 'neutral' as const, onClick: closeTopOverlay };
     if (state.otherAlwaysOn) {
       openOverlay({
-        type: 'dialog', dismissible: false, title: 'Disable Always-on VPN',
+        type: 'dialog',
+        dismissible: false,
+        title: 'Disable Always-on VPN',
         message: '"Always-On VPN" is enabled on this device. To start Rethink, please go to Settings app and disable "Always-on VPN".',
         actions: [cancel, { label: 'Go to Settings', variant: 'primary', onClick: settings }],
       });
@@ -413,28 +608,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (state.service === 'running') {
       if (!state.alwaysOn && !state.lockdown) return confirmStopVpn();
       openOverlay({
-        type: 'dialog', dismissible: false, title: 'Always-on VPN',
+        type: 'dialog',
+        dismissible: false,
+        title: 'Always-on VPN',
         message: state.lockdown
           ? 'Rethink is running VPN in Lockdown mode. Stopping it would result in loss of Internet connectivity on this user profile. Do you want to continue anyway?'
           : 'Always-on VPN is enabled for Rethink. Are you sure you want to stop Rethink anyway?',
-        actions: [cancel, { label: 'Settings', variant: 'neutral', onClick: settings },
-          { label: 'Stop', variant: 'danger', onClick: () => { closeTopOverlay(); confirmStopVpn(); } }],
+        actions: [
+          cancel,
+          { label: 'Settings', variant: 'neutral', onClick: settings },
+          { label: 'Stop', variant: 'danger', onClick: () => { closeTopOverlay(); confirmStopVpn(); } },
+        ],
       });
       return;
     }
 
-    // The local permission result resumes the pending VPN consent flow.
     const consent = () => {
       if (state.permission === 'granted') return completeStartVpn();
       openOverlay({
-        type: 'dialog', title: state.permission === 'ask' ? 'Start Rethink' : 'Local VPN Permission',
+        type: 'dialog',
+        title: state.permission === 'ask' ? 'Start Rethink' : 'Local VPN Permission',
         message: 'Allow Rethink to set up a local VPN connection?',
         actions: [
-          { ...cancel, onClick: () => {
-            closeTopOverlay();
-            setState(prev => ({ ...prev, permission: 'denied' }));
-            showToast('VPN permission denied');
-          } },
+          {
+            ...cancel,
+            onClick: () => {
+              closeTopOverlay();
+              setState((prev) => ({ ...prev, permission: 'denied' }));
+              showToast('VPN permission denied');
+            },
+          },
           { label: 'Allow', variant: 'primary', onClick: () => { closeTopOverlay(); completeStartVpn(); } },
         ],
       });
@@ -442,33 +645,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const prepare = () => {
       if (state.localNetworkPermission === 'granted') return consent();
       openOverlay({
-        type: 'dialog', title: 'Local Network Permission',
+        type: 'dialog',
+        title: 'Local Network Permission',
         message: 'Allow Rethink to access the local network?',
         actions: [
-          { label: 'Deny', variant: 'neutral', onClick: () => {
-            closeTopOverlay();
-            setState(prev => ({ ...prev, localNetworkPermission: 'denied' }));
-            showToast('Local network permission denied');
-          } },
-          { label: 'Grant', variant: 'primary', onClick: () => {
-            closeTopOverlay();
-            setState(prev => ({ ...prev, localNetworkPermission: 'granted' }));
-            consent();
-          } },
+          {
+            label: 'Deny',
+            variant: 'neutral',
+            onClick: () => {
+              closeTopOverlay();
+              setState((prev) => ({ ...prev, localNetworkPermission: 'denied' }));
+              showToast('Local network permission denied');
+            },
+          },
+          {
+            label: 'Grant',
+            variant: 'primary',
+            onClick: () => {
+              closeTopOverlay();
+              setState((prev) => ({ ...prev, localNetworkPermission: 'granted' }));
+              consent();
+            },
+          },
         ],
       });
     };
     if (state.batteryOptimized) {
       openOverlay({
-        type: 'dialog', title: 'Battery Optimization',
+        type: 'dialog',
+        title: 'Battery Optimization',
         message: 'Disable battery optimization so the firewall tunnel stays active in the background.',
         actions: [
           { label: 'Skip', variant: 'neutral', onClick: () => { closeTopOverlay(); prepare(); } },
-          { label: 'Allow', variant: 'primary', onClick: () => {
-            closeTopOverlay();
-            setState(prev => ({ ...prev, batteryOptimized: false }));
-            prepare();
-          } },
+          {
+            label: 'Allow',
+            variant: 'primary',
+            onClick: () => {
+              closeTopOverlay();
+              setState((prev) => ({ ...prev, batteryOptimized: false }));
+              prepare();
+            },
+          },
         ],
       });
     } else prepare();
@@ -485,9 +702,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       secondsRemaining: 900,
       handshake: 'unknown',
     }));
-    setRouteStack([{ name: 'pause' }]);
+    setTabStacks((prev) => {
+      const stack = prev[rootTab];
+      if (stack.at(-1)?.route.name === 'pause') return prev;
+      return { ...prev, [rootTab]: [...stack, makeEntry({ name: 'pause' })] };
+    });
     addLogEvent('VPN_PAUSE', 'Protection paused', 'Paused for 15 minutes');
-  }, [state.hasTunnel, showToast, addLogEvent]);
+  }, [state.hasTunnel, showToast, addLogEvent, rootTab, makeEntry]);
 
   const resumeVpn = useCallback(() => {
     setState((prev) => ({
@@ -498,20 +719,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       dns: prev.mode === 'firewall' ? 'off' : 'responding',
       secondsRemaining: 900,
     }));
-    setRouteStack([]);
-    setRootTab('home');
+    // Remove only Pause entries; preserve every tab's saved navigation state.
+    removePauseFromAllStacks();
     addLogEvent('VPN_RESUME', 'Protection resumed', 'Resumed from pause');
-  }, [addLogEvent]);
+  }, [addLogEvent, removePauseFromAllStacks]);
 
   useEffect(() => {
     if (state.service === 'paused' && (state.secondsRemaining ?? 900) <= 0) resumeVpn();
   }, [state.service, state.secondsRemaining, resumeVpn]);
 
-  // Synchronize app flags and matching rule records in the same edit per simulation.md
   const updateAppPolicy = useCallback(
     (appId: number, patch: Partial<{ wifi: boolean; mobile: boolean; background: boolean; policy: AppPolicy }>) => {
       setState((prev) => {
-        const apps = prev.apps.map(a => {
+        const apps = prev.apps.map((a) => {
           if (a.id !== appId) return a;
           const next = { ...a, ...patch };
           if (patch.policy === 'normal' && a.policy === 'blocked' && patch.wifi === undefined && patch.mobile === undefined) {
@@ -521,7 +741,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           else if (next.policy === 'blocked') next.policy = 'normal';
           return next;
         });
-        let rules = [...prev.rules];
+        const rules = [...prev.rules];
         const syncScopeRule = (scope: 'wifi' | 'mobile' | 'background', allowed: boolean) => {
           const id = `${scope}${appId}`;
           const existingIdx = rules.findIndex((r) => r.app === appId && r.scope === scope);
@@ -535,7 +755,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             rules.splice(existingIdx, 1);
           }
         };
-        const changed = apps.find(a => a.id === appId);
+        const changed = apps.find((a) => a.id === appId);
         if (!changed) return prev;
         syncScopeRule('wifi', changed.wifi);
         syncScopeRule('mobile', changed.mobile);
@@ -557,7 +777,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return { ...prev, rules };
           }
         }
-        // Check duplicate match + app + scope
         const dupIdx = rules.findIndex(
           (r) => r.app === rule.app && r.scope === rule.scope && (r.match ?? '').toLowerCase() === (rule.match ?? '').toLowerCase() && r.port === rule.port
         );
@@ -576,7 +795,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteRule = useCallback((ruleId: string) => {
     setState((prev) => {
       const target = prev.rules.find((r) => r.id === ruleId);
-      // Clone decision label into historical records when deleting its source
       const history = prev.history.map((h) =>
         h.reasonId === ruleId && target ? { ...h, reason: `${target.scope} policy (deleted)`, reasonId: null } : h
       );
@@ -628,12 +846,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
-  // Scripted repeatable lookup simulation for listBlock -> evt4 test
   const simulateMatchingLookup = useCallback(
     (appId: number, host: string) => {
       setState((prev) => {
         const lowerHost = host.toLowerCase();
-        // Scoped allow rule for exact app + domain takes precedence over blocklist
         const appAllowRule = prev.rules.find(
           (r) => r.app === appId && r.scope === 'domain' && r.action === 'allow' && (r.match ?? '').toLowerCase() === lowerHost
         );
@@ -725,15 +941,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Default settings restored');
   }, [showToast]);
 
-  const currentRoute = routeStack.length > 0 ? routeStack[routeStack.length - 1] : null;
-
   return (
     <AppContext.Provider
       value={{
         state,
         rootTab,
+        visitedTabs,
+        tabStacks,
         scenarioEpoch,
+        dataEpoch,
+        routeEntries,
         routeStack,
+        currentEntry,
         currentRoute,
         overlays,
         toasts,
@@ -753,6 +972,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         closeTopOverlay,
         closeAllOverlays,
         handleBack,
+        registerDraftGuard,
+        completeRpnActivation,
+        completeBackupRestore,
         loadScenario,
         resetApp,
         updateState,
@@ -786,4 +1008,5 @@ export function useApp() {
   if (!ctx) throw new Error('useApp must be used inside AppProvider');
   return ctx;
 }
+
 

@@ -42,7 +42,7 @@ function ago(minutes: number) {
 }
 
 function ActivityGraph({ category, events }: { category: Category; events: HistoryEvent[] }) {
-  const { openOverlay } = useApp();
+  const { pushRoute } = useApp();
   const [range, setRange] = useState(ranges[1]);
   const data = useMemo(() => decisions.map(decision =>
     series(events.filter(event => event.decision === decision), category, range)), [category, events, range]);
@@ -62,7 +62,7 @@ function ActivityGraph({ category, events }: { category: Category; events: Histo
           onClick={() => setRange(r)}>{r.label}</button>)}
       </div>
     </div>
-    <button className="activity-plot" onClick={() => openOverlay({type: 'activityDetails'})}
+    <button className="activity-plot" onClick={() => pushRoute({ name: 'activityDetails' })}
       title="Open 24-hour activity, top apps and traffic"
       aria-label={category+' over '+range.label+', '+data[0].total+' allowed, '+data[1].total+' blocked. Open 24-hour charts'}>
       <span className="plot-area" aria-hidden="true">
@@ -85,7 +85,7 @@ function ActivityGraph({ category, events }: { category: Category; events: Histo
 }
 
 function ActivityRow({ entries, category }: { entries: HistoryEvent[]; category: Category }) {
-  const { state, updateState, pushRoute, openOverlay } = useApp();
+  const { state, updateState, pushRoute } = useApp();
   const event = entries[0];
   const { app, host, decision, minutesAgo } = event;
   const appName = state.apps.find(a => a.id === app)?.name ?? 'Unknown app';
@@ -108,7 +108,7 @@ function ActivityRow({ entries, category }: { entries: HistoryEvent[]; category:
   }
   function inspect() {
     if (isApp) pushRoute({name:'appInfo', appId:app});
-    else openOverlay({type:'connTrackerSheet', eventId:event.id});
+    else pushRoute({name:'connTracker', eventId:event.id});
   }
   return <div className="activity-row">
     <button className="activity-entry" onClick={inspect} title={isApp ? appName : 'Latest event for '+name}>
@@ -125,7 +125,7 @@ function ActivityRow({ entries, category }: { entries: HistoryEvent[]; category:
 }
 
 export function HomeActivity() {
-  const { state, pushRoute, openOverlay } = useApp();
+  const { state, pushRoute } = useApp();
   const [graph, setGraph] = useState(() => new URLSearchParams(location.search).get('view') === 'graph');
   const [mode, setMode] = useState<HistoryEvent['decision']>('blocked');
   const [category, setCategory] = useState<Category>('Apps');
@@ -139,9 +139,9 @@ export function HomeActivity() {
   const rows = lists[categories.indexOf(category)];
   function select(next: Category) {
     if (next !== category) return setCategory(next);
-    if (graph) return openOverlay({type:'activityDetails'});
+    if (graph) return pushRoute({ name: 'activityDetails' });
     if (mode === 'blocked' && (category === 'Apps' || category === 'Domain')) {
-      openOverlay({type:'firewallAssistSheet', initialTab:category === 'Apps' ? 'apps' : 'domains'});
+      pushRoute({ name: 'firewallAssist', initialTab: category === 'Apps' ? 'apps' : 'domains' });
     } else if (category === 'Apps') pushRoute({name:'apps'});
     else pushRoute({name:'networkLogs',tab:category === 'Network' ? 'network' : 'dns',filterDecision:mode});
   }
