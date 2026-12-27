@@ -4,6 +4,8 @@ A React and TypeScript simulation of Android Rethink. [Start here for agent inst
 
 ## v1.6 navigation preview · v1.5 Home
 
+The [GitHub Pages preview](https://wenli767.github.io/rethink-ui-prototype/) also has an Android fullscreen web-app manifest. On Chrome for Android, open the site in Chrome (not an in-app browser), choose **⋮ → Add to Home screen → Install**, then launch **Rethink** from the home screen or app drawer to hide browser controls. A normal link opened from a chat still displays the browser bar; some Brave Android versions create an ordinary shortcut instead of an installed web app. This is a website preview, not a native Android package.
+
 [Open the live GitHub Pages preview](https://wenli767.github.io/rethink-ui-prototype/) · [Committed standalone HTML](rethink-standalone.html) · [Original v0.1.0](https://github.com/wenli767/rethink-ui-prototype/releases/tag/v0.1.0) · [Redesign plan](UI_UX_REDESIGN_PLAN.md)
 
 Home starts with blocked apps from the last hour. Switch decisions and categories with the joined controls. Apps and Domain count distinct apps and hosts. Network counts connections and DNS counts queries. These categories overlap. Tap an app for its settings or an event for its details. Only app rows offer temporary allow and block actions. They affect future simulated lookups and can be undone. Other rows open the relevant event to avoid changing an entire app by accident.
