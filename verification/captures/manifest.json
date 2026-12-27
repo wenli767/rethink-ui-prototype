@@ -1,6 +1,6 @@
 {
-  "sourceCommit": "9625b865df26c4122cf641d8b1db5c1a786767ce",
-  "standaloneBlob": "b221e4a79dd80cfad5ece103f25666329f7f2248",
+  "sourceCommit": "ee70c1983313c27e443bbe7a1b92a993442ce3b2",
+  "standaloneBlob": "828566050a90b7bd19c45f2ef0753243d553b044",
   "viewport": {
     "width": 390,
     "height": 780
@@ -34,5 +34,5 @@
     "settings.png",
     "stats.png"
   ],
-  "version": "screenshots-v3"
+  "version": "screenshots-v4"
 }
