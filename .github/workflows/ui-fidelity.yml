@@ -63,7 +63,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: verified-standalone
-          path: rethink-standalone.html
+          path: |
+            rethink-standalone.html
+            public/manifest.webmanifest
+            public/icon.svg
+            public/assets/ic_launcher.png
           if-no-files-found: error
           retention-days: 1
 
@@ -87,7 +91,10 @@ jobs:
       - name: Update the Pages entry file if changed
         run: |
           cp .verified/rethink-standalone.html index.html
-          git add index.html
+          cp .verified/public/manifest.webmanifest manifest.webmanifest
+          cp .verified/public/icon.svg icon.svg
+          cp .verified/public/assets/ic_launcher.png ic_launcher.png
+          git add index.html manifest.webmanifest icon.svg ic_launcher.png
           if ! git diff --cached --quiet; then
             git -c user.name="github-actions[bot]" \
                 -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
