@@ -22,7 +22,7 @@ export const TunnelSettingsScreen: React.FC = () => {
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
-      <div className="rethink-scroll pb-8">
+      <div className="rethink-scroll pt-2 pb-8">
         <div className="flex items-center justify-between pr-4">
           <GroupLabel>Network</GroupLabel>
           <button
@@ -53,7 +53,7 @@ export const TunnelSettingsScreen: React.FC = () => {
           </button>
         </div>
 
-        <SettingsCard>
+        <SettingsCard radius={12} paddingVertical={8}>
           <SettingsRow
             icon="ic_no_network"
             title="Stall on network loss"
@@ -65,9 +65,9 @@ export const TunnelSettingsScreen: React.FC = () => {
               />
             }
           />
-          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, marginTop: 4, marginBottom: 4, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
-            icon="ic_connectivity_checks"
+            icon="ic_allow_bypass"
             title="Enable network visibility"
             description="Allow requesting apps to access all available networks. These apps may bypass Rethink's VPN tunnel on-demand. Some audio/video conference apps like Zoom and Meet may require this to function properly."
             trailing={
@@ -77,9 +77,9 @@ export const TunnelSettingsScreen: React.FC = () => {
               />
             }
           />
-          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, marginTop: 4, marginBottom: 4, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
-            icon="ic_allow_bypass"
+            icon="ic_private_network"
             title="Do not route Private IPs"
             description="Exclude LAN, loopback, broadcast, and link-local routes from Rethink's VPN tunnel."
             trailing={
@@ -89,50 +89,38 @@ export const TunnelSettingsScreen: React.FC = () => {
               />
             }
           />
-          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
-          <div className="flex items-center gap-4 px-4 py-4" style={{ minHeight: 56 }}>
-            <span style={{ color: 'var(--text-secondary)' }} className="shrink-0 flex items-center">
-              <Icon name="ic_meter_mobile_only" size={24} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="font-normal leading-tight" style={{ fontSize: 16, color: 'var(--text-primary)' }}>
-                  Do not route carrier IPs
-                </span>
-                <span
-                  className="text-[9px] font-semibold px-1.5 py-0.5 rounded-[4px] uppercase tracking-wide"
-                  style={{ backgroundColor: 'var(--accent-bad)', color: '#14080b' }}
-                >
-                  NEW
-                </span>
-              </div>
-              <div className="mt-0.5 leading-snug" style={{ fontSize: 16, color: 'var(--text-secondary)' }}>
-                Exclude the Wi-Fi calling IP ranges of your SIM carrier from Rethink's VPN tunnel.
-              </div>
-            </div>
-            <SettingsSwitch
-              checked={net.excludeCarrierIPs}
-              onChange={(v) => setNet({ excludeCarrierIPs: v })}
-            />
-          </div>
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, marginTop: 4, marginBottom: 4, backgroundColor: 'var(--divider)' }} />
+          <SettingsRow
+            icon="ic_ip_network"
+            title="Do not route carrier IPs"
+            badge="NEW"
+            description="Exclude the Wi-Fi calling IP ranges of your SIM carrier from Rethink's VPN tunnel."
+            trailing={
+              <SettingsSwitch
+                checked={net.excludeCarrierIPs}
+                onChange={(v) => setNet({ excludeCarrierIPs: v })}
+              />
+            }
+          />
         </SettingsCard>
 
+        <div className="h-3" />
         <GroupLabel>Traffic Scope</GroupLabel>
         <SettingsCard>
           <SettingsRow
-            icon="ic_network_tunnel"
+            icon="ic_network"
             title="Use all networks"
             description="Route across active Wi-Fi and mobile interfaces simultaneously"
             trailing={<SettingsSwitch checked={net.allNetworks} onChange={(v) => setNet({ allNetworks: v })} />}
           />
-          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_firewall_exclude_on"
             title="Exclude proxy apps"
             description="Bypass tunnel for apps backed by local DNS proxy tools"
             trailing={<SettingsSwitch checked={net.excludeProxyApps} onChange={(v) => setNet({ excludeProxyApps: v })} />}
           />
-          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_bypass"
             title="Allow bypass"
@@ -222,7 +210,7 @@ export const TunnelSettingsScreen: React.FC = () => {
           />
           <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
-            icon="ic_loopback"
+            icon="ic_endpoint_independent"
             title="Endpoint-independent mapping"
             description="Preserve NAT port mappings for peer-to-peer apps"
             trailing={
@@ -349,15 +337,15 @@ export const AntiCensorshipScreen: React.FC = () => {
 
   const heading = (label: string) => (
     <div
-      className="font-bold"
+      className="font-semibold"
       style={{
-        marginLeft: 55,
-        paddingTop: 20,
-        paddingLeft: 5,
-        paddingRight: 5,
-        paddingBottom: 5,
-        fontSize: 16,
-        lineHeight: '21px',
+        marginLeft: 66,
+        paddingTop: 22,
+        paddingLeft: 4,
+        paddingRight: 4,
+        paddingBottom: 6,
+        fontSize: 15,
+        lineHeight: '20px',
         textTransform: 'uppercase',
         letterSpacing: '0.02em',
         color: 'var(--accent)',
@@ -369,8 +357,15 @@ export const AntiCensorshipScreen: React.FC = () => {
 
   const description = (text: string) => (
     <div
-      className="text-xs leading-snug"
-      style={{ paddingLeft: 20, paddingRight: 20, paddingTop: 10, paddingBottom: 10, color: 'var(--text-secondary)' }}
+      style={{
+        paddingLeft: 22,
+        paddingRight: 22,
+        paddingTop: 8,
+        paddingBottom: 14,
+        fontSize: 14,
+        lineHeight: 1.38,
+        color: 'var(--text-secondary)',
+      }}
     >
       {text}
     </div>
@@ -382,7 +377,6 @@ export const AntiCensorshipScreen: React.FC = () => {
     desc: string,
     selected: boolean,
     onSelect: () => void,
-    bottom: number,
     disabledByLockdown: boolean,
     ariaLabel: string,
   ) => (
@@ -402,31 +396,35 @@ export const AntiCensorshipScreen: React.FC = () => {
       }}
       className="flex items-center cursor-pointer active:opacity-75"
       style={{
-        paddingTop: 5,
-        paddingBottom: bottom,
-        paddingLeft: 5,
-        paddingRight: 5,
-        marginBottom: 1,
+        paddingTop: 14,
+        paddingBottom: 14,
+        paddingLeft: 18,
+        paddingRight: 16,
+        gap: 22,
         opacity: disabledByLockdown ? 0.5 : 1,
       }}
     >
-      <span className="flex items-center justify-center shrink-0" style={{ width: 48, height: 48 }}>
-        <span
-          className="flex items-center justify-center rounded-full"
-          style={{
-            width: 22,
-            height: 22,
-            border: '2px solid ' + (selected ? 'var(--accent)' : 'var(--text-secondary)'),
-          }}
-        >
-          {selected && <span className="rounded-full" style={{ width: 10, height: 10, backgroundColor: 'var(--accent)' }} />}
-        </span>
+      <span
+        className="flex items-center justify-center rounded-full shrink-0"
+        style={{
+          width: 22,
+          height: 22,
+          border: '2px solid ' + (selected ? 'var(--accent)' : 'var(--text-secondary)'),
+        }}
+      >
+        {selected && <span className="rounded-full" style={{ width: 10, height: 10, backgroundColor: 'var(--accent)' }} />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm" style={{ paddingTop: 5, paddingBottom: 5, color: 'var(--text-primary)' }}>
+        <span
+          className="block font-normal"
+          style={{ fontSize: 16, lineHeight: '22px', color: 'var(--text-primary)' }}
+        >
           {title}
         </span>
-        <span className="block text-xs" style={{ paddingBottom: 5, color: 'var(--text-secondary)' }}>
+        <span
+          className="block mt-1"
+          style={{ fontSize: 14, lineHeight: '19px', color: 'var(--text-secondary)' }}
+        >
           {desc}
         </span>
       </span>
@@ -439,8 +437,8 @@ export const AntiCensorshipScreen: React.FC = () => {
       <div className="rethink-scroll pb-16">
         {heading('technique')}
         {description('Anti-censorship tools can grant internet freedom, but those may not work everywhere. Only attempted on non-proxied connections.')}
-        <SettingsCard radius={12} paddingVertical={10} marginHorizontal={10}>
-          {techniques.map((item, index) => {
+        <SettingsCard radius={12} paddingVertical={10} marginHorizontal={12}>
+          {techniques.map((item) => {
             const disabled = proxyLockdown && item.id !== 'none' && item.id !== 'hybrid';
             return optionRow(
               item.id,
@@ -448,7 +446,6 @@ export const AntiCensorshipScreen: React.FC = () => {
               item.desc,
               mode === item.id,
               () => setMode(item.id),
-              index >= 4 ? 20 : 5,
               disabled,
               'Technique ' + item.title,
             );
@@ -457,8 +454,8 @@ export const AntiCensorshipScreen: React.FC = () => {
 
         {heading('strategy')}
         {description('Set how retries work for censored connections.')}
-        <SettingsCard radius={12} paddingVertical={10} marginHorizontal={10}>
-          {retryOptions.map((item, index) => {
+        <SettingsCard radius={12} paddingVertical={10} marginHorizontal={12}>
+          {retryOptions.map((item) => {
             const disabled = proxyLockdown && item.id !== 'never';
             return optionRow(
               item.id,
@@ -466,7 +463,6 @@ export const AntiCensorshipScreen: React.FC = () => {
               item.desc,
               retry === item.id,
               () => setRetry(item.id),
-              index === 2 ? 20 : 5,
               disabled,
               'Retry ' + item.title,
             );
@@ -514,7 +510,7 @@ export const MiscSettingsScreen: React.FC = () => {
               />
             }
           />
-          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_backup_restore"
             title="Backup &amp; Restore"
@@ -524,7 +520,6 @@ export const MiscSettingsScreen: React.FC = () => {
                 className="shrink-0 flex items-center transition-transform"
                 style={{
                   color: 'var(--text-secondary)',
-                  
                 }}
               >
                 <Icon name="ic_arrow_down_small" size={20} />
@@ -532,9 +527,9 @@ export const MiscSettingsScreen: React.FC = () => {
             }
             onClick={()=>openOverlay({type:'backupRestoreSheet'})}
           />
-          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
-            icon="ic_app_info_accent"
+            icon="ic_tombstone"
             title="Remember uninstalled apps"
             description="When enabled, keep app rules for 7 days."
             trailing={
@@ -548,9 +543,9 @@ export const MiscSettingsScreen: React.FC = () => {
               />
             }
           />
-          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
-            icon="ic_firewall_bubble"
+            icon="ic_firewall_shield"
             title="Firewall Bubble"
             description="Shows a floating bubble with recently blocked apps."
             trailing={
@@ -564,9 +559,9 @@ export const MiscSettingsScreen: React.FC = () => {
               />
             }
           />
-          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
-            icon="ic_info_white_16"
+            icon="ic_ip_info"
             title="Show provider information"
             description="Fetch service provider details for websites from rethinkdns.com, powered by IPinfo Inc."
             trailing={
@@ -747,7 +742,7 @@ export const MiscSettingsScreen: React.FC = () => {
           />
           <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
-            icon="ic_log_level"
+            icon="ic_app_log"
             title="Console logs"
             description={`${state.consoleLogs.length} runtime entries`}
             chevron

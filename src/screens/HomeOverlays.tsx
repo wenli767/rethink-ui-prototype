@@ -35,7 +35,7 @@ export const HomeModeSheet: React.FC<{ onClose: () => void }> = ({ onClose }) =>
       id: 'combined',
       title: 'DNS and Firewall (default)',
       desc: 'All of the above + bypass Internet censorship.',
-      icon: 'ic_firewall_wifi_on',
+      icon: 'ic_dns_firewall',
       color: '#f57d92',
     },
   ];

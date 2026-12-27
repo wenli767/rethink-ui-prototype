@@ -1075,34 +1075,33 @@ export const NetworkLogsScreen: React.FC<{
           type="button"
           aria-label="Console logs"
           onClick={() => pushRoute({ name: 'consoleLogs' })}
-          className="flex items-center justify-center rounded-full mr-3 mb-0.5 cursor-pointer opacity-75 active:opacity-100"
+          className="flex items-center justify-center rounded-full mr-2 mb-0.5 cursor-pointer opacity-90 active:opacity-100"
           style={{
-            width: 30,
-            height: 30,
-            border: '1.5px solid var(--accent)',
+            width: 36,
+            height: 36,
             color: 'var(--accent)',
           }}
         >
-          <Icon name="ic_android_icon" size={16} />
+          <Icon name="ic_android_icon" size={26} />
         </button>
       </div>
 
       {/* Rounded pill search bar with filter & trash icons inside */}
       <div className="px-3 pt-3 pb-2 shrink-0 space-y-2">
         <div
-          className="flex items-center gap-2 px-3.5 rounded-full"
+          className="flex items-center gap-3 px-4 rounded-full"
           style={{
-            height: 44,
+            height: 52,
             backgroundColor: 'var(--surface-container)',
             border: '1px solid var(--border-subtle)',
           }}
         >
-          <Icon name="ic_search" size={18} color="var(--text-secondary)" />
+          <Icon name="ic_search" size={22} color="var(--text-secondary)" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search apps, IPs, domains"
-            className="flex-1 min-w-0 bg-transparent text-sm outline-none"
+            className="flex-1 min-w-0 bg-transparent text-[15px] outline-none"
             style={{ color: 'var(--text-primary)' }}
           />
           {search && (
@@ -1113,7 +1112,7 @@ export const NetworkLogsScreen: React.FC<{
               style={{ color: 'var(--text-secondary)' }}
               aria-label="Clear search"
             >
-              <Icon name="ic_cross" size={16} />
+              <Icon name="ic_cross" size={18} />
             </button>
           )}
           <button
@@ -1123,7 +1122,7 @@ export const NetworkLogsScreen: React.FC<{
             className="p-1 cursor-pointer"
             style={{ color: decisionFilter !== 'all' || showFilters ? 'var(--accent)' : 'var(--text-secondary)' }}
           >
-            <Icon name="ic_filter" size={18} />
+            <Icon name="ic_filter" size={22} />
           </button>
           <button
             type="button"
@@ -1140,7 +1139,7 @@ export const NetworkLogsScreen: React.FC<{
             className="p-1 cursor-pointer"
             style={{ color: 'var(--text-secondary)' }}
           >
-            <Icon name="ic_delete" size={18} />
+            <Icon name="ic_delete" size={22} />
           </button>
         </div>
 

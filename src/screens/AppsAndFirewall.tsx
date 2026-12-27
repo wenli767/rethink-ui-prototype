@@ -28,8 +28,8 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
   const [bulkFlags, setBulkFlags] = useState<Record<string, boolean>>({});
   const bulk = [
     ['isolated', 'Lockdown', 'ic_firewall_lockdown_on'],
-    ['bypass', 'Bypass', 'ic_firewall_bypass_on'],
     ['excluded', 'Exclude', 'ic_firewall_exclude_on'],
+    ['bypass', 'Bypass', 'ic_firewall_bypass_on'],
     ['normal', 'Allow', 'ic_check_circle'],
     ['wifi', 'Wi-Fi', 'ic_firewall_wifi_on'],
     ['mobile', 'Mobile', 'ic_firewall_data_on'],
@@ -127,7 +127,7 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
       </div>
 
       <div className="mx-2 px-3 pb-2 shrink-0">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar px-3 py-3 -mx-3 bg-[var(--surface-container)]">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar px-3 py-2.5 -mx-3 bg-[var(--surface-container)]">
           {[
             { id: 'all', label: 'All' },
             { id: 'normal', label: 'Allowed' },
@@ -144,14 +144,14 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
                 key={p.id}
                 type="button"
                 onClick={() => setPolicyFilter(p.id)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium shrink-0 cursor-pointer transition-colors"
                 style={{
-                  backgroundColor: active ? 'var(--chip-bg-highlight)' : 'transparent',
-                  color: active ? 'var(--accent)' : 'var(--text-secondary)',
-                  border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+                  backgroundColor: active ? 'var(--chip-bg-highlight)' : 'var(--surface-variant)',
+                  color: 'var(--text-primary)',
+                  border: `1px solid ${active ? 'var(--chip-bg-highlight)' : 'var(--border)'}`,
                 }}
               >
-                {active && <Icon name="ic_check_circle" size={14} color="var(--accent)" />}
+                {active && <Icon name="ic_check" size={14} color="var(--text-primary)" />}
                 <span>{p.label}</span>
               </button>
             );
@@ -205,7 +205,7 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
         </div>
       </div>
 
-      <div className="flex-1 rethink-scroll px-3 pb-6 flex flex-col gap-4">
+      <div className="flex-1 rethink-scroll px-3 pb-6 flex flex-col gap-2">
         {filtered.length === 0 ? (
           <div className="py-12 text-center text-sm" style={{ color: 'var(--text-secondary)' }}>
             No apps match the current filter.
@@ -220,9 +220,9 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
                 tabIndex={0}
                 onClick={() => pushRoute({ name: 'appInfo', appId: app.id })}
                 onKeyDown={(e) => e.key === 'Enter' && pushRoute({ name: 'appInfo', appId: app.id })}
-                className="flex items-center min-h-[82px] shrink-0 gap-3 px-3 py-3 cursor-pointer active:opacity-85"
+                className="flex items-center min-h-[76px] shrink-0 gap-3 px-3 py-2.5 cursor-pointer active:opacity-85"
                 style={{
-                  borderRadius: 16,
+                  borderRadius: 13,
                   backgroundColor: 'var(--surface-container)',
                 }}
               >
@@ -575,7 +575,7 @@ export const FirewallSettingsScreen: React.FC = () => {
             chevron
             onClick={() => pushRoute({ name: 'universalFirewall' })}
           />
-          <div style={{ height: 1, marginLeft: 56, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="universal_ip_rule"
             title="IP & Port rules"

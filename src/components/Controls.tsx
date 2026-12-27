@@ -82,10 +82,10 @@ export const GroupLabel: React.FC<{ children: React.ReactNode }> = ({ children }
   <div
     className="font-medium"
     style={{
-      paddingLeft: 64,
-      paddingTop: 24,
-      paddingBottom: 20,
-      fontSize: 16,
+      paddingLeft: 68,
+      paddingTop: 22,
+      paddingBottom: 14,
+      fontSize: 15,
       color: 'var(--accent)',
     }}
   >
@@ -157,7 +157,7 @@ export const SettingsRow: React.FC<{
             }
           : undefined
       }
-      className={`flex items-center gap-4 px-4 py-[23px] transition-opacity ${
+      className={`flex items-center gap-4 px-4 py-[19px] transition-opacity ${
         interactive ? 'cursor-pointer active:opacity-75' : ''
       } ${disabled ? 'opacity-50' : ''}`}
       style={{ minHeight: 56 }}
@@ -168,20 +168,21 @@ export const SettingsRow: React.FC<{
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <span
-            className="font-normal leading-tight"
-            style={{ fontSize: 18, color: 'var(--text-primary)' }}
+            className="font-semibold leading-snug min-w-0"
+            style={{ fontSize: 16.5, color: 'var(--text-primary)' }}
           >
             {title}
           </span>
           {badge && (
             <span
-              className="text-[10px] font-medium px-1.5 py-0.5 rounded"
-              style={{
-                backgroundColor: 'var(--chip-bg-highlight)',
-                color: 'var(--accent)',
-              }}
+              className="shrink-0 text-[10px] font-bold px-1.5 py-[2px] rounded-[4px] uppercase tracking-wide"
+              style={
+                badge === 'NEW'
+                  ? { backgroundColor: 'var(--accent-bad)', color: '#14080b' }
+                  : { backgroundColor: 'var(--chip-bg-highlight)', color: 'var(--accent)' }
+              }
             >
               {badge}
             </span>
@@ -189,8 +190,8 @@ export const SettingsRow: React.FC<{
         </div>
         {description && (
           <div
-            className="mt-0.5 leading-snug"
-            style={{ fontSize: 16, lineHeight: 1.2, color: 'var(--text-secondary)' }}
+            className="mt-1 leading-snug"
+            style={{ fontSize: 14, lineHeight: 1.38, color: 'var(--text-secondary)' }}
           >
             {description}
           </div>

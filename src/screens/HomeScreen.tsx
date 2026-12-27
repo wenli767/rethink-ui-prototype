@@ -283,7 +283,7 @@ export const HomeScreen: React.FC = () => {
             label: 'STOPPED',
             count: proxyHealth.stopped,
             color: 'var(--text-secondary)',
-            opacity: 0.35,
+            opacity: 0.55,
           },
         ]
       : []),
@@ -487,7 +487,7 @@ export const HomeScreen: React.FC = () => {
       style={{
         ...cardSurfaceStyle(20),
         minHeight: wide ? 116 : running ? 108 : 92,
-        padding: '10px 14px',
+        padding: '10px 10px',
       }}
     >
       {proxyHealth.showInactive ? (
@@ -507,13 +507,13 @@ export const HomeScreen: React.FC = () => {
       ) : (
         <div className="w-full">
           <div
-            className="truncate font-semibold"
+            className="truncate font-semibold px-1"
             style={{ fontSize: 16.5, color: 'var(--text-primary)' }}
           >
             {proxyHealth.summaryLabel}
           </div>
           <div className="h-[9px]" />
-          <div className="flex items-start gap-[3px] w-full">
+          <div className="flex items-start gap-[2px] w-full">
             {proxyColumns.map((col) => (
               <div key={col.label} className="flex-1 flex flex-col items-center min-w-0">
                 <div
@@ -533,12 +533,12 @@ export const HomeScreen: React.FC = () => {
                   </span>
                 </div>
                 <span
-                  className="truncate w-full text-center mt-[1px]"
+                  className="whitespace-nowrap w-full text-center mt-[1px]"
                   style={{
-                    fontSize: col.label === 'STOPPED' ? 'min(1.83vw, 7.6px)' : 'min(2.18vw, 9px)',
-                    letterSpacing: '0.04em',
+                    fontSize: 'min(2.25vw, 9.5px)',
+                    letterSpacing: '0.02em',
                     color: 'var(--text-secondary)',
-                    opacity: 0.85,
+                    opacity: 0.9,
                   }}
                 >
                   {col.label}

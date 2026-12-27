@@ -35,17 +35,17 @@ export const ActivityHeatmap: React.FC<{
   light: boolean;
   onCellClick: (intervalIndex: number) => void;
 }> = ({ intervals, blocked, light, onCellClick }) => {
-  const alphas = light ? [0, 0.4, 0.6, 0.8, 1] : [0, 0.36, 0.56, 0.75, 0.92];
-  const fractions = [0.38, 0.72, 0.85, 0.95, 1];
+  const alphas = light ? [0, 0.58, 0.74, 0.88, 1] : [0, 0.55, 0.72, 0.88, 1];
+  const fractions = [0.34, 0.78, 0.88, 0.97, 1.06];
   const cols = 24;
   const rows = 6;
   const width = 320;
   const height = 92;
   const cellW = width / cols;
   const cellH = height / rows;
-  const baseRadius = 4.6;
+  const baseRadius = 4.7;
   const activeColor = blocked ? 'var(--accent-bad)' : 'var(--accent)';
-  const emptyColor = light ? 'rgba(75, 80, 91, 0.35)' : 'rgba(138, 145, 156, 0.13)';
+  const emptyColor = light ? 'rgba(75, 80, 91, 0.30)' : 'rgba(138, 145, 156, 0.14)';
 
   return (
     <svg
