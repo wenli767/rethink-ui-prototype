@@ -4,7 +4,7 @@
 
 **Decision.** Keep Home, Stats, RPN, Configure and About visible on every ordinary page. Use a visible Back arrow whenever a page has a parent. Reserve bottom sheets for short choices and dialogs for decisions that require attention. Users can complete each task with on-screen controls alone.
 
-**Delivery status.** The first change on main implements the shared dimmed background, close control, handle dismissal and layer isolation. The page conversions, tab histories and draft changes below are planned. Keep the v1.5 tag fixed. Publish v1.6 only after the remaining work passes review.
+**Delivery status.** The first change on main implements the shared dimmed background, close control, handle dismissal and layer isolation. The page conversions, tab histories and draft changes below are planned. The second technical review's F-1–F-4 are addressed in this plan but **not yet implemented or verified**. Keep the v1.5 tag fixed. Publish v1.6 only after the remaining work passes review.
 
 ## What the v1.5 audit found
 
@@ -41,7 +41,7 @@ Use the existing arrow icon and header style, with a 56 px minimum header and at
 3. A child belongs to its caller. Home → DNS → Blocklists and Configure → DNS → Blocklists return to different callers. An explicit jump to another tab uses tab selection. A card that opens a child keeps the caller selected.
 4. Back handles the top decision or sheet first, then the active page's draft guard, then one page. On another tab's root it selects Home and restores Home's saved position. At the Home root it simulates exit. Reopen preserves the session. Never walk a loop of previous tabs.
 5. In the HTML, route Escape, Alt+Left and the existing left-edge gesture through the same decision as the visible control. Let a focused input or open picker consume its own dismissal first. Ignore horizontal graph gestures outside the edge zone. On Android, test system Back and the keyboard separately during the port.
-6. A dirty page offers Keep editing, Discard and a valid Save or Apply where supported. Canceling the prompt keeps input and focus. Only continue a requested pop or reset after resolving affected drafts. Ordinary tab switches preserve drafts without prompting. After a destructive restore or demo reset, clear stale entries across all tabs. Never persist sample recovery codes in history.
+6. A dirty page offers Keep editing, Discard and a valid Save or Apply where supported. Canceling the prompt keeps input and focus. Only continue a requested pop or reset after resolving affected drafts. Ordinary tab switches preserve drafts without prompting. **Before committing a retained draft, revalidate its target and base state against current committed data.** If another edit, deletion or restore changed it, offer a clear resolution; never silently overwrite newer state or recreate a deleted target. After a destructive restore or demo reset, clear stale entries across all tabs. Never persist sample recovery codes in history.
 
 ## Page inventory
 
@@ -156,6 +156,10 @@ Use the same dimmed background, handle, × and dismissal paths on every row. Lea
 - `appFilterSheet` and `dnsBlocklistSheet` are registered without an observed opener. The working Apps filter is local. Trace dynamic entry points before deleting either definition. If blocklist details become reachable, use a child page for inspection and editing.
 - Keep menus anchored, toasts nonblocking and the demo drawer outside production navigation. The dormant tour gets no new entry point. Simulated exit is outside the shell.
 
+## Second technical review · scope-preserving corrections
+
+The second review retained the five roots, route classifications, nine quick sheets and navigation decisions. **F-1** (rule-scope imports), **F-2** (stale parked drafts), **F-3** (loss of scoped log context) and **F-4** (post-activation RPN history) remain open **implementation findings**, with requirements and tests integrated below. **F-5** (sheet scrim, dismissal and focus) and **F-6** (Orbot double-dismiss) are resolved by the existing step 0 change; do not reopen them without new evidence. These are corrections to planned behavior, not new screens or features.
+
 ## Implementation sequence
 
 ### 0 · Shared sheet behavior delivered with this plan
@@ -168,33 +172,34 @@ Keep at least 48 CSS px of outside space above the panel and cap its height at 9
 
 ### 1 · Shell and history
 
-- Define page metadata and stable entry IDs in `src/types.ts`. In `src/store/useAppState.tsx`, replace the single stack with per-tab entries and one guarded Back operation. Keep the global protection and timer state independent. Reconcile invalid IDs, expired service states and restored data before rendering a saved destination.
+- Define page metadata and stable entry IDs in `src/types.ts`. In `src/store/useAppState.tsx`, replace the single stack with per-tab entries and one guarded Back operation. Keep the global protection and timer state independent. Reconcile invalid IDs, expired service states and restored data before rendering a saved destination. Track enough of each editor's original target/base state to detect stale drafts after a tab switch.
 - In `src/App.tsx`, mount one tab bar outside the scrolling page. Keep visited roots and callers stable. Hide inactive entries from focus and accessibility, pause their listeners and avoid duplicating timers. Store transient view state by entry ID if unmounting expensive content.
 - Update `src/components/BottomNav.tsx` and `AppTopBar` in `Controls.tsx`. Convert Apps, Logs and Blocklists first. Replace hidden button clicks with explicit handlers. Apply the same rule to shared root/child components and test the nested RPN offer.
 
 ### 2 · Convert complete journeys
 
-1. Home and Stats → reports → interval → scoped logs → event → app. Migrate Recently Blocked alongside these. Verify both direct and deep returns before deleting old overlay dispatch branches.
-2. Apps → per-app rules → import, then Proxy → Orbot → included apps. Preserve validation, disabled states and app IDs.
-3. Settings → backup and restore, then RPN → settings, recovery, stats and SSIDs. Preserve the selected location. Test restore, checkout completion, cancellation and timer expiry while another tab is active.
+1. Home and Stats → reports → interval → scoped logs → event → app. Carry the selected time window, decision, event ID and app/domain/server filters into each drill-down; never widen a selected interval to unrelated app-wide logs. Preserve the original chart selection, filters and scroll on Back. Migrate Recently Blocked alongside these. Verify both direct and deep returns before deleting old overlay dispatch branches.
+2. Apps → per-app rules → import, then Proxy → Orbot → included apps. Carry explicit rule scope and valid target through Add, Import, preview and commit: universal, all-apps and per-app must remain distinct. Importing from an app's IP rules must not create a universal rule or change another app's rules. Preserve validation, disabled states and app IDs.
+3. Settings → backup and restore, then RPN → settings, recovery, stats and SSIDs. Preserve the selected location. After successful activation, renewal or recovery, remove obsolete checkout/purchase entries and duplicate dashboard destinations from the affected history, while retaining the true caller (including Proxy). Back must not reopen a completed purchase. Test restore, checkout completion, cancellation and timer expiry while another tab is active.
 
 For each conversion update every trigger, the typed route, its renderer and tests in the same change. Remove obsolete overlay variants only after checking all call sites. Use the current Rethink surfaces, icons, type and status colors. Keep the v1.5 dashboard layout.
 
 ### 3 · Finish sheets and dialogs
 
-Unify the nine choices above with one modal owner and a common dismissal callback. Split multi-select drafts from committed state. Keep Apply reachable above the safe area. Close before routing. Move the PCAP switch inline and keep confirmation actions explicit. Replace temporary two-layer regression checks with page-return assertions as those workflows migrate.
+Unify the nine choices above with one modal owner and a common dismissal callback. Split multi-select drafts from committed state; before Apply, reject or explicitly resolve edits to a changed, deleted or restored target. Keep Apply reachable above the safe area. Close before routing. Move the PCAP switch inline and keep confirmation actions explicit. Replace temporary two-layer regression checks with page-return assertions as those workflows migrate.
 
 ### 4 · Acceptance and release
 
 | Exercise | Required result |
 | --- | --- |
 | Visit all five roots, then each reachable child at 320, 390 and 800 CSS px | One tab bar, one highlighted destination and exactly one visible Back on a child. No clipped controls or content under tabs. Welcome and simulated exit are the documented exceptions. |
-| Home → graph → interval → logs → event → app, then return | One step per Back. Original event, scroll, expanded app, chart window and Home category return. No sheet under a page. |
+| Home → graph → interval → logs → event → app, then return | One step per Back. Scoped logs match the selected time window, decision, event ID and applicable app/domain/server filters rather than showing all app activity. Original event, scroll, expanded app, chart window and Home category return. No sheet under a page. |
 | Configure → Apps → search → app → Stats → Configure | Same app restored. Back restores search and list position. Re-selecting Configure at depth returns to its root. |
-| Edit blocklists, a proxy, an SSID or an import, then switch tabs, cancel and retry | Switching preserves the draft. Back, Cancel and tab reset guard discarded work. Apply writes once in the correct scope. |
+| Edit blocklists, a proxy, an SSID or an import, then switch tabs, cancel and retry | Switching preserves the draft. Back, Cancel and tab reset guard discarded work. Apply writes once in the correct scope; concurrent changes, target deletion and restore cannot be silently overwritten by a parked draft. |
 | Open each sheet in all themes with touch and keyboard | One scrim, legible panel, inert background, no click-through, focus restored, and equivalent ×, outside, drag and Back behavior. A multi-select dismissal writes nothing. |
-| Compare RPN root with Proxy → RPN and About → Manage RPN | Correct tab, header, plan state, alpha restriction and return path. Check valid, expired and inactive plans. |
+| Compare RPN root with Proxy → RPN and About → Manage RPN | Correct tab, header, plan state, alpha restriction and return path. Check valid, expired and inactive plans. On successful activation/renewal/recovery, Back returns to the true caller without obsolete purchase screens or duplicate RPN dashboards. |
 | Pause, leave, resume or let it expire while inspecting a different tab | One timer, no interruption, accurate Home controls and no stale Pause entry. |
+| Add and import IP/domain rules from global, all-apps and a particular app | The preview and final rules retain exact scope and valid target. A per-app import does not modify universal or other-app rules; canceled and invalid imports write nothing. |
 | Try stopped, offline, logging off, empty history, missing item, restricted permission and canceled restore | A clear status and a safe on-screen way out. No real network, file access, billing or permission requests. |
 
 Run `npm ci`, `npm run lint`, `npm run build`, `cmp dist/index.html rethink-standalone.html` and `node tests/fidelity.cjs` with Playwright available. Test the standalone file directly. Record failures, fixes, the verified HTML blob and remaining gaps in the handoff. Produce only the standalone HTML as a generated deliverable. Keep screenshot workflows retired.
