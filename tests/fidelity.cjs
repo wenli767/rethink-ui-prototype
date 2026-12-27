@@ -296,9 +296,7 @@ const { pathToFileURL } = require('node:url');
     await expectText('Most Blocked IPs'); await back();
     console.log('Filter rollback, scoped changes, log counters, network reset, country map and Show All passed');
     await scenario('capturedHome'); await tap('Configure'); await click('DNS');
-    // This control was checked in the earlier pointer-navigation path. Trigger its
-    // DOM click here to avoid Playwright's locator retry during the scenario-reset flow.
-    await activeView().locator('[role="radio"]').filter({hasText:'Rethink DNS'}).first().evaluate(el => el.click());
+    await p.getByRole('radio',{name:'Rethink DNS',exact:true}).click();
     await click('Add server');
     const baseLists = (await state()).blocklists;
     await click('Malware'); await tap('Advanced');
@@ -310,7 +308,8 @@ const { pathToFileURL } = require('node:url');
     await back(); await expectText('Save Changes'); await tap('Continue');
     await tap('Discard');
     assert.deepEqual((await state()).blocklists,baseLists);
-    await p.getByRole('radio',{name:'Rethink DNS',exact:true}).click(); await click('Add server'); await click('Spam'); await tap('Apply (RDNS Plus)');
+    // Discard returns to Rethink DNS configuration, not the parent DNS mode selector.
+    await click('Add server'); await click('Spam'); await tap('Apply (RDNS Plus)');
     assert.deepEqual((await state()).blocklists,baseLists.map(b=>b.source==='remote'&&b.group==='spam'?{...b,enabled:true}:b));
     await click('Add server'); await click('Spam'); await tap('Apply (RDNS Plus)');
     assert.deepEqual((await state()).blocklists,baseLists);
