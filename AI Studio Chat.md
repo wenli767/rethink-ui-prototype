@@ -64,3 +64,37 @@ Addressed V-1 and V-2 from GitHub Actions runs `52086161604` and `52086249348` w
 - Repeat clean `env -u NODE_ENV npx vite build --outDir /tmp/prod-dist2`: **byte-identical** to `dist/index.html` (`911,353` bytes).
 - `node --check tests/fidelity.cjs`: **passed**.
 - **Limitation:** Playwright and Chromium are not installed in AI Studio, so `tests/fidelity.cjs` could not be executed locally. Also, `package-lock.json` is absent here (`bun.lock` only), so confirm exact byte parity with `npm ci && env -u NODE_ENV npm run build` in the synced repo if CI flags a ~32-byte lockfile delta. Changes remain local for user GitHub sync.
+
+
+## 2026-12-27 — v1.6 follow-up checklist items A-1 through A-7 implemented (pending review)
+
+Implemented A-1 through A-5, A-6 (optional divider token cleanup), and A-7 from `CHECKLIST.md`, keeping the five-tab design, offline simulation, and internal version `1.5.0`. P-1 remains pending a handset check.
+
+### Summary of changes
+- **A-1 (`src/components/iconData.ts`, `src/screens/RpnAndAboutScreens.tsx`, `src/screens/ProxyScreens.tsx`):** Added `ic_hop`, `ic_laptop`, and `ic_unknown_app` using the pinned Android vector paths from `reference/android/app/src/main/res/drawable/` (omitting the stray off-viewport `M20,4H44` subpath on `ic_unknown_app`). Replaced `ic_back` with `ic_arrow_back` on both nested RPN headers, `ic_apps` with `ic_app_info_accent` (Proxy Forwarder), and `ic_dns` with `dns_home_screen` (Rethink DNS endpoints). Icon audit reports `137` icons and `0` missing references.
+- **A-2 (`src/screens/RpnAndAboutScreens.tsx`, `src/screens/DnsScreens.tsx`):** Pinned headers outside `.rethink-scroll` on nested `RpnDashboardScreen` (via `AppTopBar` when `!isRoot`; root RPN tab remains arrow-free), `RpnConfigDetailScreen` (compact pinned green flag `<header>`), and `DnsDetailScreen` (pinned `Global` `<header>`).
+- **A-3 (`src/screens/ProxyScreens.tsx`):** Updated `WgMainScreen` `AppTopBar` `onBack` to dismiss `addMenuOpen` before popping the route, added `aria-expanded={addMenuOpen}` on the Add button, and replaced the hidden `[data-back-handler]` button with a visible `Close` button carrying `data-back-handler`.
+- **A-4 (`src/types.ts`, `src/screens/StatsAndLogsScreens.tsx`):** Added `'all'` tab support to `NetworkLogsScreen` (displaying `All | Network | DNS` when opened with `tab: 'all'`, preserving `initialTab` when toggling Rethink/WireGuard chips off). Updated `DetailedStatsScreen` to drill domain (`host`) and IP (`ip`) rows into `networkLogs` with `tab: 'all'`, `filterDecision`, `minAgoEnd`, and `windowLabel`, rendered provider/country/blocklist rows as non-interactive rows where exact log scope isn't supported, matched all `SECTION_TITLES` keys, and added `flex-1` to the scroll container.
+- **A-5 (`src/components/HomeCharts.tsx`, `src/screens/ActivityDetails.tsx`, `src/screens/ProxyScreens.tsx`):** Converted WireGuard profile rows to native `<button type="button">` elements. Made `ActivityHeatmap` keyboard focusable (`tabIndex={0}`, arrow/Home/End/Enter/Space, focus ring, `aria-live` readout) and `TrafficSplineChart` keyboard focusable (`role="slider"`, hourly tooltip readout, arrow/Home/End/Enter/Space, `Escape` closes tooltip without popping the screen). Added a visible, focusable `View allowed/blocked/traffic logs` button in `ActivityDetailsScreen` while preserving card taps and swipes.
+- **A-6 (`src/screens/StatsAndLogsScreens.tsx`):** Replaced undefined `var(--text-tertiary)` on the Network Logs filter divider with `var(--border)` (`aria-hidden="true"`).
+- **A-7 (`src/screens/RpnAndAboutScreens.tsx`, `src/screens/StatsAndLogsScreens.tsx`):** Aligned `RpnStatsScreen`, `SummaryStatsScreen`, and `DetailedStatsScreen` to exclusive upper bounds (`minutesAgo < maxMinutes`) matching `NetworkLogsScreen` and `HomeActivity`.
+- **Tests (`tests/fidelity.cjs`):** Added regression assertions for A-1 through A-7 including fallback-circle checks, exact Back arrow SVG path checks, top/bottom pinned Back visibility & hit-test without auto-scroll, double-back dismissal for `Escape`/edge swipe/Back button, keyboard focus/activation on WireGuard rows, heatmap, chart drill-down & traffic tooltip, divider computed color, Stats scoped drill-downs (connection-only domain, DNS-only IP, mixed domain, opposite decision, out-of-window events, Back scroll restoration, non-interactive countries), and the 1/123/1,439/1,440 min RPN boundary check with non-RPN exclusion.
+- **Handoff (`CHECKLIST.md`):** Marked A-1 through A-7 **Pending review** and handed off to **Reviewer (GPT-6)**.
+
+### Verification
+- `lint_applet` (`tsc --noEmit`): **passed** (0 errors).
+- `env -u NODE_ENV npm run build`: **passed** (`dist/index.html` `917.21 kB` | gzip: `314.56 kB`, `917,214` bytes).
+- `cmp dist/index.html rethink-standalone.html`: **byte-identical** (`STANDALONE_MATCH=true`).
+- `git hash-object rethink-standalone.html`: `291b5c73e8001aea5a8c46cb661b339d0b33d622`.
+- `node --check tests/fidelity.cjs`: **passed**.
+- Icon audit & `--text-tertiary` check: `137` icons, `0` missing, `0` `--text-tertiary` references.
+- **Limitation:** Playwright/Chromium is not installed in AI Studio, so `tests/fidelity.cjs` could not be executed here. P-1 requires a handset check. Changes remain local for user GitHub sync.
+
+## 2026-12-27 — Add SSID bottom sheet update
+
+Updated `RpnSsidsScreen` (`src/screens/RpnAndAboutScreens.tsx`) so adding a Wi-Fi identifier (SSID) opens a shared `BottomSheet` instead of displaying the form inline above the rule list, preserving the full-page rule list, confirmed deletion, draft guard, stale-conflict checks, and Save/Cancel actions:
+- Added `addSheetOpen` state with `openAddSheet` / `closeAddSheet` helpers (resetting the uncommitted sheet input so dismissing the sheet leaves no phantom dirty draft).
+- Moved the SSID text input, Action select, Match Type select, and Cancel / Add SSID submit actions inside `<BottomSheet title="Add SSID" onClose={closeAddSheet}>` using a `<form>` so Enter submits and duplicate/empty validation keeps the sheet open with a toast.
+- Updated `reloadLatest` to close the sheet cleanly, and added `flex-1` to the scroll container.
+- Updated `tests/fidelity.cjs` SSID editor flow to open the bottom sheet, verify `Escape` dismisses the sheet without leaving the page, submit new rules via the sheet, check duplicate rejection, and preserve Discard/Save/Delete assertions.
+- Rebuilt production standalone with `env -u NODE_ENV npm run build`: `918,218` bytes (`918.22 kB` | gzip `314.76 kB`), `cmp` matched `dist/index.html`, blob `0d4e61615c5179040b5ca6c8a71d43defd6034d7`. `tsc --noEmit` and `node --check tests/fidelity.cjs` passed. Playwright/Chromium is not installed here, so runtime checks await CI / Reviewer verification after user GitHub sync.

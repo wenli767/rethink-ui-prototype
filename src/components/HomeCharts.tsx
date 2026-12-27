@@ -47,42 +47,100 @@ export const ActivityHeatmap: React.FC<{
   const activeColor = blocked ? 'var(--accent-bad)' : 'var(--accent)';
   const emptyColor = light ? 'rgba(75, 80, 91, 0.30)' : 'rgba(138, 145, 156, 0.14)';
 
+  const [focusedInterval, setFocusedInterval] = useState<number>(143);
+  const [hasFocus, setHasFocus] = useState(false);
+
+  const focusedData = intervals[focusedInterval];
+  const focusedCount = focusedData ? (blocked ? focusedData.blocked : focusedData.allowed) : 0;
+  const focusedLabel = focusedData
+    ? `${focusedData.hoursAgoStart.toFixed(1)}h to ${focusedData.hoursAgoEnd.toFixed(1)}h ago: ${focusedCount} ${blocked ? 'blocked' : 'allowed'}`
+    : '';
+
   return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      className="w-full h-[92px] mt-1 cursor-pointer select-none"
-      role="img"
-      aria-label="Activity grid, tap to view details"
-      onClick={(e) => {
-        e.stopPropagation();
-        const rect = e.currentTarget.getBoundingClientRect();
-        const rx = (e.clientX - rect.left) / Math.max(1, rect.width);
-        const ry = (e.clientY - rect.top) / Math.max(1, rect.height);
-        const col = Math.max(0, Math.min(cols - 1, Math.floor(rx * cols)));
-        const row = Math.max(0, Math.min(rows - 1, Math.floor(ry * rows)));
-        onCellClick(col * rows + row);
-      }}
-    >
-      {Array.from({ length: rows }).map((_, row) =>
-        Array.from({ length: cols }).map((__, col) => {
-          const interval = intervals[col * rows + row];
-          const count = interval ? (blocked ? interval.blocked : interval.allowed) : 0;
-          const level = count <= 0 ? 0 : Math.min(4, Math.floor(Math.log10(count)) + 1);
-          const alpha = alphas[level];
-          const r = baseRadius * fractions[level];
-          return (
-            <circle
-              key={`${col}-${row}`}
-              cx={(col + 0.5) * cellW}
-              cy={(row + 0.5) * cellH}
-              r={r}
-              fill={level === 0 ? emptyColor : activeColor}
-              fillOpacity={level === 0 ? 1 : alpha}
-            />
-          );
-        })
+    <div className="relative">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="w-full h-[92px] mt-1 cursor-pointer select-none rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+        role="img"
+        tabIndex={0}
+        aria-label="Activity grid, tap to view details"
+        onFocus={() => setHasFocus(true)}
+        onBlur={() => setHasFocus(false)}
+        onKeyDown={(e) => {
+          const col = Math.floor(focusedInterval / rows);
+          const row = focusedInterval % rows;
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            e.stopPropagation();
+            setFocusedInterval(Math.min(cols - 1, col + 1) * rows + row);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            e.stopPropagation();
+            setFocusedInterval(Math.max(0, col - 1) * rows + row);
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            e.stopPropagation();
+            setFocusedInterval(col * rows + Math.min(rows - 1, row + 1));
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            e.stopPropagation();
+            setFocusedInterval(col * rows + Math.max(0, row - 1));
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            e.stopPropagation();
+            setFocusedInterval(0);
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            e.stopPropagation();
+            setFocusedInterval(cols * rows - 1);
+          } else if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            onCellClick(focusedInterval);
+          }
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          const rx = (e.clientX - rect.left) / Math.max(1, rect.width);
+          const ry = (e.clientY - rect.top) / Math.max(1, rect.height);
+          const col = Math.max(0, Math.min(cols - 1, Math.floor(rx * cols)));
+          const row = Math.max(0, Math.min(rows - 1, Math.floor(ry * rows)));
+          const idx = col * rows + row;
+          setFocusedInterval(idx);
+          onCellClick(idx);
+        }}
+      >
+        {Array.from({ length: rows }).map((_, row) =>
+          Array.from({ length: cols }).map((__, col) => {
+            const idx = col * rows + row;
+            const interval = intervals[idx];
+            const count = interval ? (blocked ? interval.blocked : interval.allowed) : 0;
+            const level = count <= 0 ? 0 : Math.min(4, Math.floor(Math.log10(count)) + 1);
+            const alpha = alphas[level];
+            const r = baseRadius * fractions[level];
+            const isFocused = hasFocus && idx === focusedInterval;
+            return (
+              <circle
+                key={`${col}-${row}`}
+                cx={(col + 0.5) * cellW}
+                cy={(row + 0.5) * cellH}
+                r={r}
+                fill={level === 0 ? emptyColor : activeColor}
+                fillOpacity={level === 0 ? 1 : alpha}
+                stroke={isFocused ? 'var(--text-primary)' : undefined}
+                strokeWidth={isFocused ? 1.5 : undefined}
+              />
+            );
+          })
+        )}
+      </svg>
+      {hasFocus && focusedLabel && (
+        <span className="sr-only" aria-live="polite">
+          {focusedLabel}
+        </span>
       )}
-    </svg>
+    </div>
   );
 };
 
@@ -306,9 +364,49 @@ export const TrafficSplineChart: React.FC<{
         ) : (
           <svg
             viewBox={`0 0 ${w} ${h}`}
-            className="w-full h-full min-h-[100px] cursor-pointer"
+            className="w-full h-full min-h-[100px] cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             preserveAspectRatio="none"
-            aria-label="Device-wide upload on top and download on bottom over the last 24 hours"
+            tabIndex={0}
+            role="slider"
+            aria-label="Device-wide upload and download over the last 24 hours"
+            aria-valuemin={1}
+            aria-valuemax={slots.length}
+            aria-valuenow={(selectedSlot ?? slots.length - 1) + 1}
+            aria-valuetext={
+              selectedSlot !== null
+                ? `${slots[selectedSlot].hourLabel} ago, upload ${formatBytes(slots[selectedSlot].upload)}, download ${formatBytes(slots[selectedSlot].download)}`
+                : 'Select an hour with arrow keys'
+            }
+            onFocus={() => {
+              setSelectedSlot((prev) => (prev === null ? slots.length - 1 : prev));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                e.stopPropagation();
+                setSelectedSlot((prev) => Math.max(0, (prev ?? slots.length - 1) - 1));
+              } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                e.stopPropagation();
+                setSelectedSlot((prev) => Math.min(slots.length - 1, (prev ?? 0) + 1));
+              } else if (e.key === 'Home') {
+                e.preventDefault();
+                e.stopPropagation();
+                setSelectedSlot(0);
+              } else if (e.key === 'End') {
+                e.preventDefault();
+                e.stopPropagation();
+                setSelectedSlot(slots.length - 1);
+              } else if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                setSelectedSlot((prev) => (prev === null ? slots.length - 1 : null));
+              } else if (e.key === 'Escape' && selectedSlot !== null) {
+                e.preventDefault();
+                e.stopPropagation();
+                setSelectedSlot(null);
+              }
+            }}
             onClick={(e) => {
               e.stopPropagation();
               const rect = e.currentTarget.getBoundingClientRect();
@@ -336,6 +434,8 @@ export const TrafficSplineChart: React.FC<{
         )}
         {hasTraffic && selectedSlot !== null && (
           <div
+            role="status"
+            aria-live="polite"
             className="pointer-events-none absolute top-1 left-1 px-2 py-0.5 rounded font-mono-num text-[10px]"
             style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
           >

@@ -305,7 +305,7 @@ export type ScreenRoute =
   | {
       name: 'networkLogs';
       rpnServer?: string;
-      tab?: 'network' | 'dns' | 'rethink' | 'wireguard';
+      tab?: 'all' | 'network' | 'dns' | 'rethink' | 'wireguard';
       appId?: number;
       filterDecision?: string;
       rule?: keyof GlobalPolicies;

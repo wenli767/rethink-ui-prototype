@@ -610,7 +610,7 @@ export const CustomProxyEditorScreen: React.FC<{
         <div style={{ opacity: proxyLockdown ? 0.5 : 1 }}>
           <SettingsCard>
             <SettingsRow
-              icon="ic_apps"
+              icon="ic_app_info_accent"
               title="Forwarder"
               description={forwarderApp?.name ?? 'None'}
               chevron
@@ -1122,7 +1122,7 @@ export const WgMainScreen: React.FC = () => {
       <AppTopBar
         title="WireGuard"
         subtitle={`${activeCount} active · ${state.profiles.length} total`}
-        onBack={popRoute}
+        onBack={() => (addMenuOpen ? setAddMenuOpen(false) : popRoute())}
         actions={
           <>
             {state.profiles.length > 0 && (
@@ -1139,6 +1139,7 @@ export const WgMainScreen: React.FC = () => {
             <button
               type="button"
               aria-label="Add WireGuard profile"
+              aria-expanded={addMenuOpen}
               onClick={() => setAddMenuOpen((v) => !v)}
               className="p-2 rounded-full cursor-pointer"
               style={{ color: 'var(--accent)' }}
@@ -1151,15 +1152,21 @@ export const WgMainScreen: React.FC = () => {
 
       {addMenuOpen && (
         <div
-          className="mx-3 mt-2 rounded-2xl p-2 flex flex-wrap gap-2"
+          role="menu"
+          aria-label="Add WireGuard profile options"
+          className="mx-3 mt-2 rounded-2xl p-2 flex flex-wrap items-center gap-2 shrink-0"
           style={{ backgroundColor: 'var(--surface-variant)', border: '1px solid var(--border-subtle)' }}
         >
           <button
             type="button"
             data-back-handler
-            className="hidden"
+            aria-label="Close add profile menu"
             onClick={() => setAddMenuOpen(false)}
-          />
+            className="px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            style={{ backgroundColor: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}
+          >
+            Close
+          </button>
           <button
             type="button"
             onClick={() => { setAddMenuOpen(false); pushRoute({ name: 'wgEditor', mode: 'create' }); }}
@@ -1239,8 +1246,9 @@ export const WgMainScreen: React.FC = () => {
               <React.Fragment key={profile.id}>
                 {i > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
                 <div className="px-4 py-3.5 flex items-center gap-3">
-                  <div
-                    className="min-w-0 flex-1 cursor-pointer"
+                  <button
+                    type="button"
+                    className="min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                     onClick={() => pushRoute({ name: 'wgDetail', profileId: profile.id })}
                   >
                     <div className="flex items-center gap-2">
@@ -1267,7 +1275,7 @@ export const WgMainScreen: React.FC = () => {
                           : 'Idle'
                         : 'Stopped'}
                     </div>
-                  </div>
+                  </button>
                   <SettingsSwitch
                     checked={profile.enabled}
                     ariaLabel={`Toggle ${profile.name}`}

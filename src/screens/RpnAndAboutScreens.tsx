@@ -165,6 +165,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
 
   return (
     <div className="flex flex-col h-full relative" style={{ backgroundColor: 'var(--bg)' }}>
+      {!isRoot && <AppTopBar title="RPN" onBack={popRoute} />}
       <div className="flex-1 rethink-scroll pb-24 pt-3 space-y-3 px-3">
         {/* Green-tinted gradient activity card matching rpn-dashboard.webp */}
         <div
@@ -178,17 +179,6 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              {!isRoot && (
-                <button
-                  type="button"
-                  aria-label="Back"
-                  onClick={popRoute}
-                  className="size-12 -ml-2 shrink-0 flex items-center justify-center rounded-full cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]"
-                  style={{ color: '#ffffff' }}
-                >
-                  <Icon name="ic_back" size={22} className="rtl:-scale-x-100" color="#ffffff" />
-                </button>
-              )}
               <span
                 className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
                 style={{
@@ -677,7 +667,7 @@ function useAutomationWarning() {
 export const RpnStatsScreen: React.FC = () => {
   const { state, popRoute, pushRoute } = useApp();
   const recent = state.history.filter(
-    (h) => h.rpnServer && h.minutesAgo <= 1440 && h.kind === 'connection'
+    (h) => h.rpnServer && h.minutesAgo < 1440 && h.kind === 'connection'
   );
   const apps = state.apps
     .map((app) => ({ app, count: recent.filter((h) => h.app === app.id).length }))
@@ -764,11 +754,24 @@ export const RpnSsidsScreen: React.FC<{ serverId: string }> = ({ serverId }) => 
   const [baseEpoch, setBaseEpoch] = useState(dataEpoch);
   const [baseSig, setBaseSig] = useState(currentSig);
   const [entries, setEntries] = useState<SsidRule[]>(currentRules);
+  const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [name, setName] = useState('');
   const [equal, setEqual] = useState(true);
   const [exact, setExact] = useState(true);
 
-  const isDirty = JSON.stringify(entries) !== baseSig || name.trim().length > 0;
+  const isDirty = JSON.stringify(entries) !== baseSig;
+
+  const openAddSheet = () => {
+    setName('');
+    setEqual(true);
+    setExact(true);
+    setAddSheetOpen(true);
+  };
+
+  const closeAddSheet = () => {
+    setAddSheetOpen(false);
+    setName('');
+  };
 
   const confirmBack = (onProceed?: () => void) => {
     const proceed = typeof onProceed === 'function' ? onProceed : popRoute;
@@ -800,6 +803,7 @@ export const RpnSsidsScreen: React.FC<{ serverId: string }> = ({ serverId }) => 
     setBaseEpoch(dataEpoch);
     setBaseSig(currentSig);
     setEntries(currentRules);
+    setAddSheetOpen(false);
     setName('');
     closeTopOverlay();
     showToast('Reloaded latest SSID rules');
@@ -861,6 +865,7 @@ export const RpnSsidsScreen: React.FC<{ serverId: string }> = ({ serverId }) => 
     }
     setEntries((prev) => [...prev, { name: value, equal, exact }]);
     setName('');
+    setAddSheetOpen(false);
   };
 
   const remove = (item: SsidRule) => {
@@ -896,52 +901,16 @@ export const RpnSsidsScreen: React.FC<{ serverId: string }> = ({ serverId }) => 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <AppTopBar title={`Wi-Fi identifiers · ${srv.name}`} onBack={confirmBack} />
-      <div className="rethink-scroll pb-8 pt-3 px-4 space-y-4 text-sm">
-        <div
-          className="rounded-2xl p-4 space-y-3"
-          style={{ backgroundColor: 'var(--surface-container)', border: '1px solid var(--border-subtle)' }}
+      <div className="flex-1 rethink-scroll pb-8 pt-3 px-4 space-y-4 text-sm">
+        <button
+          type="button"
+          className="w-full py-3 rounded-full font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          style={{ backgroundColor: 'var(--chip-bg-highlight)', color: 'var(--accent)' }}
+          onClick={openAddSheet}
         >
-          <input
-            value={name}
-            maxLength={32}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Enter Wi-Fi identifier (SSID)"
-            className="rounded-xl w-full p-3 outline-none"
-            style={{ backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
-          />
-          <label className="flex items-center justify-between gap-3">
-            <span style={{ color: 'var(--text-primary)' }}>Action</span>
-            <select
-              className="rounded-lg px-2.5 py-1.5"
-              style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
-              value={equal ? 'enable' : 'disable'}
-              onChange={(e) => setEqual(e.target.value === 'enable')}
-            >
-              <option value="enable">Enable</option>
-              <option value="disable">Disable</option>
-            </select>
-          </label>
-          <label className="flex items-center justify-between gap-3">
-            <span style={{ color: 'var(--text-primary)' }}>Match Type</span>
-            <select
-              className="rounded-lg px-2.5 py-1.5"
-              style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
-              value={exact ? 'exact' : 'partial'}
-              onChange={(e) => setExact(e.target.value === 'exact')}
-            >
-              <option value="exact">Matches exactly</option>
-              <option value="partial">Matches partially</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            className="w-full py-2.5 rounded-full font-semibold cursor-pointer"
-            style={{ backgroundColor: 'var(--chip-bg-highlight)', color: 'var(--accent)' }}
-            onClick={add}
-          >
-            Add SSID
-          </button>
-        </div>
+          <Icon name="ic_add" size={18} />
+          Add SSID
+        </button>
 
         <SettingsCard>
           {entries.length === 0 ? (
@@ -993,6 +962,74 @@ export const RpnSsidsScreen: React.FC<{ serverId: string }> = ({ serverId }) => 
           </button>
         </div>
       </div>
+
+      {addSheetOpen && (
+        <BottomSheet title="Add SSID" onClose={closeAddSheet}>
+          <form
+            className="space-y-4 text-sm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              add();
+            }}
+          >
+            <input
+              value={name}
+              maxLength={32}
+              autoComplete="off"
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Enter Wi-Fi identifier (SSID)"
+              aria-label="Wi-Fi identifier (SSID)"
+              className="rounded-xl w-full p-3 outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              style={{
+                backgroundColor: 'var(--bg)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            />
+            <label className="flex items-center justify-between gap-3">
+              <span style={{ color: 'var(--text-primary)' }}>Action</span>
+              <select
+                className="rounded-lg px-2.5 py-2 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
+                value={equal ? 'enable' : 'disable'}
+                onChange={(e) => setEqual(e.target.value === 'enable')}
+              >
+                <option value="enable">Enable</option>
+                <option value="disable">Disable</option>
+              </select>
+            </label>
+            <label className="flex items-center justify-between gap-3">
+              <span style={{ color: 'var(--text-primary)' }}>Match Type</span>
+              <select
+                className="rounded-lg px-2.5 py-2 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
+                value={exact ? 'exact' : 'partial'}
+                onChange={(e) => setExact(e.target.value === 'exact')}
+              >
+                <option value="exact">Matches exactly</option>
+                <option value="partial">Matches partially</option>
+              </select>
+            </label>
+            <div className="flex gap-3 justify-end pt-1">
+              <button
+                type="button"
+                className="px-5 py-2.5 rounded-full text-sm font-medium cursor-pointer"
+                style={{ color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+                onClick={closeAddSheet}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-6 py-2.5 rounded-full text-sm font-semibold cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)', color: 'var(--text-on-primary)' }}
+              >
+                Add SSID
+              </button>
+            </div>
+          </form>
+        </BottomSheet>
+      )}
     </div>
   );
 };
@@ -1043,57 +1080,65 @@ export const RpnConfigDetailScreen: React.FC<{ serverId: string }> = ({serverId}
   const totalTx = events.reduce((v, h) => v + h.upload, 0);
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <div className="rethink-scroll pb-10 space-y-5">
-        {/* Green flag hero banner matching rpn-location.webp */}
-        <div
-          className="relative overflow-hidden px-5 pt-5 pb-4"
-          style={{
-            background: 'linear-gradient(160deg, rgba(16, 62, 44, 0.96), rgba(14, 32, 26, 0.98))',
-            borderBottom: '1px solid rgba(74, 222, 128, 0.2)',
-          }}
-        >
-          <div className="pointer-events-none absolute -right-4 top-1 rotate-[-10deg]" aria-hidden="true">
-            <CountryFlagBadge code={srv.id} size={110} rounded="rect" opacity={0.18} />
-          </div>
-          <div className="relative z-10 flex items-start justify-between gap-2">
-            <div className="flex items-start gap-1 min-w-0">
-              <button
-                type="button"
-                aria-label="Back"
-                onClick={popRoute}
-                className="size-12 -ml-3 -mt-1 shrink-0 flex items-center justify-center rounded-full cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]"
-                style={{ color: '#ffffff' }}
-              >
-                <Icon name="ic_back" size={22} className="rtl:-scale-x-100" color="#ffffff" />
-              </button>
-              <div className="min-w-0">
-                <div className="text-[28px] font-medium leading-tight text-white">{srv.name}</div>
-                <div className="text-[12.5px] uppercase tracking-wider text-white/75 mt-0.5">
-                  {srv.city ?? srv.id}
-                </div>
-              </div>
-            </div>
+      {/* Pinned green flag hero header matching rpn-location.webp */}
+      <header
+        className="relative overflow-hidden shrink-0 px-5 pt-4 pb-3"
+        style={{
+          background: 'linear-gradient(160deg, rgba(16, 62, 44, 0.96), rgba(14, 32, 26, 0.98))',
+          borderBottom: '1px solid rgba(74, 222, 128, 0.2)',
+        }}
+      >
+        <div className="pointer-events-none absolute -right-4 top-0 rotate-[-10deg]" aria-hidden="true">
+          <CountryFlagBadge code={srv.id} size={96} rounded="rect" opacity={0.18} />
+        </div>
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1 min-w-0">
             <button
               type="button"
-              onClick={() => showToast(`Refreshed ${srv.name} status`)}
-              className="px-3.5 py-1.5 rounded-full text-xs font-medium text-white flex items-center gap-1.5 shrink-0 cursor-pointer active:opacity-80"
-              style={{ backgroundColor: 'rgba(0,0,0,0.48)', border: '1px solid rgba(255,255,255,0.18)' }}
+              aria-label="Back"
+              onClick={popRoute}
+              className="size-12 -ml-3 shrink-0 flex items-center justify-center rounded-full cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]"
+              style={{ color: '#ffffff' }}
             >
-              <Icon name="ic_refresh_white" size={14} />
-              <span>Refresh</span>
+              <span className="inline-flex rtl:-scale-x-100">
+                <Icon name="ic_arrow_back" size={22} color="#ffffff" />
+              </span>
             </button>
-          </div>
-          <div className="relative z-10 flex items-center justify-between gap-2 mt-4">
-            <div className="text-[12px] font-mono-num text-white/80 truncate">
-              {srv.id}-wg.example:51820
+            <div className="min-w-0">
+              <div className="text-[24px] font-medium leading-tight text-white truncate">{srv.name}</div>
+              <div className="text-[12px] uppercase tracking-wider text-white/75 mt-0.5 truncate">
+                {srv.city ?? srv.id}
+              </div>
             </div>
-            <span
-              className="px-3 py-1 rounded-full text-[11px] font-mono-num text-white shrink-0"
-              style={{ backgroundColor: 'rgba(0,0,0,0.48)', border: '1px solid rgba(255,255,255,0.14)' }}
-            >
-              10 Gbps · 11%
-            </span>
           </div>
+          <button
+            type="button"
+            onClick={() => showToast(`Refreshed ${srv.name} status`)}
+            className="px-3.5 py-1.5 rounded-full text-xs font-medium text-white flex items-center gap-1.5 shrink-0 cursor-pointer active:opacity-80"
+            style={{ backgroundColor: 'rgba(0,0,0,0.48)', border: '1px solid rgba(255,255,255,0.18)' }}
+          >
+            <Icon name="ic_refresh_white" size={14} />
+            <span>Refresh</span>
+          </button>
+        </div>
+      </header>
+      <div className="flex-1 rethink-scroll pb-10 space-y-5">
+        <div
+          className="flex items-center justify-between gap-2 px-5 py-3"
+          style={{
+            background: 'linear-gradient(180deg, rgba(14, 32, 26, 0.92), rgba(14, 32, 26, 0.6))',
+            borderBottom: '1px solid rgba(74, 222, 128, 0.14)',
+          }}
+        >
+          <div className="text-[12px] font-mono-num text-white/80 truncate">
+            {srv.id}-wg.example:51820
+          </div>
+          <span
+            className="px-3 py-1 rounded-full text-[11px] font-mono-num text-white shrink-0"
+            style={{ backgroundColor: 'rgba(0,0,0,0.48)', border: '1px solid rgba(255,255,255,0.14)' }}
+          >
+            10 Gbps · 11%
+          </span>
         </div>
 
         <div className="px-4 space-y-5">
@@ -2223,7 +2268,7 @@ export const RethinkBasicConfigScreen: React.FC = () => {
             <React.Fragment key={endpoint.id}>
               {index > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
               <SettingsRow
-                icon="ic_dns"
+                icon="dns_home_screen"
                 title={endpoint.name}
                 description={endpoint.address}
                 trailing={

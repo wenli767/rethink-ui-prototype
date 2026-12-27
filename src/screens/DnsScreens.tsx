@@ -301,53 +301,60 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <div className="flex-1 rethink-scroll pb-8">
-        {/* Global header row matching DnsSettingsScreen.kt.txt line 36 */}
-        <div
-          className="flex items-center"
-          style={{ paddingLeft: 4, paddingTop: 6, paddingRight: 12 }}
+      {/* Pinned Global header row matching DnsSettingsScreen.kt.txt line 36 */}
+      <header
+        className="flex items-center shrink-0"
+        style={{
+          paddingLeft: 4,
+          paddingTop: 6,
+          paddingRight: 12,
+          paddingBottom: 4,
+          backgroundColor: 'var(--bg)',
+          borderBottom: '1px solid var(--border-subtle)',
+        }}
+      >
+        <button
+          type="button"
+          onClick={popRoute}
+          aria-label="Back"
+          className="flex items-center justify-center size-12 shrink-0 rounded-full cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          style={{ color: 'var(--text-primary)' }}
         >
-          <button
-            type="button"
-            onClick={popRoute}
-            aria-label="Back"
-            className="flex items-center justify-center size-12 shrink-0 rounded-full cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            <span className="inline-flex rtl:-scale-x-100">
-              <Icon name="ic_arrow_back" size={22} />
-            </span>
-          </button>
-          <div
-            className="flex-1 font-medium"
-            style={{ padding: 5, fontSize: 16, color: 'var(--accent)' }}
-          >
-            Global
-          </div>
-          <button
-            type="button"
-            aria-label="Restore default settings?"
-            onClick={() => setRestoreOpen(true)}
-            className="p-2.5 rounded-full cursor-pointer active:opacity-70"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            <Icon name="ic_backup_restore" size={22} />
-          </button>
-          <button
-            type="button"
-            aria-label="Refresh"
-            disabled={refreshing}
-            onClick={handleRefresh}
-            className="p-2.5 rounded-full cursor-pointer active:opacity-70 disabled:opacity-50"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            <Icon
-              name="ic_refresh_white"
-              size={22}
-              className={refreshing ? 'animate-rethink-spin' : ''}
-            />
-          </button>
+          <span className="inline-flex rtl:-scale-x-100">
+            <Icon name="ic_arrow_back" size={22} />
+          </span>
+        </button>
+        <div
+          className="flex-1 font-medium"
+          style={{ padding: 5, fontSize: 16, color: 'var(--accent)' }}
+        >
+          Global
         </div>
+        <button
+          type="button"
+          aria-label="Restore default settings?"
+          onClick={() => setRestoreOpen(true)}
+          className="p-2.5 rounded-full cursor-pointer active:opacity-70"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          <Icon name="ic_backup_restore" size={22} />
+        </button>
+        <button
+          type="button"
+          aria-label="Refresh"
+          disabled={refreshing}
+          onClick={handleRefresh}
+          className="p-2.5 rounded-full cursor-pointer active:opacity-70 disabled:opacity-50"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          <Icon
+            name="ic_refresh_white"
+            size={22}
+            className={refreshing ? 'animate-rethink-spin' : ''}
+          />
+        </button>
+      </header>
+      <div className="flex-1 rethink-scroll pb-8">
 
         {/* Conditional Automation Warning Card per DnsSettingsScreen.kt.txt line 45 */}
         {state.preferences.automation && (

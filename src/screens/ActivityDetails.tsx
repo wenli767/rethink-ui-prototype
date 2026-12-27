@@ -89,6 +89,27 @@ export function ActivityDetailsScreen() {
   const selectedAppEntry = selectedBarIdx >= 0 ? topAppsEntries[selectedBarIdx] : null;
 
 
+  const openChartLogs = () => {
+    pushRoute({
+      name: 'networkLogs',
+      tab: 'network',
+      minAgoEnd: 1440,
+      windowLabel: '24h',
+      ...(logsPage === 0
+        ? { filterDecision: activityBlocked ? 'blocked' : 'allowed' }
+        : logsPage === 1 && firewallActive
+        ? { filterDecision: topAppsBlocked ? 'blocked' : 'allowed' }
+        : {}),
+    });
+  };
+
+  const chartLogsLabel =
+    logsPage === 0
+      ? `View ${activityBlocked ? 'blocked' : 'allowed'} logs`
+      : logsPage === 1 && firewallActive
+      ? `View ${topAppsBlocked ? 'blocked' : 'allowed'} logs`
+      : 'View traffic logs';
+
   return (
     <div className="flex flex-col h-full min-h-0" style={{ backgroundColor: 'var(--bg)' }}>
       <AppTopBar title="Last 24 hours" onBack={handleBack} />
@@ -122,17 +143,7 @@ export function ActivityDetailsScreen() {
               logsSwiped.current = false;
               return;
             }
-            pushRoute({
-              name: 'networkLogs',
-              tab: 'network',
-              minAgoEnd: 1440,
-              windowLabel: '24h',
-              ...(logsPage === 0
-                ? { filterDecision: activityBlocked ? 'blocked' : 'allowed' }
-                : logsPage === 1 && firewallActive
-                ? { filterDecision: topAppsBlocked ? 'blocked' : 'allowed' }
-                : {}),
-            });
+            openChartLogs();
           }}
         >
           {logsPage === 0 && (
@@ -328,6 +339,18 @@ export function ActivityDetailsScreen() {
           )}
 
 
+        </div>
+        <div className="flex justify-center mt-2">
+          <button
+            type="button"
+            aria-label={chartLogsLabel}
+            onClick={openChartLogs}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer active:opacity-75 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            style={{ color: 'var(--accent)', backgroundColor: 'var(--chip-bg-highlight)' }}
+          >
+            <span>{chartLogsLabel}</span>
+            <Icon name="ic_right_arrow_white" size={14} />
+          </button>
         </div>
         <div className="flex justify-center gap-1 mt-3">
           {(firewallActive ? ['Activity', 'Top apps', 'Traffic'] : ['Activity', 'Traffic']).map((label, i) => (

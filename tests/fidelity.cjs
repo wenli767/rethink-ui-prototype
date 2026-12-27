@@ -427,15 +427,32 @@ const { pathToFileURL } = require('node:url');
       await p.waitForFunction(() => document.querySelector('[aria-label="Wi-Fi only"]')?.getAttribute('aria-checked') === 'true');
     }
     await tap('Edit SSIDs');
-    const ssid = activeView().getByPlaceholder('Enter Wi-Fi identifier (SSID)').filter({visible:true}).first();
-    await ssid.fill('Lab'); await tap('Add SSID'); await tap('Cancel');
+    const sheet = () => p.locator('[data-sheet]:visible [role=dialog]').last();
+    await tap('Add SSID');
+    await sheet().waitFor({ state: 'visible' });
+    await back();
+    await p.locator('[data-sheet]').waitFor({ state: 'detached' });
+    await activeView().getByRole('button', { name: 'Add SSID', exact: true }).waitFor({ state: 'visible' });
+    await tap('Add SSID');
+    await sheet().getByPlaceholder('Enter Wi-Fi identifier (SSID)').fill('Lab');
+    await sheet().getByRole('button', { name: 'Add SSID', exact: true }).click();
+    await p.locator('[data-sheet]').waitFor({ state: 'detached' });
+    await tap('Cancel');
     await expectText('Unsaved SSID changes');
     await p.getByRole('dialog').getByRole('button',{name:'Discard',exact:true}).click();
     assert.equal((await state()).locationSettings.mx.ssids,undefined);
     await tap('Edit SSIDs');
-    await p.getByRole('combobox').last().selectOption('partial');
-    await ssid.fill('Lab'); await tap('Add SSID'); await ssid.fill('lab'); await tap('Add SSID');
+    await tap('Add SSID');
+    await sheet().getByRole('combobox').last().selectOption('partial');
+    await sheet().getByPlaceholder('Enter Wi-Fi identifier (SSID)').fill('Lab');
+    await sheet().getByRole('button', { name: 'Add SSID', exact: true }).click();
+    await p.locator('[data-sheet]').waitFor({ state: 'detached' });
+    await tap('Add SSID');
+    await sheet().getByPlaceholder('Enter Wi-Fi identifier (SSID)').fill('lab');
+    await sheet().getByRole('button', { name: 'Add SSID', exact: true }).click();
     await expectText('SSID already exists in the list');
+    await back();
+    await p.locator('[data-sheet]').waitFor({ state: 'detached' });
     await tap('Save'); await back(); await mexico.click();
     await expectText('Lab (partial)');
     assert.equal((await state()).locationSettings.us.relay,true);
@@ -666,6 +683,234 @@ const { pathToFileURL } = require('node:url');
     await expectText('203.0.113.51');
     assert.equal(await activeView().getByText('203.0.113.52',{exact:true}).filter({visible:true}).count(),0);
     console.log('N-1 tab reset guards and N-2 interval decision drill-down checks passed');
+
+    // A-1: Zero fallback circle icons + exact arrow path on nested RPN screens
+    const assertNoFallbackCircle = async (scope, label) => {
+      const count = await scope.locator('svg').evaluateAll(svgs =>
+        svgs.filter(svg => {
+          const circles = svg.querySelectorAll('circle');
+          const paths = svg.querySelectorAll('path');
+          if (paths.length > 0 || circles.length !== 1) return false;
+          const c = circles[0];
+          return c.getAttribute('cx') === '12' && c.getAttribute('cy') === '12' && c.getAttribute('r') === '9';
+        }).length
+      );
+      assert.equal(count, 0, `Fallback circle icon rendered on ${label}`);
+    };
+    const assertBackArrowPath = async (label) => {
+      const backBtn = activeView().getByRole('button', { name: 'Back', exact: true }).first();
+      await backBtn.waitFor({ state: 'visible' });
+      const d = await backBtn.locator('svg path').first().getAttribute('d');
+      assert.equal(d, 'M19,12H5M12,19l-7,-7 7,-7', `Unexpected Back SVG path on ${label}`);
+      await assertNoFallbackCircle(activeView(), label);
+    };
+
+    // A-2 helper: verify Back stays visible and tappable at top and bottom without scrolling
+    const assertBackPinnedAndReturn = async (label, verifyReturn) => {
+      const scroller = activeView().locator('.rethink-scroll:visible').first();
+      const checkVisibleAndTop = async (phase) => {
+        const backBtn = activeView().getByRole('button', { name: 'Back', exact: true }).first();
+        const result = await backBtn.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          const cx = r.x + r.width / 2;
+          const cy = r.y + r.height / 2;
+          const hit = document.elementFromPoint(cx, cy);
+          return {
+            top: r.top,
+            bottom: r.bottom,
+            height: r.height,
+            vh: window.innerHeight,
+            tappable: !!hit && el.contains(hit),
+          };
+        });
+        assert.ok(result.top >= 0 && result.bottom <= result.vh && result.height >= 40, `Back offscreen (${phase}) on ${label}: ${JSON.stringify(result)}`);
+        assert.ok(result.tappable, `Back obscured (${phase}) on ${label}`);
+        return backBtn;
+      };
+      await checkVisibleAndTop('top');
+      await scroller.evaluate(el => { el.scrollTop = el.scrollHeight; });
+      const bottomBack = await checkVisibleAndTop('bottom');
+      await bottomBack.evaluate(el => el.click());
+      await verifyReturn();
+    };
+
+    await scenario('capturedHome');
+    // Check root RPN tab stays arrow-free and has no fallback circles (ic_hop, ic_laptop)
+    await tap('RPN');
+    assert.equal(await activeView().getByRole('button', { name: 'Back', exact: true }).count(), 0);
+    await assertNoFallbackCircle(activeView(), 'RPN root tab');
+
+    // Home -> RPN (nested) -> United States details
+    await tap('Home');
+    await p.getByRole('button', { name: /RPN.*ACTIVE.*IDLE/i }).click();
+    await assertBackArrowPath('Home -> RPN');
+    await p.getByRole('button', { name: /United States|Mexico/i }).first().click();
+    await assertBackArrowPath('RPN -> server detail');
+    await assertBackPinnedAndReturn('RPN -> server detail', () => activeView().getByRole('button', { name: 'RPN account', exact: true }).waitFor({ state: 'visible' }));
+    await assertBackPinnedAndReturn('Home -> RPN', () => expectText('PROTECTED WITH RPN'));
+
+    // Check remaining icon sites & pinned Configure -> DNS Back
+    await tap('Configure');
+    await click('DNS');
+    await assertBackArrowPath('Configure -> DNS');
+    await p.getByRole('radio', { name: 'Rethink DNS', exact: true }).click();
+    await assertNoFallbackCircle(activeView(), 'Rethink DNS endpoints');
+    await assertBackPinnedAndReturn('Configure -> DNS', () => expectText('Protection & Routing'));
+    await click('Firewall'); await click('Universal firewall rules');
+    await assertNoFallbackCircle(activeView(), 'Universal firewall rules');
+    await back(); await back();
+    await click('Proxy');
+    await p.getByRole('button', { name: /SOCKS5 Proxy/ }).click();
+    const anySocks = (await state()).proxies.find(pr => pr.type === 'SOCKS5');
+    if (anySocks) {
+      await click(anySocks.name);
+      await assertNoFallbackCircle(activeView(), 'Proxy Forwarder editor');
+      await back();
+    }
+    await back();
+    console.log('A-1 icons and A-2 pinned Back headers passed');
+
+    // A-3: WireGuard Add profile menu dismissed first by Escape, edge swipe, and visible Back
+    await click('Setup WireGuard');
+    for (const inputName of ['Escape', 'swipeBack', 'BackButton']) {
+      await tap('Add WireGuard profile');
+      await activeView().getByRole('button', { name: 'Close add profile menu', exact: true }).waitFor({ state: 'visible' });
+      assert.equal(await activeView().getByRole('button', { name: 'Add WireGuard profile', exact: true }).getAttribute('aria-expanded'), 'true');
+      if (inputName === 'Escape') await back();
+      if (inputName === 'swipeBack') await swipeBack();
+      if (inputName === 'BackButton') await tap('Back');
+      assert.equal(await activeView().getByRole('button', { name: 'Close add profile menu', exact: true }).count(), 0, `${inputName} did not close Add menu`);
+      await activeView().getByRole('button', { name: 'Add WireGuard profile', exact: true }).waitFor({ state: 'visible' });
+      if (inputName === 'Escape') await back();
+      if (inputName === 'swipeBack') await swipeBack();
+      if (inputName === 'BackButton') await tap('Back');
+      await expectText('SOCKS5 Proxy');
+      await click('Setup WireGuard');
+    }
+    console.log('A-3 WireGuard Add menu double-back dismissal passed');
+
+    // A-5: Keyboard accessibility for WireGuard profile rows, ActivityHeatmap, chart drill-down & TrafficSplineChart tooltip
+    await tap('Add WireGuard profile'); await tap('Create profile');
+    await p.locator('input:visible').first().fill('KB tunnel');
+    await tap('Save');
+    const kbProfileRow = activeView().getByRole('button', { name: /KB tunnel/ });
+    await kbProfileRow.focus();
+    assert.ok(await kbProfileRow.evaluate(el => document.activeElement === el));
+    await kbProfileRow.press('Enter');
+    await activeView().getByRole('button', { name: 'Edit profile', exact: true }).waitFor({ state: 'visible' });
+    await click('Delete profile'); await tap('Delete');
+    await back(); await back();
+
+    await tap('Home');
+    await tap('Graph view');
+    await activeView().locator('.activity-plot:visible').first().click();
+    const kbGrid = activeView().getByRole('img', { name: /Activity grid/ });
+    assert.equal(await kbGrid.getAttribute('tabindex'), '0');
+    await kbGrid.focus();
+    await kbGrid.press('ArrowLeft');
+    await kbGrid.press('Enter');
+    await expectText('Activity interval');
+    await back();
+    const viewLogsBtn = activeView().getByRole('button', { name: /View allowed logs/i });
+    await viewLogsBtn.focus();
+    await viewLogsBtn.press('Enter');
+    await activeView().getByRole('button', { name: 'Filter logs', exact: true }).waitFor({ state: 'visible' });
+    // A-6: divider color token resolved
+    await tap('Filter logs');
+    const divColor = await activeView().locator('span[aria-hidden="true"]').filter({ hasText: '|' }).first().evaluate(el => getComputedStyle(el).color);
+    assert.ok(divColor && divColor !== '' && divColor !== 'rgba(0, 0, 0, 0)');
+    await back();
+    await tap('Traffic');
+    const slider = activeView().getByRole('slider', { name: /Device-wide upload and download/i });
+    await slider.focus();
+    const tooltip = activeView().getByRole('status').first();
+    await tooltip.waitFor({ state: 'visible' });
+    const firstHour = await tooltip.innerText();
+    await slider.press('ArrowLeft');
+    const prevHour = await tooltip.innerText();
+    assert.notEqual(prevHour, firstHour);
+    await slider.press('Escape');
+    assert.equal(await activeView().getByRole('status').count(), 0);
+    await expectText('Last 24 hours');
+    console.log('A-5 keyboard accessibility and A-6 divider token passed');
+
+    // A-4 & A-7: Seed Stats scoped rows (conn-only domain, dns-only IP, mixed domain, opposite decision, 60m/90m out-of-window) + RPN 24h boundary
+    await scenario('capturedHome');
+    await p.evaluate(() => {
+      const key = 'rethink_ui_proto_v1';
+      const data = JSON.parse(localStorage.getItem(key));
+      data.state.history = [
+        { id:'a4-conn-only', minutesAgo:10, app:3, host:'conn-only.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:200, kind:'connection', resolver:'r1', background:false, ip:'198.51.100.11', upload:100, download:100 },
+        { id:'a4-conn-opp', minutesAgo:11, app:3, host:'conn-only.example', network:'wifi', decision:'blocked', reason:'rule', reasonId:null, bytes:0, kind:'connection', resolver:'r1', background:false, ip:'198.51.100.19', upload:0, download:0 },
+        { id:'a4-conn-60', minutesAgo:60, app:3, host:'conn-only.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:100, kind:'connection', resolver:'r1', background:false, ip:'198.51.100.60', upload:50, download:50 },
+        { id:'a4-conn-90', minutesAgo:90, app:3, host:'conn-only.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:100, kind:'connection', resolver:'r1', background:false, ip:'198.51.100.99', upload:50, download:50 },
+        { id:'a4-dns-only', minutesAgo:15, app:3, host:'dns-only.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:40, kind:'dns', resolver:'r1', background:false, ip:'198.51.100.22', upload:20, download:20 },
+        { id:'a4-dns-old', minutesAgo:60, app:3, host:'old-dns.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:40, kind:'dns', resolver:'r1', background:false, ip:'198.51.100.22', upload:20, download:20 },
+        { id:'a4-mixed-conn', minutesAgo:12, app:3, host:'mixed.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:160, kind:'connection', resolver:'r1', background:false, ip:'198.51.100.31', upload:80, download:80 },
+        { id:'a4-mixed-dns', minutesAgo:14, app:3, host:'mixed.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:30, kind:'dns', resolver:'r1', background:false, ip:'198.51.100.32', upload:15, download:15 },
+        // A-7: RPN boundary test (1, 123, 1439 in window; 1440 excluded; unrelated non-RPN excluded)
+        { id:'a7-rpn-1', minutesAgo:1, rpnServer:'mx', app:3, host:'rpn-1.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:300, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.101', upload:150, download:150 },
+        { id:'a7-rpn-123', minutesAgo:123, rpnServer:'mx', app:3, host:'rpn-123.example', network:'wifi', decision:'blocked', reason:'rule', reasonId:null, bytes:0, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.102', upload:0, download:0 },
+        { id:'a7-rpn-1439', minutesAgo:1439, rpnServer:'mx', app:3, host:'rpn-1439.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:200, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.103', upload:100, download:100 },
+        { id:'a7-rpn-1440', minutesAgo:1440, rpnServer:'mx', app:3, host:'rpn-1440.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:500, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.104', upload:250, download:250 },
+        { id:'a7-non-rpn', minutesAgo:10, app:3, host:'non-rpn.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:100, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.250', upload:50, download:50 },
+        ...Array.from({ length: 16 }, (_, i) => ({ id:`a4-pad-${i}`, minutesAgo:20, app:3, host:`pad-${i}.example`, network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:10, kind:'connection', resolver:'r1', background:false, ip:`192.0.2.${i + 10}`, upload:5, download:5 })),
+      ];
+      localStorage.setItem(key, JSON.stringify(data));
+    });
+    await p.reload();
+    await tap('Stats');
+    await tap('1 hr');
+    await txt('Most Contacted Domains').locator('..').getByText('Show All').click();
+    await expectText('Most Contacted Domains');
+    await expectText('Period: 1h');
+    const detailScroller = activeView().locator('.rethink-scroll:visible').first();
+    const detailScroll = await detailScroller.evaluate(el => { el.scrollTop = 120; return el.scrollTop; });
+    assert.ok(detailScroll > 0, 'DetailedStatsScreen should be scrollable for scroll-restoration check');
+    await activeView().getByRole('button', { name: /conn-only\.example/ }).click();
+    assert.equal(await activeView().getByRole('button', { name: 'All', exact: true }).getAttribute('aria-pressed'), 'true');
+    await expectText('198.51.100.11');
+    assert.equal(await activeView().getByText('198.51.100.19', { exact: true }).filter({ visible: true }).count(), 0);
+    assert.equal(await activeView().getByText('198.51.100.60', { exact: true }).filter({ visible: true }).count(), 0);
+    assert.equal(await activeView().getByText('198.51.100.99', { exact: true }).filter({ visible: true }).count(), 0);
+    await back();
+    await expectText('Most Contacted Domains');
+    await expectText('Period: 1h');
+    assert.equal(await activeView().locator('.rethink-scroll:visible').first().evaluate(el => el.scrollTop), detailScroll);
+    await activeView().getByRole('button', { name: /mixed\.example/ }).click();
+    await expectText('198.51.100.31');
+    await expectText('198.51.100.32');
+    await back();
+    await back();
+    await txt('Most Contacted IPs').locator('..').getByText('Show All').click();
+    await expectText('Most Contacted IPs');
+    await activeView().getByRole('button', { name: /198\.51\.100\.22/ }).click();
+    assert.equal(await activeView().getByRole('button', { name: 'All', exact: true }).getAttribute('aria-pressed'), 'true');
+    await expectText('dns-only.example');
+    assert.equal(await activeView().getByText('old-dns.example', { exact: true }).filter({ visible: true }).count(), 0);
+    await back();
+    await expectText('Most Contacted IPs');
+    await back();
+    // Countries section offers no unscoped drill-down buttons
+    await txt('Most Contacted Countries').locator('..').getByText('Show All').click();
+    await expectText('Most Contacted Countries');
+    assert.equal(await activeView().locator('.rethink-scroll button:visible').count(), 0);
+    await back();
+
+    // A-7: RPN Stats and View connection logs agree at 24h boundary (< 1440)
+    await tap('RPN');
+    await activeView().getByText('Stats', { exact: true }).filter({ visible: true }).first().click();
+    await expectText('3 Connections');
+    await expectText('1 Blocked');
+    await expectText('1 Apps');
+    await tap('View connection logs');
+    assert.equal(await activeView().locator('input:visible').first().inputValue(), 'rpn:*');
+    await expectText('203.0.113.101');
+    await expectText('203.0.113.102');
+    await expectText('203.0.113.103');
+    assert.equal(await activeView().getByText('203.0.113.104', { exact: true }).filter({ visible: true }).count(), 0);
+    assert.equal(await activeView().getByText('203.0.113.250', { exact: true }).filter({ visible: true }).count(), 0);
+    console.log('A-4 Stats scoped drill-down and A-7 RPN 24h cutoff alignment passed');
 
     assert.deepEqual(issues,[]);
   } finally {

@@ -396,7 +396,7 @@ export const SummaryStatsScreen: React.FC = () => {
 
   const maxMinutes = period === '1h' ? 60 : period === '24h' ? 1440 : 10080;
   const filtered = useMemo(
-    () => state.history.filter((h) => h.minutesAgo <= maxMinutes),
+    () => state.history.filter((h) => h.minutesAgo < maxMinutes),
     [state.history, maxMinutes]
   );
 
@@ -1025,45 +1025,85 @@ export const DetailedStatsScreen: React.FC<{ metric?: string; period?: string }>
   period = '24h',
 }) => {
   const { state, popRoute, pushRoute } = useApp();
-  const section = SUMMARY_SECTION_ORDER.find(key => key === metric) ??
+  const section = (Object.keys(SECTION_TITLES) as StatsSectionId[]).find((key) => key === metric) ??
     (metric === 'countries' ? 'most_contacted_countries' : metric === 'domains' ? 'most_contacted_domains' : 'most_allowed_apps');
   const title = SECTION_TITLES[section];
+  const maxMinutes = period === '1h' ? 60 : period === '24h' ? 1440 : 10080;
   const rows = useMemo(() => {
-    const maxMinutes = period === '1h' ? 60 : period === '24h' ? 1440 : 10080;
-    return aggregateStats(state.history.filter(h => h.minutesAgo <= maxMinutes),state)[section];
-  }, [section, state, period]);
+    return aggregateStats(state.history.filter((h) => h.minutesAgo < maxMinutes), state)[section];
+  }, [section, state, maxMinutes]);
+
+  const isDomainSection = section === 'most_contacted_domains' || section === 'most_blocked_domains';
+  const isIpSection = section === 'most_contacted_ips' || section === 'most_blocked_ips';
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <AppTopBar title={title} subtitle={`Period: ${period}`} onBack={popRoute} />
-      <div className="rethink-scroll pb-8 pt-3">
+      <div className="flex-1 rethink-scroll pb-8 pt-3">
         <SettingsCard>
-          {rows.map((r, i) => (
-            <React.Fragment key={r.id}>
-              {i > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
-              <button
-                type="button"
-                onClick={() => {
-                  if ('appId' in r && typeof r.appId === 'number') {
-                    pushRoute({ name: 'appInfo', appId: r.appId });
-                  } else {
-                    pushRoute({ name: 'networkLogs', tab: section.endsWith('_domains') || section.endsWith('_blocklists') ? 'dns' : 'network', filterDecision:r.blocked?'blocked':'allowed' });
-                  }
-                }}
-                className="w-full px-4 py-3.5 flex items-center justify-between text-left cursor-pointer"
-              >
-                <div className="min-w-0 flex-1 pr-3">
-                  <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                    {r.label}
+          {rows.length === 0 ? (
+            <div className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-secondary)' }}>
+              No matching activity in this period.
+            </div>
+          ) : rows.map((r, i) => {
+            const hasAppTarget = 'appId' in r && typeof r.appId === 'number';
+            const canDrill = hasAppTarget || isDomainSection || isIpSection;
+            const handleOpen = () => {
+              if (hasAppTarget) {
+                pushRoute({ name: 'appInfo', appId: r.appId! });
+              } else if (isDomainSection) {
+                pushRoute({
+                  name: 'networkLogs',
+                  tab: 'all',
+                  host: r.label,
+                  filterDecision: r.blocked ? 'blocked' : 'allowed',
+                  minAgoEnd: maxMinutes,
+                  windowLabel: period,
+                });
+              } else if (isIpSection) {
+                pushRoute({
+                  name: 'networkLogs',
+                  tab: 'all',
+                  ip: r.label,
+                  filterDecision: r.blocked ? 'blocked' : 'allowed',
+                  minAgoEnd: maxMinutes,
+                  windowLabel: period,
+                });
+              }
+            };
+            return (
+              <React.Fragment key={r.id}>
+                {i > 0 && <div className="mx-4" style={{ height: 1, backgroundColor: 'var(--divider)' }} />}
+                {canDrill ? (
+                  <button
+                    type="button"
+                    onClick={handleOpen}
+                    className="w-full px-4 py-3.5 flex items-center justify-between text-left cursor-pointer active:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]"
+                  >
+                    <div className="min-w-0 flex-1 pr-3">
+                      <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                        {r.label}
+                      </div>
+                    </div>
+                    <div className="text-xs font-mono-num shrink-0" style={{ color: 'var(--accent)' }}>
+                      {r.metricText}
+                    </div>
+                  </button>
+                ) : (
+                  <div className="w-full px-4 py-3.5 flex items-center justify-between text-left">
+                    <div className="min-w-0 flex-1 pr-3">
+                      <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                        {r.label}
+                      </div>
+                    </div>
+                    <div className="text-xs font-mono-num shrink-0" style={{ color: 'var(--text-secondary)' }}>
+                      {r.metricText}
+                    </div>
                   </div>
-
-                </div>
-                <div className="text-xs font-mono-num shrink-0" style={{ color: 'var(--accent)' }}>
-                  {r.metricText}
-                </div>
-              </button>
-            </React.Fragment>
-          ))}
+                )}
+              </React.Fragment>
+            );
+          })}
         </SettingsCard>
       </div>
     </div>
@@ -1073,7 +1113,7 @@ export const DetailedStatsScreen: React.FC<{ metric?: string; period?: string }>
 export const NetworkLogsScreen: React.FC<{
   rpnServer?: string;
   rule?: keyof import('../types').GlobalPolicies;
-  initialTab?: 'network' | 'dns' | 'rethink' | 'wireguard';
+  initialTab?: 'all' | 'network' | 'dns' | 'rethink' | 'wireguard';
   appId?: number;
   filterDecision?: string;
   host?: string;
@@ -1096,7 +1136,7 @@ export const NetworkLogsScreen: React.FC<{
   eventId,
 }) => {
   const { state, popRoute, pushRoute, openOverlay, closeTopOverlay, updateState, showToast } = useApp();
-  const [tab, setTab] = useState<'network' | 'dns' | 'rethink' | 'wireguard'>(initialTab);
+  const [tab, setTab] = useState<'all' | 'network' | 'dns' | 'rethink' | 'wireguard'>(initialTab);
   const [search, setSearch] = useState(rule ? 'rule:' + rule : rpnServer ? 'rpn:' + rpnServer : '');
   const [showFilters, setShowFilters] = useState(false);
   const [decisionFilter, setDecisionFilter] = useState<'all' | 'allowed' | 'blocked'>(
@@ -1163,16 +1203,23 @@ export const NetworkLogsScreen: React.FC<{
         </button>
         <div className="flex flex-1 items-center">
           {(
-            [
-              { id: 'network', label: 'Network' },
-              { id: 'dns', label: 'DNS' },
-            ] as const
+            initialTab === 'all' || tab === 'all'
+              ? ([
+                  { id: 'all', label: 'All' },
+                  { id: 'network', label: 'Network' },
+                  { id: 'dns', label: 'DNS' },
+                ] as const)
+              : ([
+                  { id: 'network', label: 'Network' },
+                  { id: 'dns', label: 'DNS' },
+                ] as const)
           ).map((t) => {
             const active = tab === t.id;
             return (
               <button
                 key={t.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setTab(t.id)}
                 className="flex-1 py-3.5 text-[15px] font-medium cursor-pointer relative"
                 style={{ color: active ? 'var(--accent)' : 'var(--text-secondary)' }}
@@ -1270,16 +1317,16 @@ export const NetworkLogsScreen: React.FC<{
                 onClick={() => setDecisionFilter(d)}
               />
             ))}
-            <span className="mx-1 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>|</span>
+            <span aria-hidden="true" className="mx-1 text-[11px]" style={{ color: 'var(--border)' }}>|</span>
             <SegmentedChip
               label="Rethink"
               selected={tab === 'rethink'}
-              onClick={() => setTab(tab === 'rethink' ? 'network' : 'rethink')}
+              onClick={() => setTab(tab === 'rethink' ? (initialTab === 'all' ? 'all' : 'network') : 'rethink')}
             />
             <SegmentedChip
               label="WireGuard"
               selected={tab === 'wireguard'}
-              onClick={() => setTab(tab === 'wireguard' ? 'network' : 'wireguard')}
+              onClick={() => setTab(tab === 'wireguard' ? (initialTab === 'all' ? 'all' : 'network') : 'wireguard')}
             />
           </div>
         )}
