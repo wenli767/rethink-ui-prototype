@@ -173,9 +173,9 @@ export const HomeModeSheet: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   );
 };
 
-export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const FirewallAssistSheet: React.FC<{ onClose: () => void; initialTab?: 'apps' | 'domains' }> = ({ onClose, initialTab = 'apps' }) => {
   const { state, pushRoute, updateState, showToast } = useApp();
-  const [tab, setTab] = useState<'apps' | 'domains'>('apps');
+  const [tab, setTab] = useState<'apps' | 'domains'>(initialTab);
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -195,7 +195,7 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
   const temporary = (app: number) => (state.temporaryAllows?.[app] ?? 0) > now;
   const toggleAllow = (app: number) => {
     const expires = temporary(app) ? 0 : Date.now() + 15 * 60000;
-    updateState(prev => ({ ...prev, temporaryAllows: { ...prev.temporaryAllows, [app]: expires } }));
+    updateState(prev => ({ ...prev, temporaryAllows: { ...prev.temporaryAllows, [app]: expires }, temporaryBlocks: { ...prev.temporaryBlocks, [app]: 0 } }));
   };
   const trust = (app: number | null, host: string) => {
     const key = JSON.stringify([app, host]);

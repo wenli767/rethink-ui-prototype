@@ -1,15 +1,19 @@
 # Rethink UI charter
 
-Build a functional React simulation of the Android Rethink interface. The owner accepted the Android recreation as baseline `v0.1.0` so later design changes have a stable comparison point. Preserve the release tag and `screenshots-v9` as references while iterating on the design.
+Use this interactive simulation to improve Rethink for two audiences. The [independent Android fork](https://github.com/wenli767/rethink-app) can adopt the complete design. The [original developers](https://github.com/celzero/rethink-app) can evaluate and adopt individual improvements.
 
-## What to preserve
+## Design principles
 
-- Match the major screens and materially different states in the [owner's Android captures](reference/captures/README.md). Prioritize composition, hierarchy, order, density, readable text, icons and navigation. Minor rendering differences are acceptable. Avoid pixel-by-pixel polishing.
-- Use the [pinned Android source](reference/index.md) for behavior, conditional controls and layouts beyond visible evidence. Keep website, Play and F-Droid behavior distinct. Capture provenance is uncertain. Flag conflicts and unobserved states.
-- Use local components, assets and fictional data. Simulate network, permission, device, account and purchase outcomes. Do not call real services, execute Kotlin, request device access, use real user data or embed reference screenshots. Keep references and license notices intact.
+- Preserve the owner-approved [v0.1.0 recreation](https://github.com/wenli767/rethink-ui-prototype/releases/tag/v0.1.0) and its [V9 evidence](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v9/verification/captures). Iterate on main. Keep unchanged functions reachable and give each intentional departure a user-facing reason.
+- Use existing Rethink type, icons, surfaces, status colors and Material conventions. Check compact layouts and all supported themes. Pair color with text, shape or state. Make swipes optional.
+- Make it easy to trace a decision to the app, event, rule or setting. Keep permission boundaries, failure states, time ranges and temporary actions clear.
+- Consult the [pinned Android source](reference/index.md) and [Android references](reference/captures/README.md) for behavior. Keep website, Play and F-Droid paths distinct. Preserve license notices. Document unsupported native behavior before porting it.
+- Use fictional local data and assets. Simulate permissions, accounts, purchases and networking. Never request device access, use real user data, execute Kotlin, embed reference images or contact live services.
 
-## Acceptance
+## Delivery and acceptance
 
-A baseline candidate needs a successful build, fresh visual review and checks of the important affected interactions, including navigation and return paths. Identify gaps separately. A screenshot alone cannot establish behavior. Preserve working flows and avoid unrelated changes.
+The only generated deliverable is [rethink-standalone.html](rethink-standalone.html). Build it locally, test the actual file and commit it with its source. Screenshot workflows are retired. Preserve the original evidence in its tags.
 
-The owner decides when to accept remaining limitations, preserve the baseline and begin redesign. Record current evidence, decisions needed and the next action in [CHECKLIST.md](CHECKLIST.md).
+The owner approves design milestones. Compare equivalent tasks and report regressions, evidence limits and tradeoffs. A working mockup demonstrates interaction intent. The Android fork must independently verify native behavior. See the [redesign plan](UI_UX_REDESIGN_PLAN.md) and [current handoff](CHECKLIST.md).
+
+Seek maintainer feedback once the interactive design is ready, before extensive native work. Public comparison deployment, contact with the upstream project and pull requests require separate owner authorization.

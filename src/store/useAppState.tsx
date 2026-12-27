@@ -651,7 +651,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         let reason = 'allowed';
         let reasonId: string | null = null;
 
-        if ((prev.temporaryAllows?.[appId] ?? 0) > Date.now()) {
+        if ((prev.temporaryBlocks?.[appId] ?? 0) > Date.now()) {
+          decision = 'blocked';
+          reason = 'temporary block';
+        } else if ((prev.temporaryAllows?.[appId] ?? 0) > Date.now()) {
           reason = 'temporary allow';
         } else if (appBlockRule) {
           decision = 'blocked';

@@ -203,6 +203,7 @@ export interface SimulationState {
   channel?: 'website' | 'play';
   scenarioName: string;
   scenarioStartedAt?: number;
+  temporaryBlocks?: Record<number, number>;
   temporaryAllows?: Record<number, number>;
   accessibilityEnabled?: boolean;
   service: ServiceState;
@@ -315,7 +316,8 @@ export type ScreenRoute =
 
 export type OverlaySpec =
   | { type: 'homeModeSheet' }
-  | { type: 'firewallAssistSheet' }
+  | { type: 'firewallAssistSheet'; initialTab?: 'apps' | 'domains' }
+  | { type: 'activityDetails' }
   | { type: 'logIntervalSheet'; intervalIndex: number; blocked: boolean }
   | { type: 'connTrackerSheet'; eventId: string }
   | { type: 'appFilterSheet' }

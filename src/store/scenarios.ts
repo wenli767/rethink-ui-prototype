@@ -83,6 +83,16 @@ export function buildScenarioState(scenarioName: string): SimulationState {
   // Preserve the original event IDs and decisions while concentrating activity in the last six hours.
   const history = (merged.history as SimulationState['history']) ?? [];
   if (scenarioName === 'running') {
+    // Bursts of recent traffic make the default dashboard useful at short time ranges.
+    const sample = history.slice(0, 10);
+    const bursts = [[0,1,3,4,6], [0,2,4,6,7,9], [2,5], [1,5,7,8], [0,1,4,6,9], [3],
+      [1,2,4,7], [0,6,7,8], [0,1,3,4,5,6,7,9], [1,2,3,5,9], [4,8], [0,1,2,5,6]];
+    const recent = bursts.flatMap((ids, bucket) => ids.map((index, n) => ({
+      ...sample[index], id: `burst-${bucket}-${n}`, minutesAgo: 5 * bucket + n % 5,
+    })));
+    history.push(...recent, {...sample[1], id:'music-denied', app:4, host:'media.example',
+      minutesAgo:2, reason:'Firewall', reasonId:null});
+    history.sort((a,b) => a.minutesAgo-b.minutesAgo);
     for (const event of history.filter(h => h.kind === 'connection' && h.decision === 'allowed').slice(0,3)) event.active = true;
   }
   if (captured) {

@@ -1,26 +1,20 @@
-// Run from the project root after npm run build. Only dist/ is served.
-const {chromium} = require('playwright');
+// Run with Playwright installed after npm run build. Exercise only the standalone HTML.
+const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const {preview} = require('vite');
-const output = process.env.CAPTURES;
-if (output) fs.mkdirSync(output, {recursive:true});
+const { pathToFileURL } = require('node:url');
 
 (async () => {
-  const server = await preview({preview:{host:'127.0.0.1',port:4173,open:false}});
-  const origin = new URL(server.resolvedUrls.local[0]).origin;
+  const origin = pathToFileURL(require('node:path').resolve('rethink-standalone.html')).href;
   let browser;
   try {
-    const binary = process.env.USE_SPARTICUZ && require('@sparticuz/chromium');
-    browser = await chromium.launch(binary ? {executablePath:await binary.executablePath(),args:binary.args} : {});
+    browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH || undefined });
     const p = await browser.newPage({viewport:{width:390,height:780},hasTouch:true,serviceWorkers:'block'});
     const issues = [];
     p.setDefaultTimeout(3200);
     p.on('pageerror',error=>issues.push(error.message));
     await p.route('**/*', route=>{
       const url = new URL(route.request().url());
-      if(url.origin===origin) return route.continue();
+      if(url.href===origin) return route.continue();
       issues.push('Unexpected request '+url.origin);
       return route.abort();
     });
@@ -44,19 +38,9 @@ if (output) fs.mkdirSync(output, {recursive:true});
       await p.clock.fastForward(3500);
       await p.clock.runFor(300);
     };
-    const shot = async name=>{
+    const settle = async name=>{
       await p.evaluate(()=>document.fonts.ready);
       await p.clock.runFor(280);
-      if(output) await p.screenshot({path:path.join(output,name+'.png'),animations:'disabled'});
-      if(output && ['configure','settings','network','dns','stats','rpn-location','anti-censorship','proxy'].includes(name)){
-        const frame = p.locator('main .rethink-scroll:visible').first();
-        const delta = await frame.evaluate(el => Math.max(0, el.scrollHeight-el.clientHeight));
-        if (delta) {
-          await p.setViewportSize({width:390,height:780+delta});
-          await p.screenshot({path:path.join(output,name+'-full.png'),animations:'disabled'});
-          await p.setViewportSize({width:390,height:780});
-        }
-      }
       console.log(name);
     };
     const expectText = async value=>txt(value).waitFor({state:'visible'});
@@ -65,11 +49,16 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await scenario('capturedHome');
     const counts = ()=>p.locator('button:visible').filter({hasText:/ACTIVE.*IDLE.*FAILING.*STOPPED/i}).first().innerText();
     assert.match((await counts()).replace(/\s/g,''), /RPN1ACTIVE1IDLE0FAILING0STOPPED/);
-    await shot('home-allowed');
+    const category = name => p.getByRole('group',{name:'Activity category'}).getByRole('button',{name,exact:true});
+    const rows = p.locator('.activity-row');
+    const toggle = async name => category(name).click();
+    await settle('home-blocked');
+    assert.equal(await btn('Blocked').getAttribute('aria-pressed'),'true');
+    await tap('Allowed');
+    await settle('home-allowed');
     await tap('Blocked');
-    await shot('home-blocked');
     await tap('Pause');
-    await shot('home-paused');
+    await settle('home-paused');
     const before = (await state()).secondsRemaining;
     await tap('Add 1 minute');
     assert.equal((await state()).secondsRemaining,before+60);
@@ -104,7 +93,7 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await expectText('Cannot pause: Rethink not active');
     await scenario('running');
     await expectText('Travel');
-    await click('Apps');
+    await p.locator('.home-apps').click();
     const search=p.getByPlaceholder('Search apps by uid, name');
     await search.fill('Reader');
     await click('Reader');
@@ -119,7 +108,7 @@ if (output) fs.mkdirSync(output, {recursive:true});
     assert.equal(await list.evaluate(el=>el.scrollTop),scroll);
     await back();
     await tap('STOP');
-    await shot('home-stopped');
+    await settle('home-stopped');
     await expectText('NOT PROTECTED');
     await p.clock.runFor(400);
     await tap('START');
@@ -153,29 +142,34 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await expectText('PROTECTED');
     console.log('Home, Pause, navigation, RPN and permission checks passed');
     await scenario('alternateHome');
-    await shot('home-allowed-alt');
+    await settle('home-allowed-alt');
     await scenario('capturedHome');
-    await tap('Protection modes'); await shot('home-mode');
+    await tap('Protection modes'); await settle('home-mode');
     assert.equal(await p.locator('[role=dialog] button:disabled').count(),3); await back();
+    await tap('Graph view');
+    await p.locator('.activity-plot').click();
     await p.getByRole('img',{name:/Activity grid/}).click({position:{x:313,y:86}});
-    await shot('home-interval');
+    await settle('home-interval');
     await p.locator('button[aria-expanded=false]').first().click();
     await p.locator('button[aria-expanded=true]').first().click(); await tap('1 hr'); await tap('24 hr'); await back();
-    await p.getByRole('button',{name:/Blocked/}).first().click();
-    await shot('blocked-apps');
+    await back();
+    await tap('List view');
+    await toggle('Apps');
+    await settle('blocked-apps');
     const initial = (await state()).rules;
-    await tap('Allow (15 min)'); await tap('Revoke');
+    const assist = p.getByRole('dialog');
+    await assist.getByText('Allow (15 min)',{exact:true}).first().click(); await tap('Revoke');
     assert.deepEqual((await state()).rules,initial);
-    await p.getByRole('button',{name:/Domains \(/}).click(); await shot('blocked-domains');
+    await p.getByRole('button',{name:/Domains \(/}).click(); await settle('blocked-domains');
     await p.getByPlaceholder('Filter domains or apps').fill('tracker');
     await tap('Trust'); assert.equal((await state()).rules.length,initial.length+1);
     await tap('Undo'); assert.deepEqual((await state()).rules,initial);
     await back();
     await tap('Configure');
-    await shot('configure');
+    await settle('configure');
     for (const [label,image] of Object.entries({Apps:'apps',Firewall:'firewall',DNS:'dns',Proxy:'proxy','Anti-censorship':'anti-censorship',Network:'network',Settings:'settings',Logs:'logs-network'})) {
-      await click(label); await shot(image);
-      if(label==='Firewall'){ await click('Universal firewall rules'); await shot('firewall-universal'); await back(); }
+      await click(label); await settle(image);
+      if(label==='Firewall'){ await click('Universal firewall rules'); await settle('firewall-universal'); await back(); }
       if(label==='DNS'){
         await click('Rethink DNS');
         await click('Max');
@@ -183,7 +177,7 @@ if (output) fs.mkdirSync(output, {recursive:true});
         await click('Sky');
         assert.equal((await state()).preferences.rethinkBackend,'sky');
         await click('Add server');
-        await shot('dns-blocklists');
+        await settle('dns-blocklists');
         await back();
         await back();
       }
@@ -197,7 +191,7 @@ if (output) fs.mkdirSync(output, {recursive:true});
       }
       await back();
     }
-    await tap('Stats'); await shot('stats');
+    await tap('Stats'); await settle('stats');
     const donut = p.locator('.stats-insight-donut').first();
     assert.equal(Math.round(await donut.evaluate(el=>el.getBoundingClientRect().width)),96);
     const statsHeader = p.locator('.stats-section-header').first();
@@ -210,22 +204,22 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await statsMap.scrollIntoViewIfNeeded();
     const statsMapBox = await statsMap.boundingBox();
     assert.ok(Math.abs(statsMapBox.height/statsMapBox.width - 790/2000) < 0.01);
-    await tap('About'); await shot('about');
+    await tap('About'); await settle('about');
     await tap('Home');
     await p.getByRole('button', {name:/RPN.*ACTIVE.*IDLE/i}).click();
-    await shot('rpn-dashboard');
+    await settle('rpn-dashboard');
     await p.getByRole('button',{name:/Mexico idle/i}).click();
-    await shot('rpn-location'); await swipeBack();
+    await settle('rpn-location'); await swipeBack();
     await btn('RPN account').waitFor();
     await swipeBack();
     await expectText('PROTECTED WITH RPN');
     await tap('RPN');
     await p.locator('nav [aria-current="page"]').getByText('RPN').waitFor();
-    await tap('RPN account');await shot('rpn-account');
+    await tap('RPN account');await settle('rpn-account');
     await click('Manage Purchase');
     assert.equal(await txt('Manage on Google Play').count(),0);
     await scenario('playAccount');await tap('RPN');await tap('RPN account');
-    await click('Manage Purchase');await shot('rpn-purchase');
+    await click('Manage Purchase');await settle('rpn-purchase');
     await click('Order History');await expectText('Server Order History');await back();
     await click('Manage on Google Play');await expectText('Simulated Play subscription settings');
     await back();await click('Run test');await expectText('Ping Test');
@@ -274,7 +268,7 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await map.scrollIntoViewIfNeeded();
     assert.equal(await map.locator('g').count(),167);
     assert.ok(await map.locator('path[opacity]').count()>0);
-    await shot('stats-map');
+    await settle('stats-map');
     await txt('Most Contacted Countries').locator('..').getByText('Show All').click();
     await expectText('Most Contacted Countries');
     await expectText('Period: 1h'); await back();
@@ -450,8 +444,8 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await scenario('running'); await tap('Stats'); await tap('Close All'); await tap('Cancel');
     await tap('Close All'); await tap('Proceed');
     assert.equal((await state()).history.some(h=>h.active),false);
-    await scenario('capturedHome'); await p.getByRole('button',{name:/Blocked/}).first().click();
-    await tap('Allow (15 min)'); await expectText('Revoke');
+    await scenario('capturedHome'); await toggle('Apps');
+    await assist.getByText('Allow (15 min)',{exact:true}).first().click(); await expectText('Revoke');
     await p.clock.fastForward(901000); await p.clock.runFor(1100);
     assert.equal(await txt('Revoke').count(),0);
     await back();
@@ -459,10 +453,97 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await swipeBack();
     await expectText('Protection & Routing');
     console.log('Locale picker, automation, backup, restore, active stats, expiry and touch Back passed');
+    await scenario('running');
+    for (const mode of ['blocked','allowed']) {
+      await tap(mode === 'allowed' ? 'Allowed' : 'Blocked');
+      const history = (await state()).history.filter(h => h.minutesAgo < 60 && h.decision === mode);
+      for (const [name,total] of Object.entries({
+        Apps:new Set(history.map(h=>h.app)).size, Domain:new Set(history.map(h=>h.host)).size,
+        Network:history.filter(h=>h.kind==='connection').length, DNS:history.filter(h=>h.kind==='dns').length,
+      })) {
+        if (await category(name).getAttribute('aria-pressed') !== 'true') await toggle(name);
+        assert.equal(await rows.count(),total);
+        assert.equal(await category(name).locator('b').innerText(),String(total));
+      }
+      await toggle('Apps');
+      const action = rows.first().locator('.activity-action');
+      await action.click();
+      const timers = mode === 'blocked' ? 'temporaryAllows' : 'temporaryBlocks';
+      assert.ok(Object.values((await state())[timers]).some(t=>t>0));
+      await action.click();
+      assert.ok(Object.values((await state())[timers]).every(t=>!t || t <= 1));
+    }
+    await tap('Graph view');
+    assert.equal(await p.locator('.activity-categories b').count(),0);
+    for (const [range, minutes] of [['10m',10],['24h',1440],['1w',10080],['1h',60]]) {
+      await tap(range);
+      assert.equal(await btn(range).getAttribute('aria-pressed'),'true');
+      const history = (await state()).history;
+      const totals = ['allowed','blocked'].map(d=>new Set(history.filter(h=>h.decision===d && h.minutesAgo<minutes).map(h=>h.app)).size);
+      assert.deepEqual((await p.locator('.activity-totals strong').allInnerTexts()).map(Number),totals);
+      assert.equal(await p.locator('.plot-area polyline').count(),2);
+    }
+    for (const width of [320,360,390,430,630,800]) {
+      await p.setViewportSize({width,height:780});
+      const centers = await p.locator('.activity-modes button, .activity-totals strong').evaluateAll(nodes=>
+        nodes.map(node=>{const r=node.getBoundingClientRect();return r.x+r.width/2}));
+      assert.deepEqual(centers.slice(0,2),centers.slice(2));
+      assert.ok(await p.locator('.home-body').evaluate(el=>el.scrollWidth===el.clientWidth));
+    }
+    await p.setViewportSize({width:390,height:780});
+    const swipe = async (from, to) => {
+      const box=await p.locator('.activity-panel').boundingBox();
+      for (const [type,x] of [['touchStart',from],['touchMove',to],['touchEnd',0]]) {
+        await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:box.y+75}]:[]});
+      }
+    };
+    await swipe(90,285);
+    await rows.first().waitFor();
+    await swipe(285,90);
+    await p.locator('.activity-plot').waitFor();
+    assert.equal(await p.getByRole('dialog').count(),0);
+    await p.locator('.activity-panel').press('ArrowLeft');
+    assert.equal(await btn('Allowed').getAttribute('aria-pressed'),'true');
+    await toggle('DNS');
+    await rows.first().locator('.activity-entry').click();
+    await p.getByRole('dialog').waitFor();
+    await back();
+    await toggle('DNS');
+    await btn('Filter logs').waitFor();
+    await back();
+    assert.equal(await category('DNS').getAttribute('aria-pressed'),'true');
+    await scenario('running');
+    const reader = rows.filter({hasText:'Reader'}).locator('.activity-action');
+    const simulate = async () => {
+      await demo();
+      await p.getByText('Simulate lookup (Reader → ads.example)',{exact:true}).click();
+      await back();
+      return (await state()).history[0];
+    };
+    await reader.click();
+    assert.equal((await simulate()).reason,'temporary allow');
+    await reader.click();
+    await tap('Allowed');
+    await reader.click();
+    assert.equal((await simulate()).reason,'temporary block');
+    await p.clock.fastForward(901000);
+    assert.notEqual((await simulate()).reason,'temporary block');
+    for (const theme of ['light','black','dark']) {
+      await demo(); await tap(theme); await back();
+      assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
+      await tap('Graph view');
+      const colors = await p.evaluate(()=>['.activity-graph .allowed','.activity-graph .blocked','.activity-categories [aria-pressed=true]'].map(s=>getComputedStyle(document.querySelector(s)).color));
+      assert.equal(new Set(colors).size,3);
+      await tap('List view');
+    }
+    await scenario('empty');
+    await expectText('No blocked activity in the last hour');
+    await scenario('logsOff');
+    assert.equal(await rows.count(),0);
+    console.log('Home activity filters, timers, graph totals, layout, gestures, details and empty states passed');
     assert.deepEqual(issues,[]);
   } finally {
     await browser?.close();
-    server.httpServer.close();
   }
 })().catch(e=>{console.error(e);process.exitCode=1});
 

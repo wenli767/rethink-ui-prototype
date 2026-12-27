@@ -1,6 +1,14 @@
 # Rethink UI · current handoff
 
-**Next — Owner.** Define the first redesign change. The Android recreation is accepted as the baseline. No redesign work is queued.
+**Next — Owner.** Review the v1.5 Home design using the [standalone file](rethink-standalone.html) and identify the next change. Native implementation and upstream contact are pending.
+
+## v1.5 · Home activity
+
+Home now groups DNS with Apps and firewall rules with proxy health. It opens on a one-hour blocked list. Switch categories, inspect entries, try a temporary app action and swipe to compare the two series. The original charts remain available by tapping the graph. See the [redesign plan](UI_UX_REDESIGN_PLAN.md) for the independent fork and upstream proposal.
+
+**Verified locally.** Type checking, production build and the standalone Chromium checks passed on HTML blob `e149c38a600aa7b6e7a9f364607b7bc0853859fb`. Tested list counts, graph totals, four ranges, touch and keyboard paging, temporary decisions, undo, expiry, details and return paths, three themes, empty history and logging off. Checked horizontal fit and graph alignment from 320 to 800 CSS pixels. No screenshots generated.
+
+**Limits.** This is a simulation. Available event history can be shorter than a week. Native feasibility, owner approval and comparative usability results are pending. The historical V9 review applies only to v0.1.0. Standalone generation is now local.
 
 ## Accepted baseline · v0.1.0
 

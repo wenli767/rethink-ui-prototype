@@ -7,8 +7,8 @@ Start with [the current handoff](CHECKLIST.md) on `wenli767/rethink-ui-prototype
 Read **Next** and act only on the work assigned there. If another role is next, identify that role and its task. Do not repeat implementation while review is pending. The owner can reassign any role.
 
 - **Coordinator (ChatGPT)** handles scope, cross-tool blockers, repository health and automation. Record consequential decisions and their reasons in the charter when approved.
-- **Implementer (AI Studio)** works on items marked **Needs implementation**. Preserve unsynced edits, inspect relevant files only, check affected interactions, and run lint and build. Record what changed and mark implemented items **Pending review**. Set the reviewer as next to inspect the new captures once available. Sync source and checklist together when authorized. Leave generated outputs to GitHub Actions.
-- **Reviewer (GPT-6)** follows the [verification guide](verification/README.md). Inspect both images for each affected state. Return specific remaining defects to Studio as **Needs implementation**. Record the reviewed revision and evidence for **Verified** items. Record interaction checks separately. If image access fails, hand off to a reviewer with access. Route a failed build or stale capture set to the coordinator. Send the baseline to the owner for approval when ready.
+- **Implementer (AI Studio)** works on items marked **Needs implementation** or explicitly assigned by the owner. Preserve unsynced edits. Run lint and build. Check affected interactions in the standalone HTML. Mark implemented items **Pending review** and sync the source, rebuilt HTML and checklist together when authorized. There is no automated rebuild.
+- **Reviewer (GPT-6)** follows the [verification guide](verification/README.md). Test the actual HTML and relevant return paths. Compare with the approved baseline where useful. Record the revision, evidence and limitations. Return specific defects as **Needs implementation** or hand the milestone to the owner for review. Do not generate screenshots.
 
 ## Leaving a handoff
 

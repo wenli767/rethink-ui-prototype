@@ -4,6 +4,7 @@ import { AppProvider, useApp } from './store/useAppState';
 import { BottomNav } from './components/BottomNav';
 import { ModalDialog, ToastOverlay } from './components/Controls';
 import { DemoDrawer } from './components/DemoDrawer';
+import { ActivityDetails } from './screens/ActivityDetails';
 import { HomeScreen } from './screens/HomeScreen';
 import { ConfigureScreen } from './screens/ConfigureScreen';
 import { HomeModeSheet, FirewallAssistSheet, LogIntervalSheet } from './screens/HomeOverlays';
@@ -99,7 +100,7 @@ const AppShell: React.FC = () => {
 
   // Keep local state clean when sessionExited resets
   useEffect(() => {
-    document.title = state.alpha ? 'Rethink α' : 'Rethink';
+    document.title = state.alpha ? 'Rethink α · v1.5' : 'Rethink UI · v1.5';
   }, [state.alpha]);
 
   if (state.sessionExited) {
@@ -255,7 +256,9 @@ const AppShell: React.FC = () => {
       case 'homeModeSheet':
         return <HomeModeSheet key={index} onClose={close} />;
       case 'firewallAssistSheet':
-        return <FirewallAssistSheet key={index} onClose={close} />;
+        return <FirewallAssistSheet key={index} initialTab={overlay.initialTab} onClose={close} />;
+      case 'activityDetails':
+        return <ActivityDetails key={index} onClose={close} />;
       case 'logIntervalSheet':
         return (
           <LogIntervalSheet
