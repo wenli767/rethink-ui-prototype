@@ -690,7 +690,7 @@ export const LogIntervalSheet: React.FC<{
           No activity recorded in this window.
         </div>
       ) : (
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-1">
           {groupedByApp.map((group) => {
             const expanded = expandedApp === group.appId;
             return (
@@ -699,14 +699,14 @@ export const LogIntervalSheet: React.FC<{
                   type="button"
                   aria-expanded={expanded}
                   onClick={() => setExpandedApp(expanded ? null : group.appId)}
-                  className="w-full flex items-center gap-3 px-1 py-2.5 min-h-[56px] text-left cursor-pointer active:opacity-75"
+                  className="w-full flex items-center gap-3.5 px-1 py-3.5 min-h-[68px] text-left cursor-pointer active:opacity-75"
                 >
                   <AppIconBadge name={group.name} appId={group.appId} size={36} rounded="squircle" />
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-normal truncate" style={{ color: 'var(--text-primary)' }}>
                       {group.name}
                     </div>
-                    <div className="text-[12px] leading-tight mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                    <div className="text-[12px] leading-tight mt-1" style={{ color: 'var(--text-secondary)' }}>
                       {group.count} connections
                     </div>
                   </div>

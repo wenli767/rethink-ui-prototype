@@ -20,6 +20,7 @@ async function capture() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   const issues = [];
   const saved = new Set();
+  const supplemental = [];
   try {
     const page = await browser.newPage({
       viewport, hasTouch: true, serviceWorkers: 'block', timezoneId: 'UTC', locale: 'en-US',
@@ -59,6 +60,21 @@ async function capture() {
       await page.screenshot({ path: path.join(output, name + '.png'), animations: 'disabled' });
       saved.add(name);
       console.log(name);
+    }
+    async function extraShot(name) {
+      assert(!expected.includes(name) && !supplemental.includes(name), 'Unexpected or duplicate supplemental capture: ' + name);
+      await page.clock.runFor(350);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        if (![...document.fonts].some(f => f.family.includes('Roboto') && f.status === 'loaded'))
+          throw Error('Embedded Roboto failed to load');
+        if ([...document.images].some(img => !img.complete || !img.naturalWidth))
+          throw Error('Incomplete image');
+      });
+      assert.deepEqual(issues, []);
+      await page.screenshot({ path: path.join(output, name + '.png'), animations: 'disabled' });
+      supplemental.push(name);
+      console.log(name + ' (supplemental)');
     }
 
     await scenario('capturedHome');
@@ -115,6 +131,34 @@ async function capture() {
     }
     await tap('Stats');
     await shot('stats');
+    const statsScroller = page.locator('main .rethink-scroll:visible').first();
+    async function scrollStatsTo(heading) {
+      const target = page.getByText(heading, { exact: true }).first();
+      await target.waitFor();
+      await target.evaluate(el => {
+        const scroller = el.closest('.rethink-scroll');
+        if (!scroller) throw Error('Missing stats scroller');
+        scroller.scrollTop += el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
+      });
+    }
+    await scrollStatsTo('Most Contacted Countries');
+    await extraShot('stats-countries');
+    await scrollStatsTo('Most Contacted Domains');
+    await extraShot('stats-domains');
+    await statsScroller.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await extraShot('stats-bottom');
+    const statsDelta = await statsScroller.evaluate(el => {
+      el.scrollTop = 0;
+      return Math.max(0, el.scrollHeight - el.clientHeight);
+    });
+    if (statsDelta > 0) {
+      try {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height + statsDelta });
+        await extraShot('stats-full');
+      } finally {
+        await page.setViewportSize(viewport);
+      }
+    }
     await tap('About');
     await shot('about');
     // The Android dashboard reference is the full-screen Home card destination.
@@ -153,6 +197,7 @@ async function capture() {
     await scenario('capturedHome');
     await button('RPN').tap();
     await selected('RPN');
+    await extraShot('rpn-tab');
     await page.evaluate(() => {
       const key = 'rethink_ui_proto_v1';
       const saved = JSON.parse(localStorage.getItem(key));
@@ -167,7 +212,9 @@ async function capture() {
     const manifest = {
       sourceCommit: process.env.GITHUB_SHA || git('rev-parse', 'HEAD'),
       standaloneBlob: git('hash-object', html), viewport,
-      chromium: browser.version(), captures: expected.map(name => name + '.png'),
+      chromium: browser.version(),
+      captures: expected.map(name => name + '.png'),
+      supplementalCaptures: supplemental.map(name => name + '.png'),
     };
     fs.writeFileSync(path.join(output, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   } finally {

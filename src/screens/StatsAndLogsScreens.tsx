@@ -1284,8 +1284,10 @@ export const NetworkLogsScreen: React.FC<{
                       <span
                         className="w-2.5 h-2.5 rounded-full"
                         style={{
-                          backgroundColor: isBlocked ? 'var(--accent-bad)' : 'var(--accent)',
-                          opacity: isBlocked ? 1 : 0.7,
+                          background: isBlocked
+                            ? 'radial-gradient(circle at 35% 30%, #ff7b82 0%, #d92626 68%, #8f1414 100%)'
+                            : 'var(--accent)',
+                          opacity: isBlocked ? 1 : 0.75,
                         }}
                       />
                     </span>

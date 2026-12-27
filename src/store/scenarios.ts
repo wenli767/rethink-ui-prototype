@@ -97,29 +97,6 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     // A populated 10-minute bucket for the activity sheet and 15-minute Assist window.
     apps.push({id: 9, name: 'Journal', packageName: 'org.example.journal', wifi: true, mobile: true,
       background: true, policy: 'normal', isSystem: false});
-    for (let i = 0; i < 18; i++) {
-      const app = apps[i % apps.length];
-      const isDns = i % 3 === 0;
-      // Share first two tracker hosts across multiple apps so domain attribution displays "+ N other..."
-      const host = i < 4 ? `tracker${i % 2}.example` : `tracker${i}.example`;
-      history.unshift({
-        id: 'recent-' + i,
-        app: app.id,
-        minutesAgo: i % 8,
-        host,
-        network: i % 4 === 1 ? 'mobile' : 'wifi',
-        decision: 'blocked',
-        bytes: 0,
-        kind: isDns ? 'dns' : 'connection',
-        reason: isDns ? 'DNS' : 'Firewall',
-        reasonId: isDns ? 'list1' : null,
-        universalRule: isDns ? undefined : 'blockWhenUnused',
-        background: !isDns,
-        ip: '203.0.113.' + (i + 1),
-        upload: 0,
-        download: 0,
-      });
-    }
     const recentAllowedCounts: [number, number][] = [
       [1, 6], // Reader -> 10 total (7 allowed, 3 blocked -> blue)
       [2, 5], // Maps -> 9 total (6 allowed, 3 blocked -> blue)
@@ -149,6 +126,29 @@ export function buildScenarioState(scenarioName: string): SimulationState {
         });
         allowedIdx += 1;
       }
+    }
+    for (let i = 0; i < 18; i++) {
+      const app = apps[i % apps.length];
+      const isDns = i % 3 === 0;
+      // Share first two tracker hosts across multiple apps so domain attribution displays "+ N other..."
+      const host = i < 4 ? `tracker${i % 2}.example` : `tracker${i}.example`;
+      history.unshift({
+        id: 'recent-' + i,
+        app: app.id,
+        minutesAgo: i % 8,
+        host,
+        network: i % 4 === 1 ? 'mobile' : 'wifi',
+        decision: 'blocked',
+        bytes: 0,
+        kind: isDns ? 'dns' : 'connection',
+        reason: isDns ? 'DNS' : 'Firewall',
+        reasonId: isDns ? 'list1' : null,
+        universalRule: isDns ? undefined : 'blockWhenUnused',
+        background: !isDns,
+        ip: '203.0.113.' + (i + 1),
+        upload: 0,
+        download: 0,
+      });
     }
   }
   if (!apps.some(app => app.packageName === 'com.celzero.bravedns')) {
