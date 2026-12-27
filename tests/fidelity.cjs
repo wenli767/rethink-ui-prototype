@@ -749,13 +749,20 @@ const { pathToFileURL } = require('node:url');
     await assertBackPinnedAndReturn('RPN -> server detail', () => activeView().getByRole('button', { name: 'RPN account', exact: true }).waitFor({ state: 'visible' }));
     await assertBackPinnedAndReturn('Home -> RPN', () => expectText('PROTECTED WITH RPN'));
 
-    // Check remaining icon sites & pinned Configure -> DNS Back
+    // Verify the DNS page's own pinned Back before opening its Rethink endpoints child.
     await tap('Configure');
     await click('DNS');
     await assertBackArrowPath('Configure -> DNS');
+    await assertBackPinnedAndReturn('Configure -> DNS', () => expectText('Protection & Routing'));
+
+    // Rethink endpoints are a separate child: Back must return to DNS, then Configure.
+    await click('DNS');
     await p.getByRole('radio', { name: 'Rethink DNS', exact: true }).click();
     await assertNoFallbackCircle(activeView(), 'Rethink DNS endpoints');
-    await assertBackPinnedAndReturn('Configure -> DNS', () => expectText('Protection & Routing'));
+    await back();
+    await expectText('Global');
+    await back();
+    await expectText('Protection & Routing');
     await click('Firewall'); await click('Universal firewall rules');
     await assertNoFallbackCircle(activeView(), 'Universal firewall rules');
     await back(); await back();

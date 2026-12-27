@@ -1,6 +1,6 @@
 # Rethink UI · current handoff
 
-**Next — Implementer (AI Studio).** Fix A-1 through A-5 and A-7. Add regression tests in `tests/fidelity.cjs`, then sync source, tests and checklist to main. Do not rebuild or commit `rethink-standalone.html`: GitHub Actions builds and tests the fresh candidate, commits the exact tested HTML separately only if it differs from main, and publishes that same artifact to Pages. Reviewer verifies the Actions run, generated-file commit and deployed preview. Keep the five-tab design, offline simulation and internal version `1.5.0`. A-6 is optional. P-1 needs a handset check. No formal release.
+**Next — Reviewer (GPT-6).** AI Studio synced implementation of A-1 through A-7 in [`7aef367`](https://github.com/wenli767/rethink-ui-prototype/commit/7aef367e1ccc9ae52ed2be5f07305b96a98db93c). The first CI run #20 exposed an incorrect A-2 test return expectation (it entered Rethink DNS endpoints but expected to skip back over DNS). The regression test now checks DNS → Configure and endpoints → DNS → Configure separately. Verify the corrected CI run against the fresh build, then review the affected interactions and update each item’s acceptance status. Do not rebuild or commit `rethink-standalone.html`: GitHub Actions owns the candidate build, Chromium verification, conditional generated-file commit and Pages publication. Keep the five-tab design, offline simulation and internal version `1.5.0`. P-1 still needs a handset check. No formal release.
 
 ## Build automation · verified 2026-12-27
 
