@@ -1,10 +1,12 @@
 # Rethink UI · current handoff
 
-**Next — Implementer.** Implement step 1 of the [v1.6 navigation plan](Rethink_UI_v1.6_Navigation_Plan.md) in the synced workspace. Start with tab histories, the persistent shell and visible child headers. Keep the sheet fixes below.
+**Next — Implementer (AI Studio).** Implement step 1 of the [v1.6 navigation plan](Rethink_UI_v1.6_Navigation_Plan.md) in the synced workspace: tab histories, persistent shell, visible child headers and stale-draft safeguards. Continue with steps 2–4 and their four scope-preserving review corrections. Keep the verified sheet fixes; do not change route classifications or dashboard design.
 
 ## v1.6 · Navigation in progress
 
 **Reviewed and fixed.** Audited the v1.5 route and layer inventory at `86195c1`. Shared sheets now dim the entire viewport once, isolate background controls and provide ×, drag, outside dismissal and Back. Large sheets leave a visible strip of background. Back from Orbot's app picker returns to Orbot. The [plan](Rethink_UI_v1.6_Navigation_Plan.md) records the technical review and page-by-page controls.
+
+**Second review incorporated into the plan (2026-12-27).** F-1 rule-import scope, F-2 parked-draft conflicts, F-3 scoped log investigation and F-4 post-activation RPN history are now explicit implementation requirements and acceptance checks. F-5 shared sheet behavior and F-6 Orbot double-dismiss remain resolved. This update changed documentation only, not React source or standalone HTML; previously recorded runtime verification remains the applicable evidence.
 
 **Verified locally.** Clean dependency install, type checking, build, byte comparison and the expanded standalone Chromium suite passed on HTML blob `55f2fa1a4d6985f1a90acf0853d01af64c4a85ba`. Checked all three theme scrims, one active tint, inert tabs, focus restoration, touch and keyboard exits and the Orbot return path. Additional reduced-motion checks covered 320 × 568, 390 × 780, 780 × 360 and 800 × 900. No screenshots generated.
 
