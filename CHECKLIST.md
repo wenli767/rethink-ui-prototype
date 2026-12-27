@@ -1,6 +1,6 @@
 # Rethink fidelity branch
 
-**Next action** — Run `npm ci`, `npm run build` and `node tests/fidelity.cjs` on the latest fidelity branch; inspect fresh renders and resolve any failures before continuing the queue. These changes have been written and read back from GitHub, but the build and browser suite have not been executed in this Work Chat session. Base commit: 2128081. The results below apply to the code in this checklist's commit unless superseded.
+**Next action** — Run `node tests/fidelity.cjs` in an environment with Playwright and Chromium installed, inspect fresh renders for all modified screens, and continue queue items below. `npm run build` (`compile_applet`) and `tsc --noEmit` (`lint_applet`) passed in this workspace, while browser automation was unavailable (no Playwright/Chromium installed). No `.git` history is synchronized in this workspace, so commit `96156a5` was verified by inspecting the fifth-pass source files on disk rather than git ancestry.
 
 [Android source pin](https://github.com/wenli767/rethink-app/tree/c9320978e83d1867ea1e17ab869d61eb3fdfc064) · [Capture guide](reference/captures/README.md) · [Source index](reference/index.md) · [Entry points](reference/screens.md)
 
@@ -92,6 +92,21 @@ The following corrections are committed on `fidelity` and verified by fetching t
 | Statistics | Rechecked the source-backed geometry. Donuts are 96 dp, the country map preserves its 2000:790 aspect ratio, and the React section header's extra bottom spacing was removed. Assertions were added to the browser suite. |
 
 **Verification limitation:** GitHub writes were read back successfully. This session did not have a runnable checkout with the project's Playwright/Chromium dependencies, so no new build, lint or browser result is claimed. The global-lockdown condition is exercised through the `proxyLockdown` fixture; the user-facing Network settings toggle remains in the later Network pass. Existing historical test results remain valid only for the commits on which they were run.
+
+## Sixth pass — source and capture audit (December 26, 2026)
+
+Workspace baseline has no `.git` directory; all fifth-pass files (`src/screens/DnsScreens.tsx`, `src/screens/NetworkAndSettingsScreens.tsx`, `src/screens/ProxyScreens.tsx`, `src/screens/StatsAndLogsScreens.tsx`, `src/components/CountryMap.tsx`, `src/store/blocklists.ts`, `tests/fidelity.cjs`) were inspected directly against `reference/android/` sources and genuine captures under `reference/captures/`.
+
+| Area | Source / capture compared | Finding & change | Verification |
+|---|---|---|---|
+| Proxy / Orbot | `proxy.webp`, `ProxySettingsState.kt`, `ProxySettingsActivity.kt`, `OrbotBottomSheet.kt`, `NetworkSheetContent.kt`, `strings.xml` | Row titles were `"WireGuard"` and `"Orbot"` instead of `"Setup WireGuard"` and `"Setup Orbot"` (which also broke `tests/fidelity.cjs` line 294). Restored both exact titles. Moved `OrbotBottomSheet` radio indicators to the right side of each row to match `NetworkSheetContent.kt`. Confirmed install dialog, tunnel check, app inclusion, Proxy Lockdown, and stop dialog flows match `OrbotBottomSheet.kt`. | Build & lint passed; browser suite not run. |
+| Statistics | `stats.webp`, `SummaryStatisticsScreen.kt`, `CountryMap.tsx` | `TrafficUsage` card border and column dividers used `var(--accent)` instead of `var(--text-secondary)` (`R.attr.secondaryTextColor`). Updated both. Moved `gap: 8` inside the country rows container so no extra gap is inserted below `CountryMap`. Confirmed `96px` donut, `2000:790` map viewBox with 167 `<g>` groups, and `20px / 0px` section header padding. | Build & lint passed; browser suite not run. |
+| Anti-censorship | `anti-censorship.webp`, `AntiCensorshipActivity.kt`, `AntiCensorshipContent.kt` | Description padding was `10px` horizontal instead of `20px` (`padding(horizontal = 10.dp).padding(10.dp)`). Updated to `20px` horizontal and switched heading casing to uppercase to match `anti-censorship.webp`. Confirmed all six techniques, three retry strategies, `None` → `never` reset, and `proxyLockdown` guards match `AntiCensorshipActivity.kt`. | Build & lint passed; browser suite not run. |
+| DNS & RDNS Plus | `dns.webp`, `dns-blocklists.webp`, `RethinkListFragment.kt`, `RethinkListScreen.kt`, `strings.xml` | Stacked `Sky` and `Max` labels above radio circles in `RethinkBasicConfigScreen` and replaced placeholder subtitle with verbatim `rethink_sky_desc` / `rethink_max_desc`. Allowed `ReactNode` descriptions in `DnsSettingRow` and `SettingsRow` to italicize *Download Manager* and *three* on `dns.webp`. Confirmed separate `remote` (`Apply (RDNS Plus)`) and `local` (`Apply (On-device)`) editors and `Save Changes` Back dialog. | Build & lint passed; browser suite not run. |
+| Network | `network.webp` | Italicized *Airplane Mode.*, corrected `"to make on-device connections"` to `"on-demand"`, and changed the `NEW` badge radius from pill to `4px`. | Build & lint passed; browser suite not run. |
+| Configure / Settings / About | `configure.webp`, `settings.webp`, `about.webp` | Spot-checked `ConfigureScreen.tsx` against `configure.webp`; headings, titles, descriptions, icons, dividers, and chevrons match. Remaining queue items (`apps`, `firewall`, `firewall-universal`, `logs-network`, `rpn-dashboard`, `rpn-location`, `rpn-account`, `rpn-purchase`, `about`) require fresh Playwright captures once Chromium is available. | Build & lint passed; browser comparison pending. |
+
+**Unresolved / environment gap:** Playwright and Chromium are not installed in this container, so `node tests/fidelity.cjs` could not be executed and no fresh rendered screenshots could be compared side-by-side against `reference/captures/`. No dependencies were added to `package.json`.
 
 ## Remaining queue
 

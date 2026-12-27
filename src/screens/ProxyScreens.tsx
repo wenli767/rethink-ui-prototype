@@ -127,7 +127,7 @@ export const ProxySettingsScreen: React.FC = () => {
         <SettingsCard>
           <SettingsRow
             icon="ic_wireguard_icon"
-            title="WireGuard"
+            title="Setup WireGuard"
             description={
               wgEnabled.length > 0
                 ? `${wgEnabled.length} of ${state.profiles.length} profile(s) active (${state.wireguardMode})`
@@ -145,7 +145,7 @@ export const ProxySettingsScreen: React.FC = () => {
           <SettingsCard>
             <SettingsRow
               icon="ic_orbot"
-              title="Orbot"
+              title="Setup Orbot"
               description={orbotDescription}
               trailing={
                 <span className="shrink-0 flex items-center" style={{ color: 'var(--text-secondary)' }}>
@@ -713,18 +713,18 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
                   aria-label={'Orbot ' + option.title}
                   aria-checked={selected}
                   onClick={() => selectMode(option.id)}
-                  className="w-full flex items-center gap-4 px-2 py-3 text-left rounded-xl cursor-pointer active:opacity-75"
+                  className="w-full flex items-center gap-3 pl-4 pr-2 py-2.5 text-left rounded-xl cursor-pointer active:opacity-75"
                   style={{ backgroundColor: selected ? 'var(--surface-variant)' : 'transparent' }}
                 >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px]" style={{ color: 'var(--text-primary)' }}>{option.title}</span>
+                    <span className="block text-xs mt-0.5 opacity-75" style={{ color: 'var(--text-secondary)' }}>{option.description}</span>
+                  </span>
                   <span
                     className="w-5 h-5 shrink-0 rounded-full flex items-center justify-center"
                     style={{ border: '2px solid ' + (selected ? 'var(--accent)' : 'var(--text-secondary)') }}
                   >
                     {selected && <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm" style={{ color: 'var(--text-primary)' }}>{option.title}</span>
-                    <span className="block text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>{option.description}</span>
                   </span>
                 </button>
               );

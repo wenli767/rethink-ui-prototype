@@ -119,7 +119,7 @@ const DnsChoiceRow: React.FC<{
 const DnsSettingRow: React.FC<{
   icon: string;
   title: string;
-  description: string;
+  description: React.ReactNode;
   statusText?: string;
   statusColor?: string;
   disabled?: boolean;
@@ -426,7 +426,7 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
           <DnsSettingRow
             icon="ic_update"
             title="Use in-app downloader"
-            description="If disabled, Android's built-in Download Manager is used."
+            description={<>If disabled, Android&apos;s built-in <em>Download Manager</em> is used.</>}
             checked={extras.inAppDownloader}
             onToggle={(v) => setExtra('inAppDownloader', v)}
           />
@@ -434,7 +434,7 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
           <DnsSettingRow
             icon="ic_blocklist_update_check"
             title="Prompt on blocklist updates"
-            description="Check for blocklist updates once every three days."
+            description={<>Check for blocklist updates once every <em>three</em> days.</>}
             checked={extras.promptBlocklistUpdates}
             onToggle={(v) => setExtra('promptBlocklistUpdates', v)}
           />

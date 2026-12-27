@@ -134,7 +134,7 @@ export const SettingsSwitch: React.FC<{
 export const SettingsRow: React.FC<{
   icon?: string;
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   trailing?: React.ReactNode;
   chevron?: boolean;
   disabled?: boolean;

@@ -1543,37 +1543,39 @@ export const RethinkBasicConfigScreen: React.FC = () => {
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <AppTopBar title="Rethink DNS" subtitle="Rethink DNS endpoints" onBack={popRoute} />
       <div className="rethink-scroll pb-24 pt-3 space-y-4">
-        <div className="flex justify-center gap-3 px-4">
+        <div className="flex justify-center gap-6 px-4">
           <button
             type="button"
             role="radio"
             aria-checked={backend === 'sky'}
             onClick={() => setBackend('sky')}
-            className="flex items-center gap-2 rounded-full px-4 py-2 cursor-pointer"
-            style={{ backgroundColor: backend === 'sky' ? 'var(--chip-bg-highlight)' : 'var(--surface)', color: 'var(--text-primary)' }}
+            className="flex flex-col items-center gap-[5px] p-2 cursor-pointer active:opacity-75"
+            style={{ color: 'var(--text-primary)' }}
           >
-            <span className="w-4 h-4 rounded-full flex items-center justify-center" style={{ border: '2px solid var(--accent)' }}>
-              {backend === 'sky' && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />}
+            <span className="text-sm">Sky</span>
+            <span className="w-5 h-5 rounded-full flex items-center justify-center" style={{ border: `2px solid ${backend === 'sky' ? 'var(--accent)' : 'var(--text-secondary)'}` }}>
+              {backend === 'sky' && <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />}
             </span>
-            Sky
           </button>
           <button
             type="button"
             role="radio"
             aria-checked={backend === 'max'}
             onClick={() => setBackend('max')}
-            className="flex items-center gap-2 rounded-full px-4 py-2 cursor-pointer"
-            style={{ backgroundColor: backend === 'max' ? 'var(--chip-bg-highlight)' : 'var(--surface)', color: 'var(--text-primary)' }}
+            className="flex flex-col items-center gap-[5px] p-2 cursor-pointer active:opacity-75"
+            style={{ color: 'var(--text-primary)' }}
           >
-            <span className="w-4 h-4 rounded-full flex items-center justify-center" style={{ border: '2px solid var(--accent)' }}>
-              {backend === 'max' && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />}
+            <span className="text-sm">Max</span>
+            <span className="w-5 h-5 rounded-full flex items-center justify-center" style={{ border: `2px solid ${backend === 'max' ? 'var(--accent)' : 'var(--text-secondary)'}` }}>
+              {backend === 'max' && <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />}
             </span>
-            Max
           </button>
         </div>
 
         <div className="px-4 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-          Choose a Rethink DNS endpoint. Select an endpoint to use it for DNS resolution.
+          {backend === 'max'
+            ? '50+ locations; more private; recursive resolver running on fly.io'
+            : '280+ locations; higher uptime; stub resolver running on cloudflare.com'}
         </div>
 
         <SettingsCard>

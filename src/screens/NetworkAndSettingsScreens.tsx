@@ -57,7 +57,7 @@ export const TunnelSettingsScreen: React.FC = () => {
           <SettingsRow
             icon="ic_no_network"
             title="Stall on network loss"
-            description="When enabled, Rethink stalls all data when no connectivity is available, like in Airplane Mode."
+            description={<>When enabled, Rethink stalls all data when no connectivity is available, like in <em>Airplane Mode.</em></>}
             trailing={
               <SettingsSwitch
                 checked={net.stallWhenOffline}
@@ -69,7 +69,7 @@ export const TunnelSettingsScreen: React.FC = () => {
           <SettingsRow
             icon="ic_connectivity_checks"
             title="Enable network visibility"
-            description="Allow requesting apps to access all available networks. These apps may bypass Rethink's VPN tunnel to make on-device connections. Some audio/video conference apps like Zoom and Meet may require this to function properly."
+            description="Allow requesting apps to access all available networks. These apps may bypass Rethink's VPN tunnel on-demand. Some audio/video conference apps like Zoom and Meet may require this to function properly."
             trailing={
               <SettingsSwitch
                 checked={net.visibility ?? false}
@@ -100,7 +100,7 @@ export const TunnelSettingsScreen: React.FC = () => {
                   Do not route carrier IPs
                 </span>
                 <span
-                  className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full uppercase tracking-wide"
+                  className="text-[9px] font-semibold px-1.5 py-0.5 rounded-[4px] uppercase tracking-wide"
                   style={{ backgroundColor: 'var(--accent-bad)', color: '#14080b' }}
                 >
                   NEW
@@ -358,7 +358,8 @@ export const AntiCensorshipScreen: React.FC = () => {
         paddingBottom: 5,
         fontSize: 16,
         lineHeight: '21px',
-        fontVariant: 'small-caps',
+        textTransform: 'uppercase',
+        letterSpacing: '0.02em',
         color: 'var(--accent-good)',
       }}
     >
@@ -369,7 +370,7 @@ export const AntiCensorshipScreen: React.FC = () => {
   const description = (text: string) => (
     <div
       className="text-xs leading-snug"
-      style={{ padding: 10, color: 'var(--text-secondary)' }}
+      style={{ paddingLeft: 20, paddingRight: 20, paddingTop: 10, paddingBottom: 10, color: 'var(--text-secondary)' }}
     >
       {text}
     </div>

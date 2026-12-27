@@ -562,14 +562,14 @@ export const SummaryStatsScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* TrafficUsage card: 16dp radius, 1dp accent border */}
+        {/* TrafficUsage card: 16dp radius, 1dp secondaryTextColor border */}
         <div
           style={{
             marginLeft: 16,
             marginRight: 16,
             marginTop: 12,
             borderRadius: 16,
-            border: '1px solid var(--accent)',
+            border: '1px solid var(--text-secondary)',
             backgroundColor: 'var(--surface-container)',
             boxShadow: 'var(--card-shadow)',
           }}
@@ -590,7 +590,7 @@ export const SummaryStatsScreen: React.FC = () => {
                         marginRight: 6,
                         marginTop: 4,
                         marginBottom: 4,
-                        backgroundColor: 'var(--accent)',
+                        backgroundColor: 'var(--text-secondary)',
                       }}
                     />
                   )}
@@ -721,42 +721,44 @@ export const SummaryStatsScreen: React.FC = () => {
               {mode === 'insights' ? (
                 <div style={{ paddingLeft: 16, paddingRight: 16 }}>
                   {sectionId === 'most_contacted_countries' ? (
-                    <div className="flex flex-col" style={{ gap: 8 }}>
+                    <div className="flex flex-col">
                       <CountryMap items={items} />
-                      {items.map((item) => (
-                        <div key={item.id}>
-                          <div className="flex items-center text-xs">
-                            <span
-                              className="flex-1 truncate"
-                              style={{ color: 'var(--text-primary)' }}
-                            >
-                              {item.label}
-                            </span>
-                            <span
-                              className="font-mono-num shrink-0"
-                              style={{ marginLeft: 8, color: 'var(--text-primary)' }}
-                            >
-                              {item.metricText}
-                            </span>
-                          </div>
-                          <div
-                            className="w-full overflow-hidden rounded-full"
-                            style={{
-                              height: 3,
-                              marginTop: 5,
-                              backgroundColor: 'var(--surface-variant)',
-                            }}
-                          >
+                      <div className="flex flex-col" style={{ gap: 8 }}>
+                        {items.map((item) => (
+                          <div key={item.id}>
+                            <div className="flex items-center text-xs">
+                              <span
+                                className="flex-1 truncate"
+                                style={{ color: 'var(--text-primary)' }}
+                              >
+                                {item.label}
+                              </span>
+                              <span
+                                className="font-mono-num shrink-0"
+                                style={{ marginLeft: 8, color: 'var(--text-primary)' }}
+                              >
+                                {item.metricText}
+                              </span>
+                            </div>
                             <div
+                              className="w-full overflow-hidden rounded-full"
                               style={{
-                                height: '100%',
-                                width: `${Math.round((item.metricValue / maxVal) * 100)}%`,
-                                backgroundColor: 'var(--accent)',
+                                height: 3,
+                                marginTop: 5,
+                                backgroundColor: 'var(--surface-variant)',
                               }}
-                            />
+                            >
+                              <div
+                                style={{
+                                  height: '100%',
+                                  width: `${Math.round((item.metricValue / maxVal) * 100)}%`,
+                                  backgroundColor: 'var(--accent)',
+                                }}
+                              />
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   ) : (
                     <div className="flex items-center">
