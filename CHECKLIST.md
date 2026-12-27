@@ -1,14 +1,14 @@
-# Rethink fidelity branch
+# RethinkDNS UI Recreation — Development Checklist
 
-**Next action** — Continue from the synchronized `main` in AI Studio. Use its preview to check the major screens and materially different states against the Android captures, fix obvious visual mismatches, and exercise important interactions. The latest Studio pass reports that `npm run build` and `tsc --noEmit` passed; Playwright/Chromium browser automation was unavailable. Do not install extra tooling or produce before-and-after presentations just to satisfy this checklist.
+**Next action** — Continue from the synchronized `main` in AI Studio. Read this checklist first, inspect the existing preview and implementation, and resume at the next incomplete or materially deficient flow. Preserve completed work. Use the Studio preview to check major screens and materially different states against the Android captures, fix conspicuous visual mismatches, and exercise important interactions. The sixth Studio pass reports that `npm run build` and `npm run lint` passed; no fresh browser-automation result is available. Do not install extra tooling or produce before-and-after presentations just to satisfy this checklist.
 
 [Android source pin](https://github.com/wenli767/rethink-app/tree/c9320978e83d1867ea1e17ab869d61eb3fdfc064) · [Capture guide](reference/captures/README.md) · [Source index](reference/index.md) · [Entry points](reference/screens.md)
 
 Start with the corresponding capture and copied handler/layout. Resolve missing symbols only in the pinned source. Real components and fictional local state only. Keep main and reference/ unchanged. Use website release, English dark compact first. Capture builds are unknown. Distinguish channel gating from unverified paths.
 
-## Reproduce
+## Verification workflow
 
-Run `npm ci`, `npm run build`, then `node tests/fidelity.cjs` with Playwright 1.62.1 and Chromium available to Node. For this Work Chat environment install `@sparticuz/chromium@133.0.0` in a separate tools directory with Playwright and set NODE_PATH to its node_modules and USE_SPARTICUZ=1. Set CAPTURES to an external scratch directory to inspect temporary renders. Browser setup and checks live in [tests/fidelity.cjs](tests/fidelity.cjs). No reference images in the build. A previous unrendered audit from main is superseded, including the claim that Pause should stop protection.
+In AI Studio, run `npm run build` and `npm run lint`, then use the existing preview to inspect major screens and exercise important interactions. Compare the preview with the matching Android captures as needed; no before-and-after presentation is required. `tests/fidelity.cjs` is optional: `package.json` does not include Playwright or Chromium. Run it only if those tools are already available in the workspace. Do not install additional browser infrastructure or add project dependencies solely to run this suite. If unavailable, record that limitation and continue with the Studio preview. Keep temporary captures outside the application build and never bundle reference images. A previous unrendered audit from main is superseded, including the claim that Pause should stop protection.
 
 ## Evidence
 
@@ -104,9 +104,9 @@ Workspace baseline has no `.git` directory; all fifth-pass files (`src/screens/D
 | Anti-censorship | `anti-censorship.webp`, `AntiCensorshipActivity.kt`, `AntiCensorshipContent.kt` | Description padding was `10px` horizontal instead of `20px` (`padding(horizontal = 10.dp).padding(10.dp)`). Updated to `20px` horizontal and switched heading casing to uppercase to match `anti-censorship.webp`. Confirmed all six techniques, three retry strategies, `None` → `never` reset, and `proxyLockdown` guards match `AntiCensorshipActivity.kt`. | Build & lint passed; browser suite not run. |
 | DNS & RDNS Plus | `dns.webp`, `dns-blocklists.webp`, `RethinkListFragment.kt`, `RethinkListScreen.kt`, `strings.xml` | Stacked `Sky` and `Max` labels above radio circles in `RethinkBasicConfigScreen` and replaced placeholder subtitle with verbatim `rethink_sky_desc` / `rethink_max_desc`. Allowed `ReactNode` descriptions in `DnsSettingRow` and `SettingsRow` to italicize *Download Manager* and *three* on `dns.webp`. Confirmed separate `remote` (`Apply (RDNS Plus)`) and `local` (`Apply (On-device)`) editors and `Save Changes` Back dialog. | Build & lint passed; browser suite not run. |
 | Network | `network.webp` | Italicized *Airplane Mode.*, corrected `"to make on-device connections"` to `"on-demand"`, and changed the `NEW` badge radius from pill to `4px`. | Build & lint passed; browser suite not run. |
-| Configure / Settings / About | `configure.webp`, `settings.webp`, `about.webp` | Spot-checked `ConfigureScreen.tsx` against `configure.webp`; headings, titles, descriptions, icons, dividers, and chevrons match. Remaining queue items (`apps`, `firewall`, `firewall-universal`, `logs-network`, `rpn-dashboard`, `rpn-location`, `rpn-account`, `rpn-purchase`, `about`) require fresh Playwright captures once Chromium is available. | Build & lint passed; browser comparison pending. |
+| Configure / Settings / About | `configure.webp`, `settings.webp`, `about.webp` | Spot-checked `ConfigureScreen.tsx` against `configure.webp`; headings, titles, descriptions, icons, dividers, and chevrons match. Remaining queue items (`apps`, `firewall`, `firewall-universal`, `logs-network`, `rpn-dashboard`, `rpn-location`, `rpn-account`, `rpn-purchase`, `about`) should be checked in the AI Studio preview; Playwright captures are optional. | Build & lint passed; browser comparison pending. |
 
-**Unresolved / environment gap:** Playwright and Chromium are not installed in this container, so `node tests/fidelity.cjs` could not be executed and no fresh rendered screenshots could be compared side-by-side against `reference/captures/`. No dependencies were added to `package.json`.
+**Historical verification note (sixth pass):** Playwright and Chromium were not installed in that workspace, so the browser suite and fresh rendered screenshot comparisons were not run during that pass. This is a historical limitation, not a requirement to install browser tooling; use the AI Studio preview for subsequent visual and interaction checks.
 
 ## Seventh pass — practical visual acceptance
 
@@ -126,7 +126,7 @@ No before-and-after image set or detailed visual-diff report is required. Record
 | 4 | DNS. Follow provider selection, custom entries, record types and blocklist edits through Apply and Discard. | dns, dns-blocklists |
 | 5 | Proxies. Follow WireGuard creation, detail, app assignment, conflicts, Orbot, HTTP and SOCKS5. | proxy |
 | 6 | Network and preferences. Check dependent settings, diagnostics, automation, backup, restore, cancellation and failure. | network, anti-censorship, settings |
-| 7 | Stats and logs. Restore the missing country map from source assets where available. Exercise filters, detail sheets and return positions. | stats, logs-network |
+| 7 | Stats and logs. Verify the restored country map in the preview. Exercise filters, list views, detail sheets, log links and return positions. | stats, logs-network |
 | 8 | RPN and remaining paths. Check channel and entitlement branches, location, account, purchase simulation, onboarding, About, alerts and app lock. | rpn-dashboard, rpn-location, rpn-account, rpn-purchase, about |
 
 
