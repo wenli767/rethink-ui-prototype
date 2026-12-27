@@ -1,6 +1,6 @@
 {
-  "sourceCommit": "f2462eeff87e06be0bc62762c3d141baa2057e7e",
-  "standaloneBlob": "99cd26897d2c65ce23f6837e6950da2ecd8fb123",
+  "sourceCommit": "1d28214f7af97e3299b8749ba7a8cfc6a23501f9",
+  "standaloneBlob": "919884f5d304989058d03219c4c8f1edf3ecbeea",
   "viewport": {
     "width": 390,
     "height": 780
@@ -34,5 +34,12 @@
     "settings.png",
     "stats.png"
   ],
-  "version": "screenshots-v7"
+  "supplementalCaptures": [
+    "stats-countries.png",
+    "stats-domains.png",
+    "stats-bottom.png",
+    "stats-full.png",
+    "rpn-tab.png"
+  ],
+  "version": "screenshots-v8"
 }
