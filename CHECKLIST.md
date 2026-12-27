@@ -1,35 +1,30 @@
 # Rethink UI · current handoff
 
-**Next — Reviewer (GPT-6).** Once GitHub Actions regenerates captures from the updated source, inspect `stats`, `stats-countries`, `stats-domains`, `stats-bottom` and `stats-full` against `reference/captures/stats.webp` and verify that the 25 previously substantially similar screens remain unaffected. No local PNG regeneration was performed because Chromium/Playwright are unavailable in this container. The owner has not approved the baseline.
+**Next — Owner (visual baseline approval).** All 26 primary Android screenshot comparisons are now substantially similar in the evidenced visible areas. Review the candidate baseline and decide whether to accept the remaining minor visual differences and proceed to the separate interaction-acceptance step. Do not begin redesign before owner approval.
 
-**Stats fix implemented (pending review).** Removed the three unsupported Stats sections (`Most Contacted Providers`, `Most Blocked Providers`, `Most Blocked by Blocklists`) from `SUMMARY_SECTION_ORDER` while preserving the seven Android-evidenced sections in order (plus conditional `Top Active Connections` when active connections exist). Updated `inferCountry` to deterministically map fixture IPs across `US · United States`, `CA · Canada`, `AU · Australia`, `MX · Mexico`, `DE · Germany` and `CH · Switzerland` and allowed up to six country rows in `most_contacted_countries` while keeping other sections capped at five. No other screens were modified.
-
-**Prior V8 visual review.** Compared both changed primary screenshots and all five supplemental captures against the restored Android references. The other 24 primary PNGs are byte-identical to V7; their previous review results carry forward. All 26 Android WebP references are unchanged. [V8 captures](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v8/verification/captures). Capture source: [`1d28214`](https://github.com/wenli767/rethink-ui-prototype/commit/1d28214f7af97e3299b8749ba7a8cfc6a23501f9). Published main: [`2b9eb2e`](https://github.com/wenli767/rethink-ui-prototype/commit/2b9eb2e85f3d3ae5eda28e579a32620c5654da73). [Run 52068161090](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52068161090) succeeded. Manifest version `screenshots-v8` points to the source commit; its standalone HTML blob matches the published HTML, and all 26 primary pairs plus five supplemental PNGs are present.
+**V9 visual review.** Compared the changed Stats primary screenshot and all changed Stats supplemental captures against the restored Android `stats.webp`. The other 25 primary PNGs are byte-identical to V8 and retain their previous review results. The Android originals are unchanged. [V9 captures](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v9/verification/captures). Capture source: [`33b3498`](https://github.com/wenli767/rethink-ui-prototype/commit/33b3498a596cd00bec00d69b0455fd19e169050f). Published main: [`2d61ea9`](https://github.com/wenli767/rethink-ui-prototype/commit/2d61ea96f45d73a151e63c7df79ac55c1d78a7b0). [Run 52069199697](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52069199697) succeeded. Manifest version `screenshots-v9` points to the source commit; its standalone HTML blob matches the published HTML, and all 26 primary PNG/WebP pairs plus five supplemental PNGs are present.
 
 ## Visual outcomes
 
-**Substantially similar in the visible overlap (25):** `about`, `anti-censorship`, `apps`, `blocked-apps`, `blocked-domains`, `configure`, `dns`, `dns-blocklists`, `firewall`, `firewall-universal`, `home-allowed`, `home-allowed-alt`, `home-blocked`, `home-interval`, `home-mode`, `home-paused`, `home-stopped`, `logs-network`, `network`, `proxy`, `rpn-account`, `rpn-dashboard`, `rpn-location`, `rpn-purchase`, `settings`.
+**Substantially similar in the visible overlap (26):** `about`, `anti-censorship`, `apps`, `blocked-apps`, `blocked-domains`, `configure`, `dns`, `dns-blocklists`, `firewall`, `firewall-universal`, `home-allowed`, `home-allowed-alt`, `home-blocked`, `home-interval`, `home-mode`, `home-paused`, `home-stopped`, `logs-network`, `network`, `proxy`, `rpn-account`, `rpn-dashboard`, `rpn-location`, `rpn-purchase`, `settings`, `stats`.
 
-**Pending review (1):** `stats` (plus supplemental `stats-countries`, `stats-domains`, `stats-bottom`, `stats-full`). Source updated to remove the three unsupported sections and restore the six-country list; awaiting fresh GitHub Actions PNGs and GPT-6 visual review.
+**Materially deficient (0). Incomplete primary evidence (0).** Stats now has a full-height capture and supplemental scrolled views covering countries, domains and IPs. The 26 primary comparisons are visually reviewed; scrolling captures are judged only over evidenced overlapping content.
 
-**Root RPN tab supplemental:** `rpn-tab.png` now captures the root tab separately from the full-screen Home-card dashboard. Its shared dashboard content is broadly consistent with `rpn-dashboard.webp`; the bottom navigation is expected for the root-tab route. There is no exact Android screenshot of this root-tab variant, so do not claim a direct one-to-one visual verification.
+## V9 Stats result
 
-## Pending review
+The Android's seven sections are restored in the correct order: Most Allowed Apps, Most Blocked Apps, Most Contacted Countries, Most Contacted Domains, Most Blocked Domains, Most Contacted IPs and Most Blocked IPs. The unsupported provider and blocklist-ranking sections are absent. The country list contains six entries (United States, Canada, Australia, Mexico, Switzerland and Germany), and the world map, donut charts, horizontal bars and Show All controls are present.
 
-1. **Stats — `stats`, `stats-countries`, `stats-domains`, `stats-bottom`, `stats-full`:** Removed `Most Contacted Providers`, `Most Blocked Providers`, and `Most Blocked by Blocklists` from `SUMMARY_SECTION_ORDER` so the rendered order is `Most Allowed Apps`, `Most Blocked Apps`, `Most Contacted Countries`, `Most Contacted Domains`, `Most Blocked Domains`, `Most Contacted IPs`, `Most Blocked IPs` (keeping conditional `Top Active Connections` for active connections). Updated `inferCountry` and the `most_contacted_countries` cap (up to 6 rows) so the `1h` bucket yields `US · United States` (32), `CA · Canada` (19), `AU · Australia` (12), `MX · Mexico` (8), `DE · Germany` (3), and `CH · Switzerland` (2), while preserving the world map, donut charts, horizontal bars, `Show All` controls, and 390 × 780 / supplemental captures.
+The last two countries appear in the opposite order from the Android reference because their fictional counts are tied. This is a minor fixture-order difference, not a structural defect. Values are fictional and need not match the Android data.
 
-## Verified V8 corrections
+## Remaining minor visual differences / evidence limits
 
-- **Home interval:** Row spacing now matches the Android visible density: seven full rows and the next row beginning. Unboxed rows, app icons, status-colored totals and both summary cards are present.
-- **Network logs:** Blocked rows now appear first and use red status dots consistent with the Android blocked indicators. Overall row structure remains similar.
-- **Stats evidence:** Supplemental captures cover the lower country, domain and IP areas; refreshed captures are needed to visually verify the V9 section order and six-country list.
-- **Root RPN tab:** A separate root-tab capture exists. Its shared dashboard layout is consistent with the full-screen RPN dashboard reference, but the root-tab navigation variant has no exact Android screenshot.
-- Some app artwork in Apps, Blocked Apps/Domains and Network Logs remains generic rather than exact Android artwork. Treat this as a secondary fidelity improvement.
-- The unknown-source rule icon in `firewall-universal` still differs from Android's unknown-app symbol; this remains a minor discrepancy.
-- The 24 primary screenshots unchanged from V7 retain their previous review results.
+- Some app artwork in Apps, Blocked Apps/Domains and Network Logs remains generic rather than exact Android artwork. This is a minor fidelity difference; the primary row structures and information hierarchy match.
+- The unknown-source rule icon in `firewall-universal` still differs from Android's unknown-app symbol.
+- `rpn-tab.png` captures the root RPN tab separately from the full-screen Home-card dashboard. There is no exact Android screenshot of this root-tab variant, so it has no direct one-to-one reference comparison. The shared dashboard content is broadly consistent with `rpn-dashboard.webp`.
+- `configure`, `dns` and `rpn-location` are scrolling captures; only the visible overlapping portions are evidenced.
 
-## Interaction checks
+## Interaction acceptance
 
-The V8 GitHub Actions capture job passed standalone build, Chromium preparation, rendering, coverage and publication. This review was visual; no additional manual interaction checks were performed. Keep navigation, state changes, dialogs and return paths separate from visual verification.
+This V9 review was visual. The GitHub Actions job passed standalone build, Chromium preparation, rendering, coverage and publication. No additional manual interaction checks were performed in this review. The charter still requires important affected interactions, including navigation and return paths, to be checked before the owner accepts the baseline. Record those results separately from screenshot fidelity.
 
-[Handoff rules](AGENTS.md) · [Verification guide](verification/README.md) · [V8 captures](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v8/verification/captures)
+[Handoff rules](AGENTS.md) · [Verification guide](verification/README.md) · [V9 captures](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v9/verification/captures)
