@@ -189,7 +189,7 @@ const { pathToFileURL } = require('node:url');
       await click(label); await settle(image);
       if(label==='Firewall'){ await click('Universal firewall rules'); await settle('firewall-universal'); await back(); }
       if(label==='DNS'){
-        await click('Rethink DNS');
+        await p.getByRole('radio',{name:'Rethink DNS',exact:true}).click();
         await click('Max');
         assert.equal((await state()).preferences.rethinkBackend,'max');
         await click('Sky');
@@ -296,13 +296,8 @@ const { pathToFileURL } = require('node:url');
     await expectText('Most Blocked IPs'); await back();
     console.log('Filter rollback, scoped changes, log counters, network reset, country map and Show All passed');
     await scenario('capturedHome'); await tap('Configure'); await click('DNS');
-    const debugV3 = await p.evaluate(() => ({
-      tab: document.querySelector('nav [aria-current="page"]')?.textContent?.trim(),
-      visibleViews: Array.from(document.querySelectorAll('main > div')).filter(el=>el.getClientRects().length).map(el=>({text:el.innerText.slice(0,500),buttons:Array.from(el.querySelectorAll('button,[role="radio"]')).slice(0,14).map(b=>({text:b.textContent.trim().slice(0,65),role:b.getAttribute('role')}))})),
-      overlays: Array.from(document.querySelectorAll('[role="dialog"]')).filter(el=>el.getClientRects().length).map(el=>el.innerText.slice(0,150))
-    }));
-    console.log('V3_DIAGNOSTIC', JSON.stringify(debugV3));
-    await click('Rethink DNS'); await click('Add server');
+    await p.getByRole('radio',{name:'Rethink DNS',exact:true}).waitFor({state:'visible'});
+    await p.getByRole('radio',{name:'Rethink DNS',exact:true}).click(); await click('Add server');
     const baseLists = (await state()).blocklists;
     await click('Malware'); await tap('Advanced');
     const firstTag = btn('Toggle ' + baseLists.find(b=>b.source==='remote' && b.group==='malware').name);
@@ -313,7 +308,7 @@ const { pathToFileURL } = require('node:url');
     await back(); await expectText('Save Changes'); await tap('Continue');
     await tap('Discard');
     assert.deepEqual((await state()).blocklists,baseLists);
-    await click('Rethink DNS'); await click('Add server'); await click('Spam'); await tap('Apply (RDNS Plus)');
+    await p.getByRole('radio',{name:'Rethink DNS',exact:true}).click(); await click('Add server'); await click('Spam'); await tap('Apply (RDNS Plus)');
     assert.deepEqual((await state()).blocklists,baseLists.map(b=>b.source==='remote'&&b.group==='spam'?{...b,enabled:true}:b));
     await click('Add server'); await click('Spam'); await tap('Apply (RDNS Plus)');
     assert.deepEqual((await state()).blocklists,baseLists);
@@ -605,7 +600,7 @@ const { pathToFileURL } = require('node:url');
     await expectText('Protection & Routing');
 
     // Guarded-top Blocklists reset completes via Apply (returns all the way to Configure root)
-    await click('DNS'); await click('Rethink DNS'); await click('Add server');
+    await click('DNS'); await p.getByRole('radio',{name:'Rethink DNS',exact:true}).click(); await click('Add server');
     await click('Spam');
     await tap('Configure');
     await expectText('Save Changes');
