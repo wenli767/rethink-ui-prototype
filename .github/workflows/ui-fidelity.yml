@@ -59,26 +59,42 @@ jobs:
             echo "::error::Committed standalone is stale or build verification failed"
             exit 1
           fi
-      - name: Stage the verified standalone as Pages index.html
-        run: |
-          mkdir -p .pages-site
-          cp rethink-standalone.html .pages-site/index.html
-      - name: Upload verified Pages artifact
-        uses: actions/upload-pages-artifact@v4
+      - name: Upload tested standalone HTML
+        uses: actions/upload-artifact@v4
         with:
-          path: .pages-site
+          name: verified-standalone
+          path: rethink-standalone.html
+          if-no-files-found: error
+          retention-days: 1
 
   deploy:
-    name: Publish verified HTML
+    name: Update GitHub Pages
     needs: chromium
     runs-on: ubuntu-24.04
     permissions:
+      contents: write
       pages: write
-      id-token: write
-    environment:
-      name: prototype-preview
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Publish to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Check out the gh-pages publishing branch
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Download the tested standalone
+        uses: actions/download-artifact@v4
+        with:
+          name: verified-standalone
+          path: .verified
+      - name: Update the Pages entry file if changed
+        run: |
+          cp .verified/rethink-standalone.html index.html
+          git add index.html
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" \
+                -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                commit -m "pages: sync verified HTML from ${GITHUB_SHA}"
+            git push origin HEAD:gh-pages
+          fi
+      - name: Request Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds"
