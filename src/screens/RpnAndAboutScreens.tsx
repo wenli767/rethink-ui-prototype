@@ -1042,16 +1042,17 @@ export const RpnRemoteServiceScreen: React.FC = () => {
 };
 
 export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchase = false}) => {
-  const { state, popRoute, pushRoute, updateState, openOverlay, showToast } = useApp();
+  const { state, popRoute, pushRoute, openOverlay, showToast } = useApp();
   const isValid = state.subscription === 'valid';
+  const isCancelled = isValid && state.subscriptionCancelled !== false;
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <button onClick={popRoute} className="sr-only focus:not-sr-only">Back</button>
-      <div className="rethink-scroll pb-6 px-4 pt-3">
+      <div className="rethink-scroll pb-8 px-4 pt-4">
         {/* Green gradient CURRENT PLAN card matching rpn-account.webp & rpn-purchase.webp */}
         <div
-          className="mx-1 min-h-[156px] rounded-[24px] p-4 flex flex-col justify-between"
+          className="mx-1 min-h-[208px] rounded-[24px] p-6 flex flex-col justify-between"
           style={{
             background: isValid
               ? 'linear-gradient(145deg, rgba(22, 76, 52, 0.94), rgba(14, 34, 28, 0.96))'
@@ -1061,37 +1062,37 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
         >
           <div className="flex items-center justify-between gap-2">
             <span
-              className="text-[11px] font-semibold tracking-wider uppercase"
-              style={{ color: 'rgba(255,255,255,0.75)' }}
+              className="text-[12px] font-semibold tracking-[0.14em] uppercase"
+              style={{ color: 'rgba(255,255,255,0.72)' }}
             >
               CURRENT PLAN
             </span>
             <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[13.5px] font-semibold"
               style={{
-                backgroundColor: 'rgba(0,0,0,0.28)',
-                border: '1px solid rgba(255,255,255,0.16)',
-                color: isValid ? '#4ade80' : '#f57d92',
+                backgroundColor: 'rgba(0,0,0,0.22)',
+                border: '1px solid rgba(255,255,255,0.22)',
+                color: isValid && !isCancelled ? '#4ade80' : '#f57d92',
               }}
             >
               <span
-                className="w-1.5 h-1.5 rounded-full"
+                className="w-2 h-2 rounded-full"
                 style={{ backgroundColor: isValid ? '#4ade80' : '#f57d92' }}
               />
-              {isValid ? 'Active' : state.subscription === 'expired' ? 'Expired' : 'Inactive'}
+              {isCancelled ? 'Cancelled' : isValid ? 'Active' : state.subscription === 'expired' ? 'Expired' : 'Inactive'}
             </span>
           </div>
 
-          <div className="text-[26px] font-light tracking-tight mt-2" style={{ color: '#ffffff' }}>
+          <div className="text-[33px] font-light leading-tight tracking-tight mt-3" style={{ color: '#ffffff' }}>
             {isValid ? 'Standard.tier' : state.subscription === 'expired' ? 'Expired Plan' : 'No active plan'}
           </div>
 
-          <div className="mt-2 space-y-1">
-            <div className="text-[12.5px]" style={{ color: 'rgba(255,255,255,0.78)' }}>
+          <div className="mt-3 space-y-1">
+            <div className="text-[13.5px]" style={{ color: 'rgba(255,255,255,0.82)' }}>
               {isValid ? 'Purchased Dec 26, 2026' : 'Activate a simulated plan to test RPN.'}
             </div>
             {isValid && (
-              <div className="text-[11.5px] font-mono-num" style={{ color: 'rgba(255,255,255,0.58)' }}>
+              <div className="text-[12px] font-mono-num" style={{ color: 'rgba(255,255,255,0.6)' }}>
                 ref · example-01
               </div>
             )}
@@ -1099,25 +1100,25 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
         </div>
 
         {!purchase && (
-          <div className="mt-4">
+          <div className="mt-5">
             <SettingsCard marginHorizontal={4}>
               <button
                 type="button"
                 disabled={!isValid}
                 onClick={() => pushRoute({ name: 'pingTest' })}
-                className="w-full px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
+                className="w-full px-4 py-3.5 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
               >
                 <span
-                  className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
                   style={{ backgroundColor: 'rgba(74, 222, 128, 0.14)', color: '#4ade80' }}
                 >
-                  <Icon name="ic_rethink_plus_sparkle" size={18} color="#4ade80" />
+                  <Icon name="ic_rethink_plus_sparkle" size={19} color="#4ade80" />
                 </span>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  <div className="text-[16px] font-semibold" style={{ color: 'var(--text-primary)' }}>
                     Run test
                   </div>
-                  <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                  <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
                     Test your connection to RPN proxies.
                   </div>
                 </div>
@@ -1127,7 +1128,7 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
           </div>
         )}
 
-        <h2 className="mx-1 mt-5 mb-2 text-[11px] tracking-widest text-[var(--text-secondary)] font-semibold">
+        <h2 className="mx-1 mt-6 mb-2.5 text-[11.5px] tracking-[0.14em] text-[var(--text-secondary)] font-semibold">
           PLAN DETAILS
         </h2>
         <SettingsCard marginHorizontal={4}>
@@ -1176,19 +1177,19 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
               <button
                 type="button"
                 onClick={row.onClick}
-                className="w-full px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
+                className="w-full px-4 py-3.5 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
               >
                 <span
-                  className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
                   style={{ backgroundColor: 'rgba(74, 222, 128, 0.14)', color: '#4ade80' }}
                 >
-                  <Icon name={row.icon} size={18} color="#4ade80" />
+                  <Icon name={row.icon} size={19} color="#4ade80" />
                 </span>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  <div className="text-[16px] font-semibold" style={{ color: 'var(--text-primary)' }}>
                     {row.title}
                   </div>
-                  <div className="text-[12.5px] mt-0.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                  <div className="text-[13px] mt-0.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
                     {row.description}
                   </div>
                 </div>
@@ -1198,26 +1199,26 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
           ))}
         </SettingsCard>
 
-        <h2 className="mx-1 mt-5 mb-2 text-[11px] tracking-widest text-[var(--text-secondary)] font-semibold">
+        <h2 className="mx-1 mt-6 mb-2.5 text-[11.5px] tracking-[0.14em] text-[var(--text-secondary)] font-semibold">
           CONTACT
         </h2>
         <SettingsCard marginHorizontal={4}>
           <button
             type="button"
             onClick={() => pushRoute({ name: 'support' })}
-            className="w-full px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
+            className="w-full px-4 py-3.5 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
           >
             <span
-              className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+              className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
               style={{ backgroundColor: 'rgba(74, 222, 128, 0.14)', color: '#4ade80' }}
             >
-              <Icon name="ic_info" size={18} color="#4ade80" />
+              <Icon name="ic_info" size={19} color="#4ade80" />
             </span>
             <div className="flex-1 min-w-0">
-              <div className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+              <div className="text-[16px] font-semibold" style={{ color: 'var(--text-primary)' }}>
                 Contact Support
               </div>
-              <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+              <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
                 Report an issue with RPN.
               </div>
             </div>
@@ -1225,13 +1226,13 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
           </button>
         </SettingsCard>
 
-        <div className="flex flex-col items-center pt-4 pb-2">
+        <div className="flex flex-col items-center pt-6 pb-4">
           <img
             src={dolphinHappyGlobeImg}
             alt="Rethink dolphin"
             className="w-14 h-14 object-contain opacity-95"
           />
-          <div className="text-[12px] mt-1" style={{ color: 'var(--text-secondary)' }}>
+          <div className="text-[12.5px] mt-1.5" style={{ color: 'var(--text-secondary)' }}>
             {purchase ? 'Leave only ripples.' : 'Hop. Skip. Swim.'}
           </div>
         </div>
@@ -1323,6 +1324,7 @@ export const CheckoutScreen: React.FC<{ planId?: string }> = ({ planId = 'annual
             updateState((prev) => ({
               ...prev,
               subscription: 'valid',
+              subscriptionCancelled: false,
               rpnActive: true,
               handshake: 'recent',
             }));
@@ -1358,7 +1360,7 @@ export const RpnRecoverySheet: React.FC<{ onClose: () => void }> = ({ onClose })
         <button
           type="button"
           onClick={() => {
-            updateState((prev) => ({ ...prev, subscription: 'valid' }));
+            updateState((prev) => ({ ...prev, subscription: 'valid', subscriptionCancelled: false }));
             showToast('Simulated purchase restored');
             onClose();
           }}
@@ -1438,9 +1440,9 @@ export const AboutScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <div className="rethink-scroll pb-24 pt-5">
+      <div className="rethink-scroll pb-24 pt-6">
         {/* Left-aligned spaced wordmark matching about.webp */}
-        <div className="flex flex-col items-start px-5 pb-5 text-left">
+        <div className="flex flex-col items-start px-5 pb-6 text-left">
           <div
             className="font-medium select-none"
             style={{
@@ -1453,24 +1455,24 @@ export const AboutScreen: React.FC = () => {
           >
             {state.alpha ? 'RETHINK α' : 'RETHINK'}
           </div>
-          <div className="text-[13.5px] mt-1.5" style={{ color: 'var(--text-secondary)' }}>
+          <div className="text-[13.5px] mt-2" style={{ color: 'var(--text-secondary)' }}>
             Detect and block network security threats
           </div>
         </div>
 
         {/* Intro card with verbatim copy and Manage RPN outlined button */}
         <SettingsCard>
-          <div className="px-7 py-7 space-y-6">
-            <div className="text-[16.5px] leading-[1.45]" style={{ color: 'var(--text-primary)' }}>
+          <div className="px-7 pt-9 pb-8 space-y-7">
+            <div className="text-[16.5px] leading-[1.5]" style={{ color: 'var(--text-primary)' }}>
               Rethink is the easiest way to monitor app activity, circumvent Internet censorship, and firewall apps on your Android device.
             </div>
-            <div className="text-[16.5px] leading-[1.45]" style={{ color: 'var(--text-primary)' }}>
+            <div className="text-[16.5px] leading-[1.5]" style={{ color: 'var(--text-primary)' }}>
               Rethink is a free and open-source project, led by ex-engineers from Amazon, IBM, and Scientific Games.
             </div>
             <button
               type="button"
               onClick={() => pushRoute({ name: 'rpnManagePurchase' })}
-              className="w-full py-3 px-4 rounded-full text-[15px] font-medium flex items-center justify-center relative cursor-pointer active:opacity-80"
+              className="w-full py-3.5 px-4 rounded-full text-[15px] font-medium flex items-center justify-center relative cursor-pointer active:opacity-80"
               style={{
                 border: '1px solid var(--border)',
                 color: 'var(--accent)',
@@ -1486,12 +1488,12 @@ export const AboutScreen: React.FC = () => {
         </SettingsCard>
 
         {/* Paired Telegram / Bug report outlined pill buttons with exact icons */}
-        <div className="grid grid-cols-2 gap-3 px-4 mt-5">
+        <div className="grid grid-cols-2 gap-3.5 px-4 mt-8">
           <div className="flex flex-col items-center">
             <button
               type="button"
               onClick={() => openExternalSim('Telegram')}
-              className="w-full py-3 px-4 rounded-full text-[15px] font-medium flex items-center justify-center gap-2.5 cursor-pointer active:opacity-80"
+              className="w-full py-3.5 px-4 rounded-full text-[15px] font-medium flex items-center justify-center gap-2.5 cursor-pointer active:opacity-80"
               style={{
                 border: '1px solid var(--border)',
                 color: 'var(--text-primary)',
@@ -1501,7 +1503,7 @@ export const AboutScreen: React.FC = () => {
               <Icon name="ic_telegram" size={20} color="var(--text-primary)" />
               <span>Telegram</span>
             </button>
-            <span className="text-[13.5px] mt-2" style={{ color: 'var(--text-secondary)' }}>
+            <span className="text-[14px] mt-2.5" style={{ color: 'var(--text-secondary)' }}>
               help &amp; feedback
             </span>
           </div>
@@ -1509,7 +1511,7 @@ export const AboutScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => pushRoute({ name: 'support' })}
-              className="w-full py-3 px-4 rounded-full text-[15px] font-medium flex items-center justify-center gap-2.5 cursor-pointer active:opacity-80"
+              className="w-full py-3.5 px-4 rounded-full text-[15px] font-medium flex items-center justify-center gap-2.5 cursor-pointer active:opacity-80"
               style={{
                 border: '1px solid var(--border)',
                 color: 'var(--text-primary)',
@@ -1519,15 +1521,15 @@ export const AboutScreen: React.FC = () => {
               <Icon name="ic_android_icon" size={22} color="var(--text-primary)" />
               <span>Bug report</span>
             </button>
-            <span className="text-[13.5px] mt-2" style={{ color: 'var(--text-secondary)' }}>
+            <span className="text-[14px] mt-2.5" style={{ color: 'var(--text-secondary)' }}>
               email crash logs
             </span>
           </div>
         </div>
 
-        <div className="px-4 pt-7">
+        <div className="px-4 pt-12">
           <div
-            className="text-[14.5px] font-medium mb-2 pl-12"
+            className="text-[14.5px] font-medium mb-3 pl-12"
             style={{ color: 'var(--accent)' }}
           >
             App
@@ -1535,7 +1537,7 @@ export const AboutScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => showToast('Checking for updates (simulated — up to date)')}
-            className="w-full py-3.5 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
+            className="w-full py-4 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
           >
             <Icon name="ic_update" size={24} color="var(--text-secondary)" />
             <span className="text-[16px]" style={{ color: 'var(--text-primary)' }}>
@@ -1545,7 +1547,7 @@ export const AboutScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => showToast('Contributors (simulated preview)')}
-            className="w-full py-3.5 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
+            className="w-full py-4 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
           >
             <Icon name="ic_authors" size={24} color="var(--text-secondary)" />
             <span className="text-[16px]" style={{ color: 'var(--text-primary)' }}>

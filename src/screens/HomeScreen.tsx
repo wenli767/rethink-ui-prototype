@@ -8,6 +8,7 @@ import {
   formatUptime,
 } from '../store/scenarios';
 import { Icon } from '../components/Icon';
+import { AppIconBadge } from '../components/AppBadge';
 import {
   ActivityHeatmap,
   TopAppsHistogram,
@@ -359,22 +360,20 @@ export const HomeScreen: React.FC = () => {
         {!running || !state.logging || recentBlockedApps.length === 0 ? (
           <Icon name="ic_firewall_bubble" size={22} color="var(--text-secondary)" />
         ) : (
-          <div className="flex items-center -space-x-1">
-            {recentBlockedApps.slice(0, 3).map((app) => (
-              <span
-                key={app!.id}
-                className="w-[24px] h-[24px] rounded-full flex items-center justify-center text-[11px] font-bold border"
-                style={{
-                  backgroundColor: 'var(--chip-negative-bg)',
-                  color: 'var(--accent-bad)',
-                  borderColor: 'var(--surface-container)',
-                }}
-              >
-                {app!.name.charAt(0)}
-              </span>
-            ))}
+          <div className="flex items-center justify-center">
+            <div className="flex items-center -space-x-1.5">
+              {recentBlockedApps.slice(0, 3).map((app) => (
+                <span
+                  key={app!.id}
+                  className="inline-flex rounded-full"
+                  style={{ boxShadow: '0 0 0 1.5px var(--surface-container)' }}
+                >
+                  <AppIconBadge name={app!.name} appId={app!.id} size={23} rounded="circle" />
+                </span>
+              ))}
+            </div>
             {recentBlockedApps.length > 3 && (
-              <span className="pl-2 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+              <span className="pl-1.5 text-[12px] font-medium" style={{ color: 'var(--text-primary)' }}>
                 +{recentBlockedApps.length - 3}
               </span>
             )}
@@ -686,25 +685,52 @@ export const HomeScreen: React.FC = () => {
           {logsPage === 0 && (
             <div className="flex flex-col flex-1 justify-between">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 grid grid-cols-2 gap-3 pr-1">
                   <div
-                    className="leading-none font-medium tabular-nums"
-                    style={{
-                      fontSize: 30,
-                      color: activityBlocked ? 'var(--accent-bad)' : 'var(--text-primary)',
-                    }}
+                    className="min-w-0 transition-opacity"
+                    style={{ opacity: activityBlocked ? 0.42 : 1 }}
                   >
-                    {activityBlocked ? blockedCount : allowedCount}
+                    <div
+                      className="leading-none font-medium tabular-nums truncate"
+                      style={{ fontSize: 30, color: 'var(--text-primary)' }}
+                    >
+                      {allowedCount}
+                    </div>
+                    <div className="mt-1.5 inline-flex items-center gap-1.5 max-w-full uppercase text-[11px] tracking-[0.07em]">
+                      <span
+                        className="size-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      />
+                      <span
+                        className="truncate"
+                        style={{ color: !activityBlocked ? 'var(--accent)' : 'var(--text-secondary)' }}
+                      >
+                        Allowed
+                      </span>
+                    </div>
                   </div>
                   <div
-                    className="grid grid-cols-2 gap-2 mt-1 uppercase text-[12px] tracking-[0.08em]">
-                    {['Allowed', 'Blocked'].map((label, i) => (
-                      <span key={label} className="inline-flex items-center gap-1 min-w-0"
-                        style={{ color: i ? 'var(--accent-bad)' : 'var(--accent)', opacity: activityBlocked === !!i ? 1 : .6 }}>
-                        <span className="size-1.5 rounded-full shrink-0 bg-current" />
-                        <span className="truncate" style={{ color: activityBlocked === !!i ? 'inherit' : 'var(--text-secondary)' }}>{label}</span>
+                    className="min-w-0 transition-opacity"
+                    style={{ opacity: activityBlocked ? 1 : 0.42 }}
+                  >
+                    <div
+                      className="leading-none font-medium tabular-nums truncate"
+                      style={{ fontSize: 30, color: 'var(--text-primary)' }}
+                    >
+                      {blockedCount}
+                    </div>
+                    <div className="mt-1.5 inline-flex items-center gap-1.5 max-w-full uppercase text-[11px] tracking-[0.07em]">
+                      <span
+                        className="size-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: 'var(--accent-bad)' }}
+                      />
+                      <span
+                        className="truncate"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        Blocked
                       </span>
-                    ))}
+                    </div>
                   </div>
                 </div>
                 <SeparateSeriesPills

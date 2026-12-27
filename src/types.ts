@@ -228,6 +228,7 @@ export interface SimulationState {
   lockdown: boolean;
   hasTunnel: boolean;
   subscription: SubscriptionState;
+  subscriptionCancelled?: boolean;
   uptimeSeconds: number;
   secondsRemaining?: number;
   theme: ThemeMode;

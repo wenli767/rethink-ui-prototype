@@ -581,35 +581,51 @@ export const FirewallSettingsScreen: React.FC = () => {
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
-      <div className="flex-1 rethink-scroll pb-8">
+      <div className="flex-1 rethink-scroll pb-8 pt-1">
         <GroupLabel>Universal</GroupLabel>
-        <SettingsCard>
+        <SettingsCard paddingVertical={6}>
           <SettingsRow
             icon="universal_firewall"
             title="Universal firewall rules"
             description="Apply firewall rules on all applications based on device events, for example, firewall when the device is locked or when a particular app is not in use."
             chevron
+            rowClassName="pl-4 pr-5 py-[26px]"
+            titleStyle={{ fontSize: 17.5 }}
+            descriptionStyle={{ fontSize: 16, lineHeight: 1.38 }}
+            textContainerClassName="pr-3"
+            chevronClassName="pr-1"
             onClick={() => pushRoute({ name: 'universalFirewall' })}
           />
-          <div style={{ height: 1, marginLeft: 56, marginRight: 16, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 20, marginTop: 2, marginBottom: 2, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="universal_ip_rule"
             title="IP & Port rules"
             description="Modify blocked or trusted Domain, IP / Port rules."
             chevron
+            rowClassName="pl-4 pr-5 py-[26px]"
+            titleStyle={{ fontSize: 17.5 }}
+            descriptionStyle={{ fontSize: 16, lineHeight: 1.38 }}
+            textContainerClassName="pr-3"
+            chevronClassName="pr-1"
             onClick={() =>
               pushRoute({ name: 'customRules', tab: 'ip', scope: 'APP_SPECIFIC_RULES', appId: null })
             }
           />
         </SettingsCard>
 
+        <div className="h-2" />
         <GroupLabel>Per App</GroupLabel>
-        <SettingsCard>
+        <SettingsCard paddingVertical={6}>
           <SettingsRow
             icon="ic_ip_address"
             title="Per app IP / Domain rules"
             description="Modify per app IP / Domain rules."
             chevron
+            rowClassName="pl-4 pr-5 py-[26px]"
+            titleStyle={{ fontSize: 17.5 }}
+            descriptionStyle={{ fontSize: 16, lineHeight: 1.38 }}
+            textContainerClassName="pr-3"
+            chevronClassName="pr-1"
             onClick={() =>
               pushRoute({ name: 'customRules', tab: 'ip', scope: 'ALL_RULES', appId: null })
             }

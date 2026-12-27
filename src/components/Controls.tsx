@@ -140,7 +140,28 @@ export const SettingsRow: React.FC<{
   disabled?: boolean;
   onClick?: () => void;
   badge?: string;
-}> = ({ icon, title, description, trailing, chevron, disabled, onClick, badge }) => {
+  rowClassName?: string;
+  titleStyle?: React.CSSProperties;
+  descriptionStyle?: React.CSSProperties;
+  textContainerClassName?: string;
+  chevronClassName?: string;
+  badgeTop?: boolean;
+}> = ({
+  icon,
+  title,
+  description,
+  trailing,
+  chevron,
+  disabled,
+  onClick,
+  badge,
+  rowClassName,
+  titleStyle,
+  descriptionStyle,
+  textContainerClassName,
+  chevronClassName,
+  badgeTop,
+}) => {
   const interactive = Boolean(onClick) && !disabled;
   return (
     <div
@@ -157,7 +178,7 @@ export const SettingsRow: React.FC<{
             }
           : undefined
       }
-      className={`flex items-center gap-4 px-4 py-[23px] transition-opacity ${
+      className={`flex items-center gap-4 ${rowClassName ?? 'px-4 py-[23px]'} transition-opacity ${
         interactive ? 'cursor-pointer active:opacity-75' : ''
       } ${disabled ? 'opacity-50' : ''}`}
       style={{ minHeight: 58 }}
@@ -167,17 +188,19 @@ export const SettingsRow: React.FC<{
           <Icon name={icon} size={24} />
         </span>
       )}
-      <div className="min-w-0 flex-1 pr-1">
-        <div className="flex items-center gap-2.5">
+      <div className={`min-w-0 flex-1 ${textContainerClassName ?? 'pr-1'}`}>
+        <div className={`flex ${badgeTop ? 'items-start' : 'items-center'} gap-2.5`}>
           <span
             className="font-semibold leading-snug min-w-0"
-            style={{ fontSize: 17, color: 'var(--text-primary)' }}
+            style={{ fontSize: 17, color: 'var(--text-primary)', ...titleStyle }}
           >
             {title}
           </span>
           {badge && (
             <span
-              className="shrink-0 text-[10px] font-bold px-1.5 py-[2px] rounded-[4px] uppercase tracking-wide"
+              className={`shrink-0 text-[10px] font-bold px-1.5 py-[2px] rounded-[4px] uppercase tracking-wide ${
+                badgeTop ? 'mt-0.5' : ''
+              }`}
               style={
                 badge === 'NEW'
                   ? { backgroundColor: 'var(--accent-bad)', color: '#14080b' }
@@ -191,7 +214,7 @@ export const SettingsRow: React.FC<{
         {description && (
           <div
             className="mt-1 leading-snug"
-            style={{ fontSize: 15, lineHeight: 1.42, color: 'var(--text-secondary)' }}
+            style={{ fontSize: 15, lineHeight: 1.42, color: 'var(--text-secondary)', ...descriptionStyle }}
           >
             {description}
           </div>
@@ -199,7 +222,7 @@ export const SettingsRow: React.FC<{
       </div>
       {trailing}
       {chevron && (
-        <span style={{ color: 'var(--text-secondary)' }} className="shrink-0">
+        <span style={{ color: 'var(--text-secondary)' }} className={`shrink-0 ${chevronClassName ?? ''}`}>
           <Icon name="ic_right_arrow_white" size={24} />
         </span>
       )}

@@ -99,10 +99,26 @@ export function buildScenarioState(scenarioName: string): SimulationState {
       background: true, policy: 'normal', isSystem: false});
     for (let i = 0; i < 18; i++) {
       const app = apps[i % apps.length];
-      history.unshift({id: 'recent-' + i, app: app.id, minutesAgo: i % 9,
-        host: 'tracker' + i + '.example', network:'wifi', decision:'blocked', bytes:0, kind:'connection',
-        reason:'Background', reasonId:null, universalRule:'blockWhenUnused', background:true,
-        ip: '203.0.113.' + (i + 1), upload:0, download:0});
+      const isDns = i % 3 === 0;
+      // Share first two tracker hosts across multiple apps so domain attribution displays "+ N other..."
+      const host = i < 4 ? `tracker${i % 2}.example` : `tracker${i}.example`;
+      history.unshift({
+        id: 'recent-' + i,
+        app: app.id,
+        minutesAgo: i % 8,
+        host,
+        network: i % 4 === 1 ? 'mobile' : 'wifi',
+        decision: 'blocked',
+        bytes: 0,
+        kind: isDns ? 'dns' : 'connection',
+        reason: isDns ? 'DNS' : 'Firewall',
+        reasonId: isDns ? 'list1' : null,
+        universalRule: isDns ? undefined : 'blockWhenUnused',
+        background: !isDns,
+        ip: '203.0.113.' + (i + 1),
+        upload: 0,
+        download: 0,
+      });
     }
   }
   if (!apps.some(app => app.packageName === 'com.celzero.bravedns')) {
@@ -172,6 +188,10 @@ export function buildScenarioState(scenarioName: string): SimulationState {
     lockdown: Boolean(merged.lockdown),
     hasTunnel: Boolean(merged.hasTunnel),
     subscription: (merged.subscription as SimulationState['subscription']) ?? 'none',
+    subscriptionCancelled:
+      typeof merged.subscriptionCancelled === 'boolean'
+        ? merged.subscriptionCancelled
+        : merged.subscription === 'valid',
     uptimeSeconds: Number(merged.uptimeSeconds ?? 0),
     secondsRemaining:
       typeof merged.secondsRemaining === 'number' ? merged.secondsRemaining : 900,

@@ -58,6 +58,10 @@ export const TunnelSettingsScreen: React.FC = () => {
             icon="ic_no_network"
             title="Stall on network loss"
             description={<>When enabled, Rethink stalls all data when no connectivity is available, like in <em>Airplane Mode.</em></>}
+            rowClassName="px-4 py-[24px]"
+            titleStyle={{ fontSize: 17.5 }}
+            descriptionStyle={{ fontSize: 16, lineHeight: 1.38 }}
+            textContainerClassName="pr-3"
             trailing={
               <SettingsSwitch
                 checked={net.stallWhenOffline}
@@ -70,6 +74,10 @@ export const TunnelSettingsScreen: React.FC = () => {
             icon="ic_allow_bypass"
             title="Enable network visibility"
             description="Allow requesting apps to access all available networks. These apps may bypass Rethink's VPN tunnel on-demand. Some audio/video conference apps like Zoom and Meet may require this to function properly."
+            rowClassName="px-4 py-[24px]"
+            titleStyle={{ fontSize: 17.5 }}
+            descriptionStyle={{ fontSize: 16, lineHeight: 1.38 }}
+            textContainerClassName="pr-3"
             trailing={
               <SettingsSwitch
                 checked={net.visibility ?? false}
@@ -82,6 +90,10 @@ export const TunnelSettingsScreen: React.FC = () => {
             icon="ic_private_network"
             title="Do not route Private IPs"
             description="Exclude LAN, loopback, broadcast, and link-local routes from Rethink's VPN tunnel."
+            rowClassName="px-4 py-[24px]"
+            titleStyle={{ fontSize: 17.5 }}
+            descriptionStyle={{ fontSize: 16, lineHeight: 1.38 }}
+            textContainerClassName="pr-3"
             trailing={
               <SettingsSwitch
                 checked={net.excludeLAN}
@@ -94,7 +106,12 @@ export const TunnelSettingsScreen: React.FC = () => {
             icon="ic_ip_network"
             title="Do not route carrier IPs"
             badge="NEW"
+            badgeTop
             description="Exclude the Wi-Fi calling IP ranges of your SIM carrier from Rethink's VPN tunnel."
+            rowClassName="px-4 py-[24px]"
+            titleStyle={{ fontSize: 17.5 }}
+            descriptionStyle={{ fontSize: 16, lineHeight: 1.38 }}
+            textContainerClassName="pr-3"
             trailing={
               <SettingsSwitch
                 checked={net.excludeCarrierIPs}

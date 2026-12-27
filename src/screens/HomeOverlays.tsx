@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../store/useAppState';
-import { BottomSheet, AppAvatar } from '../components/Controls';
+import { BottomSheet } from '../components/Controls';
+import { AppIconBadge } from '../components/AppBadge';
 import { Icon } from '../components/Icon';
 import { formatUptime } from '../store/scenarios';
 import type { ProtectionMode, RuleRecord } from '../types';
@@ -215,47 +216,130 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
     }));
   };
 
+  const formatBlockSource = (hasDns: boolean, hasFirewall: boolean, reason: string) => {
+    if (hasDns && hasFirewall) return 'Firewall · DNS';
+    if (hasDns) return 'DNS';
+    if (hasFirewall) return 'Firewall';
+    return reason || 'Firewall';
+  };
+
+  const formatRelTime = (minutesAgo: number) => {
+    const mins = Math.max(0, Math.floor(minutesAgo));
+    if (mins < 1) return 'Just now';
+    return `${mins} min ago`;
+  };
+
   const blockedApps = useMemo(() => {
-    const map = new Map<number, { appId: number; name: string; reason: string; minutesAgo: number }>();
+    const map = new Map<
+      number,
+      {
+        appId: number;
+        name: string;
+        count: number;
+        hasDns: boolean;
+        hasFirewall: boolean;
+        reason: string;
+        minutesAgo: number;
+      }
+    >();
     for (const evt of blockedEvents) {
-      if (!map.has(evt.app)) {
+      const existing = map.get(evt.app);
+      const isDns = evt.kind === 'dns';
+      if (!existing) {
         const app = state.apps.find((a) => a.id === evt.app);
         map.set(evt.app, {
           appId: evt.app,
           name: app?.name ?? `App ${evt.app}`,
+          count: 1,
+          hasDns: isDns,
+          hasFirewall: !isDns,
           reason: evt.reason,
           minutesAgo: evt.minutesAgo,
         });
+      } else {
+        existing.count += 1;
+        if (isDns) existing.hasDns = true;
+        else existing.hasFirewall = true;
+        if (evt.minutesAgo < existing.minutesAgo) existing.minutesAgo = evt.minutesAgo;
       }
     }
     for (const app of state.apps) {
-      if ((state.temporaryAllows?.[app.id] ?? 0) > now && !map.has(app.id))
-        map.set(app.id, {appId:app.id, name:app.name, reason:'Temporary allow', minutesAgo:0});
+      if ((state.temporaryAllows?.[app.id] ?? 0) > now && !map.has(app.id)) {
+        map.set(app.id, {
+          appId: app.id,
+          name: app.name,
+          count: 1,
+          hasDns: false,
+          hasFirewall: true,
+          reason: 'Temporary allow',
+          minutesAgo: 0,
+        });
+      }
     }
     return Array.from(map.values());
   }, [blockedEvents, state.apps, state.temporaryAllows, now]);
 
-  const blockedDomains = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const map = new Map<string, { host: string; appId: number | null; appName: string; reason: string; minutesAgo: number }>();
+  const allBlockedDomains = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        host: string;
+        appId: number | null;
+        appName: string;
+        otherAppIds: Set<number>;
+        count: number;
+        hasDns: boolean;
+        hasFirewall: boolean;
+        reason: string;
+        minutesAgo: number;
+      }
+    >();
     for (const evt of blockedEvents) {
       const appName = state.apps.find((a) => a.id === evt.app)?.name ?? `App ${evt.app}`;
-      if (q && !evt.host.toLowerCase().includes(q) && !appName.toLowerCase().includes(q)) continue;
-      const rule = state.rules.find(r => r.id === evt.reasonId && r.scope === 'domain');
+      const rule = state.rules.find((r) => r.id === evt.reasonId && r.scope === 'domain');
       const appId = rule?.app === null ? null : evt.app;
-      const key = JSON.stringify([appId, evt.host]);
-      if (!map.has(key) && map.size < 25) {
-        map.set(key, {
-          host: evt.host,
-          appId,
-          appName,
-          reason: evt.reason,
-          minutesAgo: evt.minutesAgo,
-        });
+      const key = appId === null ? JSON.stringify([null, evt.host]) : evt.host;
+      const isDns = evt.kind === 'dns';
+      const existing = map.get(key);
+      if (!existing) {
+        if (map.size < 25) {
+          map.set(key, {
+            host: evt.host,
+            appId,
+            appName,
+            otherAppIds: new Set<number>(),
+            count: 1,
+            hasDns: isDns,
+            hasFirewall: !isDns,
+            reason: evt.reason,
+            minutesAgo: evt.minutesAgo,
+          });
+        }
+      } else {
+        existing.count += 1;
+        if (evt.app !== existing.appId && appId !== null) {
+          existing.otherAppIds.add(evt.app);
+        }
+        if (isDns) existing.hasDns = true;
+        else existing.hasFirewall = true;
+        if (evt.minutesAgo < existing.minutesAgo) existing.minutesAgo = evt.minutesAgo;
       }
     }
-    return Array.from(map.values());
-  }, [blockedEvents, state.apps, state.rules, search]);
+    return Array.from(map.values()).map((entry) => ({
+      ...entry,
+      otherAppsCount: entry.otherAppIds.size,
+    }));
+  }, [blockedEvents, state.apps, state.rules]);
+
+  const blockedDomains = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return allBlockedDomains;
+    return allBlockedDomains.filter(
+      (item) =>
+        item.host.toLowerCase().includes(q) ||
+        item.appName.toLowerCase().includes(q)
+    );
+  }, [allBlockedDomains, search]);
 
   const handleRefresh = () => {
     if (refreshing) return;
@@ -280,8 +364,8 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
           <div className="text-[23px] font-bold leading-tight" style={{ color: 'var(--text-primary)' }}>
             Recently Blocked
           </div>
-          <div className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-            Last 15 minutes
+          <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+            {blockedApps.length} apps · {allBlockedDomains.length} domains
           </div>
         </div>
         <button
@@ -324,13 +408,13 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
         <>
           {/* Joined pill toggle: Apps (N) | Domains (N) */}
           <div
-            className="flex items-stretch overflow-hidden rounded-full mb-3 p-1 h-[62px]"
+            className="flex items-stretch overflow-hidden rounded-full mb-3 p-1 h-[52px]"
             style={{ border: '1px solid var(--border-subtle)', backgroundColor: 'var(--surface-variant)' }}
           >
             <button
               type="button"
               onClick={() => setTab('apps')}
-              className="flex-1 py-2.5 text-[14px] font-medium cursor-pointer transition-colors"
+              className="flex-1 rounded-full py-2 text-[14px] font-medium cursor-pointer transition-colors"
               style={{
                 backgroundColor: tab === 'apps' ? 'var(--accent)' : 'transparent',
                 color: tab === 'apps' ? 'var(--text-on-primary)' : 'var(--text-primary)',
@@ -341,13 +425,13 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
             <button
               type="button"
               onClick={() => setTab('domains')}
-              className="flex-1 py-2.5 text-[14px] font-medium cursor-pointer transition-colors"
+              className="flex-1 rounded-full py-2 text-[14px] font-medium cursor-pointer transition-colors"
               style={{
                 backgroundColor: tab === 'domains' ? 'var(--accent)' : 'transparent',
                 color: tab === 'domains' ? 'var(--text-on-primary)' : 'var(--text-primary)',
               }}
             >
-              Domains ({blockedDomains.length})
+              Domains ({allBlockedDomains.length})
             </button>
           </div>
 
@@ -387,13 +471,13 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
                     className="flex items-center gap-3 px-2 py-3"
                     style={{ borderTop: idx > 0 ? '1px solid var(--divider)' : 'none' }}
                   >
-                    <AppAvatar name={item.name} size={36} />
+                    <AppIconBadge name={item.name} appId={item.appId} size={36} rounded="circle" />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[14px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                      <div className="text-[14.5px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
                         {item.name}
                       </div>
-                      <div className="text-[12px] truncate" style={{ color: 'var(--text-secondary)' }}>
-                        {item.reason} · {item.minutesAgo}m ago
+                      <div className="text-[12px] truncate mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                        {item.count} blocked · {formatBlockSource(item.hasDns, item.hasFirewall, item.reason)} · {formatRelTime(item.minutesAgo)}
                       </div>
                     </div>
                     <button
@@ -415,36 +499,61 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void }> = ({ onClose
                 No matching blocked domains
               </div>
             ) : (
-              blockedDomains.map((item, idx) => (
-                <div
-                  key={JSON.stringify([item.appId,item.host])}
-                  className="flex items-center gap-3 px-2 py-3"
-                  style={{ borderTop: idx > 0 ? '1px solid var(--divider)' : 'none' }}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[14px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                      {item.host}
-                    </div>
-                    <div className="text-[12px] truncate">
-                      <span style={{ color: 'var(--accent)' }}>{item.appName}</span>
-                      <span style={{ color: 'var(--text-secondary)' }}>
-                        {' '}· {item.reason} · {item.minutesAgo}m ago
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => trust(item.appId, item.host)}
-                    className="px-4 py-2 rounded-full text-[12px] font-medium cursor-pointer shrink-0 active:opacity-80"
-                    style={{
-                      backgroundColor: 'var(--chip-positive-bg)',
-                      color: 'var(--chip-positive-text)',
-                    }}
+              blockedDomains.map((item, idx) => {
+                const domainKey = JSON.stringify([item.appId, item.host]);
+                const trusted = domainKey in undo;
+                const appAttribution =
+                  item.appId === null
+                    ? 'Unknown · Universal'
+                    : item.otherAppsCount > 0
+                    ? `${item.appName} + ${item.otherAppsCount} other...`
+                    : item.appName;
+                return (
+                  <div
+                    key={domainKey}
+                    className="flex items-center gap-3 px-2 py-3"
+                    style={{ borderTop: idx > 0 ? '1px solid var(--divider)' : 'none' }}
                   >
-                    {JSON.stringify([item.appId, item.host]) in undo ? 'Undo' : 'Trust'}
-                  </button>
-                </div>
-              ))
+                    {item.appId === null ? (
+                      <div
+                        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: 'var(--surface-container)', color: 'var(--text-secondary)' }}
+                      >
+                        <Icon name="ic_firewall_bubble" size={18} />
+                      </div>
+                    ) : (
+                      <AppIconBadge name={item.appName} appId={item.appId} size={36} rounded="circle" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[14.5px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                        {item.host}
+                      </div>
+                      <div className="text-[12px] truncate mt-0.5" style={{ color: 'var(--accent)' }}>
+                        {appAttribution}
+                      </div>
+                      <div
+                        className="text-[12px] truncate mt-0.5"
+                        style={{ color: trusted ? 'var(--accent-good)' : 'var(--text-secondary)' }}
+                      >
+                        {trusted
+                          ? 'Trusted'
+                          : `${item.count} blocked · ${formatBlockSource(item.hasDns, item.hasFirewall, item.reason)} · ${formatRelTime(item.minutesAgo)}`}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => trust(item.appId, item.host)}
+                      className="px-4 py-2 rounded-full text-[12px] font-medium cursor-pointer shrink-0 active:opacity-80"
+                      style={{
+                        backgroundColor: 'var(--chip-positive-bg)',
+                        color: 'var(--chip-positive-text)',
+                      }}
+                    >
+                      {trusted ? 'Undo' : 'Trust'}
+                    </button>
+                  </div>
+                );
+              })
             )}
           </div>
         </>
@@ -503,7 +612,10 @@ export const LogIntervalSheet: React.FC<{
 
   return (
     <BottomSheet fullHeight onClose={onClose}>
-      <div className="text-base text-center font-medium py-4 mb-3">
+      <div
+        className="text-[15px] text-left font-normal pt-2 pb-4"
+        style={{ color: 'var(--text-secondary)' }}
+      >
         {time(minAgoStart)} – {time(minAgoEnd)}
       </div>
 
@@ -592,7 +704,7 @@ export const LogIntervalSheet: React.FC<{
                   aria-expanded={expanded} onClick={() => setExpandedApp(expanded ? null : group.appId)}
                   className="w-full flex items-center gap-3 p-3 text-left cursor-pointer"
                 >
-                  <AppAvatar name={group.name} size={32} />
+                  <AppIconBadge name={group.name} appId={group.appId} size={36} rounded="squircle" />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
                       {group.name}
@@ -601,10 +713,12 @@ export const LogIntervalSheet: React.FC<{
                       {group.count} connections
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 text-xs font-mono-num">
-                    <span style={{ color: 'var(--accent)' }}>{group.allowed}</span>
-                    <span style={{ color: 'var(--accent-bad)' }}>{group.blocked}</span>
-                  </div>
+                  <span
+                    className="text-[13px] font-bold font-mono-num shrink-0"
+                    style={{ color: group.blocked > group.allowed ? 'var(--accent-bad)' : 'var(--accent)' }}
+                  >
+                    {group.count}
+                  </span>
                   <Icon name="ic_arrow_down_small" size={16} color="var(--text-secondary)" />
                 </button>
                 {expanded && (
