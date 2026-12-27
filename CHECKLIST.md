@@ -1,39 +1,38 @@
 # Rethink UI · current handoff
 
-**Next — Reviewer (GPT-6).** Inspect the regenerated GitHub Actions captures for the four updated screens (`about`, `firewall`, `home-interval`, `network`) once published, and verify the 21 previously similar screens (`home-allowed`, `home-allowed-alt`, `home-blocked`, `blocked-apps`, `blocked-domains`, etc.) remain unaffected. The owner has not approved the baseline yet.
+**Next — Implementer (AI Studio).** Fix the two remaining visual defects: `home-interval` row density and the blocked-state indicator color in `logs-network`. Add supplemental screenshot evidence for the lower Stats sections and the separate root RPN tab. Preserve the 23 substantially similar screens. The owner has not approved the baseline.
 
-**Implementation pass summary.** Targeted fixes for all four V6 deficiencies were applied and verified with `npm run lint` and `npm run build` (which rebuilt `rethink-standalone.html`). **Blocker:** Chromium/Playwright are unavailable in this local AI Studio container, so local PNG capture regeneration and visual inspection could not run; final visual verification awaits GitHub Actions PNG publication and GPT-6 review.
+**V7 visual review.** Inspected all 13 PNGs changed from V6 against their matching Android originals. The other 13 PNGs are byte-identical to V6; all 26 Android originals are also unchanged, so V6 findings carry forward for those 13 pairs. [V7 captures](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v7/verification/captures). Capture source: [`f2462ee`](https://github.com/wenli767/rethink-ui-prototype/commit/f2462eeff87e06be0bc62762c3d141baa2057e7e). Published main: [`1899659`](https://github.com/wenli767/rethink-ui-prototype/commit/1899659b0abc837eb0c835b6fe16cdf752ce99f8). [Run 52066927029](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52066927029) succeeded. Manifest version `screenshots-v7` points to the source commit; its standalone blob matches the published HTML, and all 26 PNG/WebP pairs are present.
 
 ## Visual outcomes
 
-**Substantially similar in the visible overlap (21, preserved from V6):** `anti-censorship`, `apps`, `blocked-apps`, `blocked-domains`, `configure`, `dns`, `dns-blocklists`, `firewall-universal`, `home-allowed`, `home-allowed-alt`, `home-blocked`, `home-mode`, `home-paused`, `home-stopped`, `logs-network`, `proxy`, `rpn-account`, `rpn-dashboard`, `rpn-location`, `rpn-purchase`, `settings`.
+**Substantially similar in the visible overlap (23):** `about`, `anti-censorship`, `apps`, `blocked-apps`, `blocked-domains`, `configure`, `dns`, `dns-blocklists`, `firewall`, `firewall-universal`, `home-allowed`, `home-allowed-alt`, `home-blocked`, `home-mode`, `home-paused`, `home-stopped`, `network`, `proxy`, `rpn-account`, `rpn-dashboard`, `rpn-location`, `rpn-purchase`, `settings`.
 
-**Pending review (4, updated in source):** `about`, `firewall`, `home-interval`, `network`.
+**Materially deficient (2):** `home-interval`, `logs-network`.
 
-**Incomplete evidence (1):** `stats`. Its 780px render shows the summary, allowed apps, blocked apps and the beginning of contacted countries. The Android long capture also shows lower country, domain and IP sections. Do not mark the full Stats screen verified.
+**Incomplete evidence (1):** `stats`. V7 still shows only the summary, allowed apps, blocked apps and the beginning of contacted countries. The Android long capture also shows the lower country, domain and IP sections. Add supplemental scrolled captures rather than treating the first viewport as the complete screen.
 
-**Separate capture still missing:** `rpn-dashboard.png` is the full-screen dashboard opened from the Home RPN card, correctly without bottom navigation. The root RPN tab is a different `ServerSelectionScreen isRoot` destination with bottom navigation. The automated capture test exercises tab selection and return/reload paths, but there is no screenshot of the root RPN tab. Its visual fidelity remains unverified.
+**Separate capture still missing:** `rpn-dashboard.png` is the full-screen dashboard opened from the Home RPN card, correctly without bottom navigation. The root RPN tab is a different `ServerSelectionScreen isRoot` destination with bottom navigation. It is exercised by the capture test but has no screenshot. Add a separate root-tab capture.
 
-## Pending review
+## Needs implementation
 
-1. **About — `about`:** Reduced vertical spacing above `Check for app updates` in `AboutScreen` (keeping `Contributors` below the 694px content fold above the 86px bottom navigation bar) so the complete `Check for app updates` row renders cleanly without clipping.
-2. **Firewall — `firewall`:** Reduced card padding, row vertical padding, divider vertical margins, and description line height on `FirewallSettingsScreen` (removing the extra spacer before `Per App`) while keeping horizontal padding, text size, and wrapping unchanged.
-3. **Home interval — `home-interval`:** Removed card backgrounds around app rows in `LogIntervalSheet` so rows render unboxed directly on the sheet background matching Android (with rotating chevron and indented expanded rows), and added allowed connection events to the `capturedHome` 10-minute window in `scenarios.ts` (10m total: 22 allowed / 21 blocked) so allowed-majority totals render blue (`Reader`, `Maps`, `Music`, `Notes`) and blocked-majority totals render pink (`Chat`, `Journal`, `Weather`, `Clock`, `Scanner`) while keeping blocked counts and both top summary cards intact.
-4. **Network — `network`:** Reduced top scroll padding, card padding, row vertical padding, divider vertical margins, and description line height on `TunnelSettingsScreen` so the complete `Do not route carrier IPs` row, `NEW` badge, description, and switch fit within the 780px viewport while keeping wrapping and switch alignment intact.
+1. **Home interval — `home-interval`:** Unboxed rows, app icons, one status-colored total per row and both summary cards are now correct. However, row spacing is still too tight: V7 fits nine full rows in the viewport, while Android shows seven full rows and the next row beginning. Increase vertical row spacing/padding to match Android's visible density without changing the correct colors, icons or summary cards.
+2. **Network logs — `logs-network`:** Overall layout and row fields are substantially similar, but the Android blocked entries use red/pink status dots. V7 shows blue dots despite the pink blocked-edge indicator. Make the status dot consistent with the captured blocked state and the Android reference.
 
-## Verified improvements and remaining minor differences
+## Accepted improvements and minor differences
 
-- **V6 baseline reference:** Published at [screenshots-v6](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v6/verification/captures) (source [`5c5c42e`](https://github.com/wenli767/rethink-ui-prototype/commit/5c5c42ec2517a744573a459c02e66e6fe46c7e15), [Run 52065223525](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52065223525)).
-- **Home:** Both Allowed and Blocked totals are now visible together, with the inactive total dimmed. The blocked-app stack uses overlapping icon badges and overflow count. Note: adding allowed events to the `capturedHome` latest 10-minute bucket raises the Home allowed count slightly without altering blocked totals or layout; please re-confirm `home-allowed`, `home-allowed-alt`, and `home-blocked` on the next capture.
-- **Blocked Apps/Domains:** Counts, app icons, blocked totals, reasons, attribution and relative timestamps are now represented. The fictional counts and identities need not match Android.
-- **RPN Account/Purchase:** Cancelled status, larger plan card and tier hierarchy now closely match the Android captures.
-- **Firewall Universal, Home mode and Network Logs:** These three previously preserved screenshots changed in V6 and were inspected. Their visible layouts remain substantially similar.
-- Some app artwork in Apps, Blocked Apps/Domains and Network Logs is generic rather than the exact Android app icon. Treat this as a secondary fidelity improvement; the primary row structures and information hierarchy now match.
-- The unknown-source rule icon in `firewall-universal` still differs from Android's unknown-app symbol.
-- `configure`, `dns` and `rpn-location` are scrolling captures; only the visible overlapping portions were reviewed.
+- **About:** The complete Check for app updates row is now visible above navigation; Contributors remains below the fold.
+- **Firewall:** Per App now begins much closer to the Android position. A small vertical offset remains but is no longer material.
+- **Network:** The complete Do not route carrier IPs row, NEW badge, description and switch now fit in the capture.
+- **Home:** Both totals and dimmed inactive value are present; app-icon stack and overflow count are restored.
+- **RPN dashboard/location:** Visible composition is substantially similar. Location is a scrolling capture; only the visible overlap is verified.
+- **Stats:** Data changed in V7 but lower-section coverage remains insufficient.
+- Some app artwork in Apps, Blocked Apps/Domains and Network Logs remains generic rather than exact Android artwork. Treat this as a secondary fidelity improvement.
+- The unknown-source rule icon in `firewall-universal` still differs from Android's unknown-app symbol; this is a minor remaining discrepancy.
+- The 13 screenshots unchanged from V6 retain their previous review results: `anti-censorship`, `blocked-apps`, `blocked-domains`, `configure`, `dns`, `dns-blocklists`, `firewall-universal`, `home-paused`, `home-stopped`, `proxy`, `rpn-account`, `rpn-purchase`, `settings`.
 
 ## Interaction checks
 
-The V6 GitHub Actions capture job passed its scripted capture/coverage process. No local browser/Playwright run was possible in this container after the latest edits. Keep navigation, state changes, dialogs and return paths separate from visual verification.
+The V7 GitHub Actions capture job passed build, Chromium preparation, rendering, coverage and publication. This review was visual; no additional manual interaction checks were performed. Keep navigation, state changes, dialogs and return paths separate from visual verification.
 
-[Handoff rules](AGENTS.md) · [Verification guide](verification/README.md) · [V6 captures](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v6/verification/captures)
+[Handoff rules](AGENTS.md) · [Verification guide](verification/README.md) · [V7 captures](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v7/verification/captures)
