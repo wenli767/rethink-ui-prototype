@@ -518,7 +518,7 @@ const { pathToFileURL } = require('node:url');
       const history = (await state()).history;
       const totals = ['allowed','blocked'].map(d=>new Set(history.filter(h=>h.decision===d && h.minutesAgo<minutes).map(h=>h.app)).size);
       assert.deepEqual((await activeView().locator('.activity-totals strong:visible').allInnerTexts()).map(Number),totals);
-      assert.equal(await activeView().locator('.plot-area polyline:visible').count(),2);
+      assert.equal(await activeView().locator('.activity-graph:visible .plot-area polyline').count(),2);
     }
     for (const width of [320,360,390,430,630,800]) {
       await p.setViewportSize({width,height:780});
