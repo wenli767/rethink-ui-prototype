@@ -1,0 +1,47 @@
+name: UI fidelity
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ui-fidelity.yml"
+      - "src/**"
+      - "tests/fidelity.cjs"
+      - "index.html"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.*"
+      - "tsconfig*.json"
+      - "rethink-standalone.html"
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out committed source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify committed standalone matches a clean build
+        run: |
+          cp rethink-standalone.html "$RUNNER_TEMP/committed.html"
+          npm run lint
+          npm run build
+          cmp "$RUNNER_TEMP/committed.html" rethink-standalone.html
+      - name: Install Playwright (runner only)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Exercise standalone in Chromium
+        run: node tests/fidelity.cjs
