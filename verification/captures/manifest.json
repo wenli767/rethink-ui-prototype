@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "39c57e862d62e1f90161a12aab6497ddd141dc96",
+  "sourceCommit": "5d0101e9511fb30737d0837e96cd6c76e83f6961",
   "standaloneBlob": "b221e4a79dd80cfad5ece103f25666329f7f2248",
   "viewport": {
     "width": 390,
@@ -33,5 +33,6 @@
     "rpn-purchase.png",
     "settings.png",
     "stats.png"
-  ]
+  ],
+  "version": "screenshots-v2"
 }
