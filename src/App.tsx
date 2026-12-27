@@ -342,10 +342,6 @@ const AppShell: React.FC = () => {
   void openOverlay;
   void showToast;
 
-  const showBottomNav =
-    !currentRoute &&
-    !(rootTab === 'rpn' && (state.subscription === 'valid' || state.subscription === 'expired'));
-
   return (
     <div
       className="w-full h-screen flex flex-col overflow-hidden relative"
@@ -360,7 +356,7 @@ const AppShell: React.FC = () => {
           </div>
         ))}
       </main>
-      {showBottomNav && <BottomNav selected={rootTab} onSelect={selectRootTab} />}
+      {!currentRoute && <BottomNav selected={rootTab} onSelect={selectRootTab} />}
       {overlays.map((ov, i) => renderOverlay(ov, i))}
       <TourOverlay />
       <DemoDrawer />

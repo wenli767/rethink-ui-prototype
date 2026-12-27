@@ -117,7 +117,11 @@ async function capture() {
     await shot('stats');
     await tap('About');
     await shot('about');
-    await tap('RPN');
+    // The Android dashboard reference is the full-screen Home card destination.
+    await tap('Home');
+    await button(/RPN.*ACTIVE.*IDLE/i).tap();
+    const nav = page.getByRole('navigation', { name: 'Root navigation' });
+    assert.equal(await nav.count(), 0);
     await shot('rpn-dashboard');
     await tap(/Mexico idle/i);
     await shot('rpn-location');
@@ -130,6 +134,33 @@ async function capture() {
     await click('Manage Purchase');
     await page.getByText('Manage on Google Play', { exact: true }).first().waitFor();
     await shot('rpn-purchase');
+
+    // A tab visit must retain navigation, including after returning from details.
+    const selected = name => nav.locator('[aria-current="page"]').getByText(name, { exact: true }).waitFor();
+    await back();
+    await back();
+    await selected('RPN');
+    await nav.getByRole('button', { name: 'Home' }).tap();
+    await selected('Home');
+    await scenario('expired');
+    await button('RPN').tap();
+    await selected('RPN');
+    await button('RPN account').waitFor();
+    await back();
+    await selected('Home');
+
+    // Reproduce a v4 session that saved RPN and ensure reload preserves the simulation.
+    await scenario('capturedHome');
+    await button('RPN').tap();
+    await selected('RPN');
+    await page.evaluate(() => {
+      const key = 'rethink_ui_proto_v1';
+      const saved = JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(key, JSON.stringify({ ...saved, rootTab: 'rpn' }));
+    });
+    await page.reload();
+    await selected('Home');
+    await page.getByText('PROTECTED WITH RPN', { exact: true }).first().waitFor();
 
     assert.deepEqual(issues, []);
     assert.deepEqual([...saved].sort(), expected);

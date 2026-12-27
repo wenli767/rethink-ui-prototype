@@ -17,6 +17,9 @@ import { buildScenarioState } from './scenarios';
 
 const STORAGE_KEY = 'rethink_ui_proto_v1';
 
+// RPN is a live tab, never a startup destination. Also recover previously saved RPN sessions.
+const startupTab = (tab?: RootTab): RootTab => tab === 'rpn' ? 'home' : tab ?? 'home';
+
 interface PersistedData {
   state: SimulationState;
   rootTab: RootTab;
@@ -34,7 +37,7 @@ function loadInitialState(): PersistedData {
             apps: parsed.state.apps.some(a => a.packageName === 'com.celzero.bravedns') ? parsed.state.apps :
               [...parsed.state.apps, ...buildScenarioState('running').apps.filter(a => a.packageName === 'com.celzero.bravedns')],
           },
-          rootTab: parsed.rootTab ?? 'home',
+          rootTab: startupTab(parsed.rootTab),
         };
       }
     }
@@ -116,7 +119,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Persist to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, rootTab }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, rootTab: startupTab(rootTab) }));
     } catch {
       // ignore quota errors
     }

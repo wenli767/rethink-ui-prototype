@@ -509,8 +509,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
             <button
               type="button"
               onClick={popRoute}
-              className="text-xs font-medium cursor-pointer"
-              style={{ color: 'var(--accent)' }}
+              className="sr-only focus:not-sr-only"
             >
               Back
             </button>
