@@ -103,22 +103,41 @@ const SUMMARY_SECTION_ORDER: StatsSectionId[] = [
   'most_allowed_apps',
   'most_blocked_apps',
   'most_contacted_countries',
-  'most_connected_asn',
-  'most_blocked_asn',
-  'most_blocked_blocklists',
   'most_contacted_domains',
   'most_blocked_domains',
   'most_contacted_ips',
   'most_blocked_ips',
 ];
 
+const COUNTRY_BUCKETS: ReadonlyArray<{ code: string; name: string }> = [
+  { code: 'US', name: 'US · United States' },
+  { code: 'US', name: 'US · United States' },
+  { code: 'US', name: 'US · United States' },
+  { code: 'US', name: 'US · United States' },
+  { code: 'US', name: 'US · United States' },
+  { code: 'US', name: 'US · United States' },
+  { code: 'US', name: 'US · United States' },
+  { code: 'US', name: 'US · United States' },
+  { code: 'US', name: 'US · United States' },
+  { code: 'CA', name: 'CA · Canada' },
+  { code: 'CA', name: 'CA · Canada' },
+  { code: 'CA', name: 'CA · Canada' },
+  { code: 'CA', name: 'CA · Canada' },
+  { code: 'CA', name: 'CA · Canada' },
+  { code: 'AU', name: 'AU · Australia' },
+  { code: 'AU', name: 'AU · Australia' },
+  { code: 'AU', name: 'AU · Australia' },
+  { code: 'MX', name: 'MX · Mexico' },
+  { code: 'MX', name: 'MX · Mexico' },
+  { code: 'DE', name: 'DE · Germany' },
+  { code: 'CH', name: 'CH · Switzerland' },
+];
+
 function inferCountry(ip: string): { code: string; name: string } {
-  const first = Number(ip.split('.')[0]);
-  if (Number.isFinite(first)) {
-    if (first >= 1 && first < 64) return { code: 'US', name: 'US · United States' };
-    if (first >= 64 && first < 128) return { code: 'DE', name: 'DE · Germany' };
-    if (first >= 128 && first < 172) return { code: 'SG', name: 'SG · Singapore' };
-    if (first >= 172 && first < 200) return { code: 'NL', name: 'NL · Netherlands' };
+  const parts = ip.split('.');
+  const last = Number(parts[parts.length - 1]);
+  if (Number.isFinite(last)) {
+    return COUNTRY_BUCKETS[Math.abs(last) % COUNTRY_BUCKETS.length];
   }
   return { code: 'US', name: 'US · United States' };
 }
@@ -292,15 +311,16 @@ function aggregateStats(filtered: HistoryEvent[], state: SimulationState, limit?
           appId: id,
         }))
       ),
-      most_contacted_countries: ranked(
-        Array.from(countriesMap.entries()).map(([code, v]) => ({
+      most_contacted_countries: Array.from(countriesMap.entries())
+        .map(([code, v]) => ({
           id: `co-${code}`,
           label: v.label,
           metricValue: v.count,
           metricText: String(v.count),
           blocked: false,
         }))
-      ),
+        .sort((a, b) => b.metricValue - a.metricValue)
+        .slice(0, limit === undefined ? undefined : Math.max(limit, 6)),
       most_connected_asn: ranked(
         Array.from(allowedAsnMap.entries()).map(([name, count]) => ({
           id: `asn-a-${name}`,
@@ -675,7 +695,7 @@ export const SummaryStatsScreen: React.FC = () => {
           )}
         </div>
 
-        {/* Exact 11 sections in summarySectionOrder */}
+        {/* Seven Android-evidenced Stats sections (plus conditional Top Active Connections) */}
         {SUMMARY_SECTION_ORDER.map((sectionId) => {
           if (!sectionAvailable(sectionId)) return null;
           const items = sections[sectionId];
