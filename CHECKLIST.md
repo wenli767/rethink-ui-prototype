@@ -1,20 +1,24 @@
-# Rethink UI corrections
+# Rethink UI · current handoff
 
-Use the latest user request to set scope. When asked to continue the current corrections, work through the open items below. Check for edits already present in Studio before changing code. Preserve working behavior and unrelated edits.
+**Next — Reviewer (GPT-6).** Check [capture freshness](verification/README.md), compare all 26 PNG/WebP pairs and report the six outcomes below. Include material regressions elsewhere. Record specific remaining defects here for AI Studio and set the next role. Do not start another implementation pass until a defect is identified.
 
-## Open for AI Studio
+**Verified state.** [Studio's source changes](https://github.com/wenli767/rethink-ui-prototype/commit/b73616eec92b5065ea917f0d99f8dbd4280bd4ca) reached main. [Run 52053942823](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52053942823) passed lint, build and capture. [Published set 17d09bf](https://github.com/wenli767/rethink-ui-prototype/tree/17d09bf60b4609c49a42d8c8de11886c78eeb8cc/verification/captures) contains 26 screenshots. Recheck the [current manifest](verification/captures/manifest.json) before reviewing a newer build.
 
-These findings come from the [committed render](https://github.com/wenli767/rethink-ui-prototype/tree/bf41b1c255ec9c1a6228b647377dc57ce4b67fc0/verification/captures) at 390 × 780. Unsynced Studio edits may already address some of them. For each item, implement the remaining fix or give specific evidence that the current code already covers it. If blocked, name the missing file or evidence and continue with independent items.
+**Blockers and limits.** No known build blocker. Reviewer image access and the full visual comparison remain unconfirmed. Record any unavailable pair as **Blocked**. Native effects and uncaptured states remain outside screenshot evidence.
 
-- [ ] **Anti-censorship** *(pending visual review)* — In `NetworkAndSettingsScreens.tsx`, increase technique row height, text size and space between radio buttons and labels. At phone width the Android Strategy heading and description sit near the bottom, while the prototype already shows several retry choices. Keep all options scrollable.
-- [ ] **Settings, Network and Firewall** *(pending visual review)* — Restore vertical spacing, title/description hierarchy and text wrapping in the affected rows. The Network screen exposes Traffic Scope too early. Check shared row styles in `Controls.tsx` before applying any global changes.
-- [ ] **Apps** *(pending visual review)* — In `AppsAndFirewall.tsx`, put Exclude before Bypass in the bulk toolbar, keeping each icon, label and action together. Restore the filled filter chips, selected checkmark and spacing between app cards.
-- [ ] **Home** *(pending visual review)* — In `HomeScreen.tsx`, make all four RPN labels readable, including STOPPED. In `HomeCharts.tsx`, increase the visibility of active dots while keeping inactive dots faint and intensity data-driven. Preserve chart interactions and fictional data.
-- [ ] **Network logs** *(pending visual review)* — In `StatsAndLogsScreens.tsx`, increase search field height and search, filter and delete icon sizes. Show the Android console icon clearly without a double ring. Preserve the console route.
-- [ ] **Icons** *(pending visual review)* — In the mode sheet in `HomeOverlays.tsx`, use the shield for DNS and Firewall instead of Wi-Fi. Check the affected Settings and Network rows against their Android icons. Keep existing handlers.
+## Pending review
 
-## Handoff
+| Area | Capture names | What to check |
+| --- | --- | --- |
+| Anti-censorship | `anti-censorship` | Technique row height, type scale and radio spacing. Strategy should begin near the bottom. Check scrolling separately. |
+| Settings, Network and Firewall | `settings`, `network`, `firewall`, `firewall-universal` | Row spacing, title hierarchy, wrapping and where Traffic Scope appears. Check shared row changes on other screens. |
+| Apps | `apps` | Exclude precedes Bypass. Check filter fills, selected checkmark and card spacing. Exercise action mapping separately. |
+| Home | `home-allowed`, `home-allowed-alt`, `home-blocked` | All four RPN labels including STOPPED remain readable. Active dots stand out against inactive ones. Check chart interaction separately. |
+| Network logs | `logs-network` | Search field height, search/filter/delete icon sizes and one clear console icon. Test the console route separately. |
+| Icons | `home-mode`, `settings`, `network` | Shield for DNS and Firewall, appropriate row icons and preserved handlers. |
 
-Mark implemented items **pending visual review** and leave unresolved items open. Report changed files, relevant preview checks, lint and build results. Sync the changed source when requested. GitHub Actions rebuilds the HTML and captures the screens. A successful build or capture run only establishes that step.
+## Needs implementation
 
-After sync, the reviewer checks [capture freshness](verification/README.md) and inspects matching image pairs before closing items. Keep only current work here. The [eight earlier reviews and outstanding secondary checks](https://github.com/wenli767/rethink-ui-prototype/blob/bf41b1c255ec9c1a6228b647377dc57ce4b67fc0/CHECKLIST.md) remain available in Git history.
+None assigned. Move confirmed defects here with screen, observed difference, expected outcome and relevant component if known. Keep satisfactory work intact.
+
+[Handoff rules](AGENTS.md) · [Earlier reviews and secondary checks](https://github.com/wenli767/rethink-ui-prototype/blob/bf41b1c255ec9c1a6228b647377dc57ce4b67fc0/CHECKLIST.md)
