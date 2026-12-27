@@ -14,6 +14,7 @@
   --text-secondary: #9aa2ae;
   --text-on-primary: #061b24;
   --accent: #56b9ea;
+  --accent-good: #4ade80;
   --accent-bad: #f77d94;
   --accent-warning: #e0ad46;
   --accent-info: #63adf0;
@@ -50,6 +51,7 @@
   --text-secondary: #4b505b;
   --text-on-primary: #ffffff;
   --accent: #0b5db3;
+  --accent-good: #145a32;
   --accent-bad: #bf263b;
   --accent-warning: #8c5400;
   --accent-info: #165eb0;
@@ -84,6 +86,7 @@
   --text-secondary: #a6acb5;
   --text-on-primary: #071e2b;
   --accent: #58b9ec;
+  --accent-good: #5dd49b;
   --accent-bad: #f77d94;
   --accent-warning: #e0ad46;
   --accent-info: #63adf0;

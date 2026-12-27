@@ -360,7 +360,7 @@ export const AntiCensorshipScreen: React.FC = () => {
         lineHeight: '21px',
         textTransform: 'uppercase',
         letterSpacing: '0.02em',
-        color: 'var(--accent-good)',
+        color: 'var(--accent)',
       }}
     >
       {label}

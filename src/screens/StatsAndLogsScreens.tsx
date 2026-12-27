@@ -998,7 +998,7 @@ export const NetworkLogsScreen: React.FC<{
   appId?: number;
   filterDecision?: string;
 }> = ({ initialTab = 'network', appId, filterDecision, rule, rpnServer }) => {
-  const { state, popRoute, openOverlay, closeTopOverlay, updateState, showToast } = useApp();
+  const { state, popRoute, pushRoute, openOverlay, closeTopOverlay, updateState, showToast } = useApp();
   const [tab, setTab] = useState<'network' | 'dns' | 'rethink' | 'wireguard'>(initialTab);
   const [search, setSearch] = useState(rule ? 'rule:' + rule : rpnServer ? 'rpn:' + rpnServer : '');
   const [showFilters, setShowFilters] = useState(false);
@@ -1073,12 +1073,17 @@ export const NetworkLogsScreen: React.FC<{
         </div>
         <button
           type="button"
-          aria-label="Toggle extra log views"
-          onClick={() => setShowFilters((v) => !v)}
-          className="sr-only focus:not-sr-only"
-          style={{ color: tab === 'rethink' || tab === 'wireguard' ? 'var(--accent)' : 'var(--accent)' }}
+          aria-label="Console logs"
+          onClick={() => pushRoute({ name: 'consoleLogs' })}
+          className="flex items-center justify-center rounded-full mr-3 mb-0.5 cursor-pointer opacity-75 active:opacity-100"
+          style={{
+            width: 30,
+            height: 30,
+            border: '1.5px solid var(--accent)',
+            color: 'var(--accent)',
+          }}
         >
-          <Icon name="ic_android_icon" size={22} />
+          <Icon name="ic_android_icon" size={16} />
         </button>
       </div>
 
