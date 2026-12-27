@@ -202,6 +202,7 @@ export function buildScenarioState(scenarioName: string): SimulationState {
       antiCensorshipMode: prefs.antiCensorshipMode ?? 'none',
       antiCensorshipRetryStrategy: prefs.antiCensorshipRetryStrategy ??
         ((prefs.antiCensorshipMode ?? 'none') === 'none' ? 'never' : 'withSplit'),
+      rethinkBackend: prefs.rethinkBackend ?? 'sky',
       antiCensorshipValue: 40,
       remoteServiceEnabled: false,
     },
