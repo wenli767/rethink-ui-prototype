@@ -1,6 +1,6 @@
 # Rethink UI charter
 
-Build a functional React simulation of the Android Rethink interface. Establish an owner-approved baseline before redesign. This gives later design changes a stable comparison point.
+Build a functional React simulation of the Android Rethink interface. The owner accepted the Android recreation as baseline `v0.1.0` so later design changes have a stable comparison point. Preserve the release tag and `screenshots-v9` as references while iterating on the design.
 
 ## What to preserve
 
