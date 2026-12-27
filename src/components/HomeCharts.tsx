@@ -20,7 +20,8 @@ export function buildHeatmapIntervals(history: HistoryEvent[]): HeatmapInterval[
     hoursAgoEnd: (143 - i) / 6,
   }));
   for (const evt of history) {
-    const min = Math.max(0, Math.min(1439, evt.minutesAgo));
+    if (evt.minutesAgo < 0 || evt.minutesAgo >= 1440) continue;
+    const min = evt.minutesAgo;
     const idxFromNow = Math.floor(min / 10);
     const colIdx = Math.max(0, Math.min(143, 143 - idxFromNow));
     if (evt.decision === 'blocked') buckets[colIdx].blocked += 1;
@@ -63,7 +64,7 @@ export const ActivityHeatmap: React.FC<{
         className="w-full h-[92px] mt-1 cursor-pointer select-none rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         role="img"
         tabIndex={0}
-        aria-label="Activity grid, tap to view details"
+        aria-label="Activity grid. Use arrow keys to select a time interval; press Enter or Space to view details."
         onFocus={() => setHasFocus(true)}
         onBlur={() => setHasFocus(false)}
         onKeyDown={(e) => {

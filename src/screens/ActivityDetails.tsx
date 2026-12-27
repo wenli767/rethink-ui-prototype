@@ -61,30 +61,34 @@ export function ActivityDetailsScreen() {
   const logsSwiped = useRef(false);
 
   const logsPageCount = firewallActive ? 3 : 2;
-
-  const heatmapIntervals = useMemo(() => buildHeatmapIntervals(state.history), [state.history]);
-
-  const allowedCount = useMemo(
-    () => state.history.filter((e) => e.decision === 'allowed').length,
+  const recentHistory = useMemo(
+    () => state.history.filter((event) => event.minutesAgo >= 0 && event.minutesAgo < 1440),
     [state.history]
   );
+
+  const heatmapIntervals = useMemo(() => buildHeatmapIntervals(recentHistory), [recentHistory]);
+
+  const allowedCount = useMemo(
+    () => recentHistory.filter((e) => e.decision === 'allowed').length,
+    [recentHistory]
+  );
   const blockedCount = useMemo(
-    () => state.history.filter((e) => e.decision === 'blocked').length,
-    [state.history]
+    () => recentHistory.filter((e) => e.decision === 'blocked').length,
+    [recentHistory]
   );
 
   const topAppsEntries = useMemo(
-    () => buildTopAppsEntries(state.history, state.apps, topAppsBlocked),
-    [state.history, state.apps, topAppsBlocked]
+    () => buildTopAppsEntries(recentHistory, state.apps, topAppsBlocked),
+    [recentHistory, state.apps, topAppsBlocked]
   );
 
   const totalUpload = useMemo(
-    () => state.history.reduce((s, e) => s + (e.decision === 'allowed' ? e.upload || 0 : 0), 0),
-    [state.history]
+    () => recentHistory.reduce((s, e) => s + (e.decision === 'allowed' ? e.upload || 0 : 0), 0),
+    [recentHistory]
   );
   const totalDownload = useMemo(
-    () => state.history.reduce((s, e) => s + (e.decision === 'allowed' ? e.download || 0 : 0), 0),
-    [state.history]
+    () => recentHistory.reduce((s, e) => s + (e.decision === 'allowed' ? e.download || 0 : 0), 0),
+    [recentHistory]
   );
   const selectedAppEntry = selectedBarIdx >= 0 ? topAppsEntries[selectedBarIdx] : null;
 
@@ -92,7 +96,8 @@ export function ActivityDetailsScreen() {
   const openChartLogs = () => {
     pushRoute({
       name: 'networkLogs',
-      tab: 'network',
+      tab: 'all',
+      minAgoStart: 0,
       minAgoEnd: 1440,
       windowLabel: '24h',
       ...(logsPage === 0
@@ -334,7 +339,7 @@ export function ActivityDetailsScreen() {
                   Last 24h
                 </span>
               </div>
-              <TrafficSplineChart history={state.history} />
+              <TrafficSplineChart history={recentHistory} />
             </div>
           )}
 
