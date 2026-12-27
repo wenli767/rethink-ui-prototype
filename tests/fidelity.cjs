@@ -172,6 +172,10 @@ if (output) fs.mkdirSync(output, {recursive:true});
       if(label==='Firewall'){ await click('Universal firewall rules'); await shot('firewall-universal'); await back(); }
       if(label==='DNS'){
         await click('Rethink DNS');
+        await click('Max');
+        assert.equal((await state()).preferences.rethinkBackend,'max');
+        await click('Sky');
+        assert.equal((await state()).preferences.rethinkBackend,'sky');
         await click('Add server');
         await shot('dns-blocklists');
         await back();
