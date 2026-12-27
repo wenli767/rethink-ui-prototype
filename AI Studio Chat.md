@@ -48,3 +48,19 @@ Fixed N-3 in `tests/fidelity.cjs` without modifying app source or the `1.5.0` ve
 - `lint_applet` (`tsc --noEmit`): **passed** (0 errors).
 - `cmp dist/index.html rethink-standalone.html`: **byte-identical** at blob `b4159f94892c8c707bd565971287fff3f08c7010` (app source unchanged).
 - **Limitation:** Playwright and Chromium are not installed in this environment, so `tests/fidelity.cjs` could not be executed. Changes remain local for user GitHub sync.
+
+
+## 2026-12-27 — Verification blockers V-1 and V-2 fixed (pending review)
+
+Addressed V-1 and V-2 from GitHub Actions runs `52086161604` and `52086249348` without modifying app source or the `1.5.0` version label:
+- **V-1 (clean-build reproducibility):** Identified that the AI Studio shell exports `NODE_ENV=development`, which caused bare `npm run build` to bundle development React (`1,339,438` bytes / `1,339.44 kB`, old blob `b4159f94892c8c707bd565971287fff3f08c7010`). Rebuilt with `env -u NODE_ENV npm run build`, producing a deterministic production bundle (`911,353` bytes / `911.35 kB`, gzip `312.38 kB`, new blob `438d140641c3a5b59c7da0fbeebbf2d7afffc82c`) matching `dist/index.html` and a separate clean production build byte-for-byte. Noted a residual ~32-byte gap vs GitHub Actions' `911.32 kB` because AI Studio lacks `package-lock.json` (`bun.lock` resolved `react@19.3.1`, `tailwindcss@4.3.5`, `vite@6.4.6`).
+- **V-2 (hidden parked-view test selectors):** Added `activeView = () => p.locator('main > div:visible').last()` in `tests/fidelity.cjs` and scoped `rows`, `Allow (15 min)` (lines 178 and 472), input/placeholder/label locators, `button[aria-expanded]`, activity/stats selectors, RPN `Stats`, theme color evaluation, and N-2 opposite-IP exclusion checks to `activeView()` and visible elements only, so hidden retained tab/stack views (`className="hidden"`) cannot be matched.
+- Updated `CHECKLIST.md` to mark V-1 and V-2 **Pending review** and returned handoff to **Reviewer (GPT-6)** for GitHub Actions rerun.
+
+### Verification
+- `lint_applet` (`tsc --noEmit`): **passed** (0 errors).
+- `env -u NODE_ENV npm run build`: **passed** (`dist/index.html` `911.35 kB` | gzip: `312.38 kB`, `911,353` bytes).
+- `cmp dist/index.html rethink-standalone.html`: **byte-identical** at blob `438d140641c3a5b59c7da0fbeebbf2d7afffc82c`.
+- Repeat clean `env -u NODE_ENV npx vite build --outDir /tmp/prod-dist2`: **byte-identical** to `dist/index.html` (`911,353` bytes).
+- `node --check tests/fidelity.cjs`: **passed**.
+- **Limitation:** Playwright and Chromium are not installed in AI Studio, so `tests/fidelity.cjs` could not be executed locally. Also, `package-lock.json` is absent here (`bun.lock` only), so confirm exact byte parity with `npm ci && env -u NODE_ENV npm run build` in the synced repo if CI flags a ~32-byte lockfile delta. Changes remain local for user GitHub sync.
