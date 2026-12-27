@@ -2,7 +2,9 @@
 
 These 26 owner-supplied Android captures show the English dark interface. The exact release and build channel are unverified. Match each visible state, keeping the Android handlers authoritative for interactions and availability. Treat these as examples, never as universal defaults.
 
-Open the linked image for the current state. If the workspace cannot display it, use the notes and Android layout, then mark the visual check pending. Ignore the gray privacy masks and Android system bars. Use fictional fixture values under masks. Do not ship these files in the preview, trace them into backgrounds or use private device data.
+Open the linked image for the current state. If the workspace cannot display it, use the notes and Android layout, then mark the visual check pending. Ignore Android system bars and only the gray masks themselves. Compare the visible labels, icons, counts, charts, app rows and domain history, including their spacing and hierarchy. Use fictional data in the prototype. Do not ship these files in the preview, trace them into backgrounds or use private device data.
+
+The owner restored the original Android references after screenshots-v2. Only account and connection identifiers, IP addresses and the Wi-Fi name remain masked. Preserve the surrounding UI. For details hidden in the v1 and v2 archives, use these restored captures of the same states.
 
 Most frames are 691 × 1536 physical pixels. Compare at the same content width and aspect ratio after accounting for system insets. Configure, DNS, Stats and RPN location are narrower scrolling captures. Keep normal type sizes and scroll vertically. Only the visible parts are evidenced.
 
