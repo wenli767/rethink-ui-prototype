@@ -33,15 +33,29 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Verify committed standalone matches a clean build
+      - name: Check committed standalone against a clean build
         run: |
           cp rethink-standalone.html "$RUNNER_TEMP/committed.html"
           npm run lint
           npm run build
-          cmp "$RUNNER_TEMP/committed.html" rethink-standalone.html
+          if cmp -s "$RUNNER_TEMP/committed.html" rethink-standalone.html; then
+            echo "STANDALONE_MATCH=true" >> "$GITHUB_ENV"
+          else
+            echo "STANDALONE_MATCH=false" >> "$GITHUB_ENV"
+            echo "::warning::Committed standalone differs from the rebuilt source"
+            wc -c "$RUNNER_TEMP/committed.html" rethink-standalone.html
+          fi
+          cp "$RUNNER_TEMP/committed.html" rethink-standalone.html
       - name: Install Playwright (runner only)
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
       - name: Exercise standalone in Chromium
         run: node tests/fidelity.cjs
+      - name: Require current standalone HTML
+        if: always()
+        run: |
+          if [ "${STANDALONE_MATCH:-}" != "true" ]; then
+            echo "::error::Committed standalone is stale or build verification failed"
+            exit 1
+          fi
