@@ -311,6 +311,13 @@ if (output) fs.mkdirSync(output, {recursive:true});
     await scenario('running'); await tap('Configure'); await click('Proxy');
     await p.getByRole('button',{name:/Setup Orbot/}).click();
     await expectText('One-click Tor-as-a-Proxy (Orbot) setup.');
+    await p.getByRole('button',{name:/Add \/ Remove/}).click();
+    const initiallyAssigned = (await state()).proxies.find(proxy=>proxy.type==='Orbot').assignedApps ?? [];
+    for (const appId of initiallyAssigned) {
+      const app = (await state()).apps.find(item=>item.id===appId);
+      if (app) await p.getByRole('button',{name:new RegExp(app.name)}).click();
+    }
+    await tap('Done');
     await p.getByRole('radio',{name:'Orbot TCP-only Proxy'}).click();
     await expectText('Add at least one app to enable Orbot');
     assert.equal((await state()).proxies.find(proxy=>proxy.type==='Orbot').enabled,false);
