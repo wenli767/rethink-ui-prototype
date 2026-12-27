@@ -1,8 +1,10 @@
 # Rethink UI · current handoff
 
-**Next — Owner.** Review the v1.6 navigation prototype in [the committed standalone HTML](rethink-standalone.html) for design acceptance. The implementation and automated Chromium verification are complete. Keep the version label at `1.5.0` and do not publish or release until the owner approves.
+**Next — Owner.** Review the [live v1.6 GitHub Pages preview](https://wenli767.github.io/rethink-ui-prototype/) for visual/design acceptance. The standalone is published and automatically refreshed after verified HTML changes to `main`. Keep the internal version at `1.5.0`; creating a formal release or bumping the version still requires owner approval.
 
 ## v1.6 · Navigation · Verified; pending owner acceptance
+
+**GitHub Pages publication verified, 2026-12-27.** [Initial Pages deployment](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52137386319) and [automatic Pages rebuild](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52137978615) both succeeded. The [gated main workflow](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52137795145) passed clean-build/Chromium verification, synchronized the verified standalone to the `gh-pages` publishing branch, and requested the Pages build successfully. Verified `gh-pages/index.html` has blob `438d140641c3a5b59c7da0fbeebbf2d7afffc82c`, identical to `main/rethink-standalone.html`. The GitHub Pages deployment log reports the live URL `https://wenli767.github.io/rethink-ui-prototype/`. This is a public interactive preview, not a formal release. No screenshots or generated files were committed to `main`.
 
 **GitHub Actions verified, 2026-12-27.** [UI fidelity run #14](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52089237789) on source/test commit [`a4d6fbf`](https://github.com/wenli767/rethink-ui-prototype/commit/a4d6fbf43b5b7c031ec29c62b7721eea40a0dc86) **passed all steps**:
 - `npm ci`, `npm run lint`, and `npm run build` passed using Node 22. The rebuilt HTML matched the committed `rethink-standalone.html` byte-for-byte (`STANDALONE_MATCH=true`, blob `438d140641c3a5b59c7da0fbeebbf2d7afffc82c`).
@@ -15,7 +17,7 @@
 - Twelve approved full-page conversions: `firewallAssist`, `activityDetails`, `logInterval`, `connTracker`, `rulesImport`, `orbot`, `orbotIncludeApps`, `backupRestore`, `rpnServerSettings`, `rpnRecovery`, `rpnStats`, and `rpnSsids`. Short selections use the remaining sheets with a single dimmed scrim and Close control.
 - F-1 import scope and validation; F-2 parked-draft stale-data conflict handling; F-3 event/host/time/filter context retained through scoped logs; F-4 activation/restore navigation cleanup. N-1 and N-2 fixes are included.
 
-**Limits.** This is an offline UI simulation, not a native Android validation or public release. The guarded-parent-with-child case has no direct user-facing test path, though the navigation reset code was inspected for pre-confirmation stack mutation; the guarded-top interactions passed. Final visual/UX acceptance remains the owner's decision. No screenshots were generated. Version stays `1.5.0`.
+**Limits.** This is an offline UI simulation, not a native Android validation or formal software release. The guarded-parent-with-child case has no direct user-facing test path, though the navigation reset code was inspected for pre-confirmation stack mutation; the guarded-top interactions passed. Final visual/UX acceptance remains the owner's decision. No screenshots were generated. Version stays `1.5.0`.
 
 ## v1.5 · Home activity
 
