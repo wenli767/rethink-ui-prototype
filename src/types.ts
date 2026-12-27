@@ -149,6 +149,7 @@ export interface MiscPrefs {
   logLevel?: string;
   antiCensorshipMode?: 'none' | 'auto' | 'tcp' | 'tcptls' | 'desync' | 'hybrid' | 'split' | 'disorder' | 'sni';
   antiCensorshipRetryStrategy?: 'never' | 'withSplit' | 'afterSplit';
+  rethinkBackend?: 'sky' | 'max';
   antiCensorshipValue?: number;
   remoteServiceEnabled?: boolean;
 }
