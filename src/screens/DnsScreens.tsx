@@ -916,7 +916,8 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
     return draftIds.has(b.id) !== baseVal;
   });
 
-  const commitDraft = () => {
+  const commitDraft = (onProceed?: () => void) => {
+    const proceed = typeof onProceed === 'function' ? onProceed : popRoute;
     const validIds = new Set(state.blocklists.filter((b) => b.source === initialSource).map((b) => b.id));
     updateState((prev) => ({
       ...prev,
@@ -927,7 +928,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
       ),
     }));
     showToast(initialSource === 'remote' ? 'Applied RDNS Plus blocklists' : 'Applied on-device blocklists');
-    popRoute();
+    proceed();
   };
 
   const reloadLatest = () => {
@@ -940,7 +941,8 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
     showToast('Reloaded latest blocklists');
   };
 
-  const apply = () => {
+  const apply = (onProceed?: () => void) => {
+    const proceed = typeof onProceed === 'function' ? onProceed : popRoute;
     const currentKeys = lists.map((b) => b.id).sort().join('|');
     const baseKeys = Object.keys(baseSnapshot.enabledMap).sort().join('|');
     const drifted =
@@ -969,17 +971,18 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
             variant: 'primary',
             onClick: () => {
               closeTopOverlay();
-              commitDraft();
+              commitDraft(proceed);
             },
           },
         ],
       });
       return;
     }
-    commitDraft();
+    commitDraft(proceed);
   };
 
-  const confirmBack = () =>
+  const confirmBack = (onProceed?: () => void) => {
+    const proceed = typeof onProceed === 'function' ? onProceed : popRoute;
     openOverlay({
       type: 'dialog',
       title: 'Save Changes',
@@ -991,7 +994,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
           variant: 'danger',
           onClick: () => {
             closeTopOverlay();
-            popRoute();
+            proceed();
           },
         },
         {
@@ -999,11 +1002,12 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
           variant: 'primary',
           onClick: () => {
             closeTopOverlay();
-            apply();
+            apply(proceed);
           },
         },
       ],
     });
+  };
 
   useDraftGuard(changed, confirmBack);
 
@@ -1207,7 +1211,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
         </button>
         <button
           type="button"
-          onClick={apply}
+          onClick={() => apply()}
           className="flex-1 h-full text-[15px] font-semibold cursor-pointer active:opacity-75"
           style={{ color: 'var(--accent)' }}
         >

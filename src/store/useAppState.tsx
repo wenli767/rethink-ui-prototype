@@ -98,7 +98,7 @@ export interface AppContextValue {
   closeTopOverlay: () => void;
   closeAllOverlays: () => void;
   handleBack: () => void;
-  registerDraftGuard: (entryId: string, guard: (() => void) | null) => void;
+  registerDraftGuard: (entryId: string, guard: ((onProceed?: () => void) => void) | null) => void;
   completeRpnActivation: (patch: Partial<Pick<SimulationState, 'subscription' | 'subscriptionCancelled' | 'rpnActive' | 'handshake'>>) => void;
   completeBackupRestore: (snapshot: NonNullable<SimulationState['localBackup']>) => void;
   loadScenario: (name: string) => void;
@@ -139,7 +139,7 @@ export function useIsActiveEntry(tab: RootTab, entryId: string) {
   return currentEntry?.id === entryId;
 }
 
-export function useDraftGuard(isDirty: boolean, onGuard: () => void) {
+export function useDraftGuard(isDirty: boolean, onGuard: (onProceed?: () => void) => void) {
   const { registerDraftGuard } = useApp();
   const entryId = useEntryId();
   const guardRef = useRef(onGuard);
@@ -150,7 +150,7 @@ export function useDraftGuard(isDirty: boolean, onGuard: () => void) {
       registerDraftGuard(entryId, null);
       return;
     }
-    registerDraftGuard(entryId, () => guardRef.current());
+    registerDraftGuard(entryId, (onProceed) => guardRef.current(onProceed));
     return () => registerDraftGuard(entryId, null);
   }, [entryId, isDirty, registerDraftGuard]);
 }
@@ -190,9 +190,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [tourStep, setTourStep] = useState(0);
   const toastIdRef = useRef(1);
   const startTapLockRef = useRef(false);
-  const draftGuardsRef = useRef(new Map<string, () => void>());
+  const draftGuardsRef = useRef(new Map<string, (onProceed?: () => void) => void>());
 
-  const registerDraftGuard = useCallback((entryId: string, guard: (() => void) | null) => {
+  const registerDraftGuard = useCallback((entryId: string, guard: ((onProceed?: () => void) => void) | null) => {
     if (guard) draftGuardsRef.current.set(entryId, guard);
     else draftGuardsRef.current.delete(entryId);
   }, []);
@@ -416,27 +416,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setRootTab(tab);
         return;
       }
-      // Tapping the active tab at depth returns to that tab's root after draft guards.
+      // Tapping the active tab at depth resolves every dirty draft guard WITHOUT mutating
+      // the stack first. Only after every guard explicitly calls onProceed do we reset to root.
       const stack = tabStacks[tab];
       if (stack.length === 0) return;
-      for (let i = stack.length - 1; i >= 0; i--) {
-        const entry = stack[i];
-        const guard = draftGuardsRef.current.get(entry.id);
-        if (guard) {
-          // Bring the dirty entry to the top so the user sees its prompt in context.
-          if (i < stack.length - 1) {
-            setTabStacks((prev) => ({
-              ...prev,
-              [tab]: prev[tab].slice(0, i + 1),
-            }));
-            window.setTimeout(() => guard(), 0);
-          } else {
-            guard();
-          }
+      const runNext = (idx: number) => {
+        if (idx < 0) {
+          setTabStacks((prev) => ({ ...prev, [tab]: [] }));
           return;
         }
-      }
-      setTabStacks((prev) => ({ ...prev, [tab]: [] }));
+        const entry = stack[idx];
+        const guard = draftGuardsRef.current.get(entry.id);
+        if (!guard) {
+          runNext(idx - 1);
+          return;
+        }
+        guard(() => runNext(idx - 1));
+      };
+      runNext(stack.length - 1);
     },
     [rootTab, state.alpha, showToast, tabStacks]
   );
@@ -491,7 +488,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (currentEntry) {
       const guard = draftGuardsRef.current.get(currentEntry.id);
       if (guard) {
-        guard();
+        guard(() => {
+          setTabStacks((prev) => ({
+            ...prev,
+            [rootTab]: prev[rootTab].slice(0, -1),
+          }));
+        });
         return;
       }
     }

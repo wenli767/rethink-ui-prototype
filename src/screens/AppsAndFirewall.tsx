@@ -879,7 +879,8 @@ export const RulesImportScreen: React.FC<{
     rulesSig: string;
   } | null>(null);
 
-  const confirmDiscard = () => {
+  const confirmDiscard = (onProceed?: () => void) => {
+    const proceed = typeof onProceed === 'function' ? onProceed : popRoute;
     openOverlay({
       type: 'dialog',
       title: 'Discard import draft?',
@@ -891,7 +892,7 @@ export const RulesImportScreen: React.FC<{
           variant: 'danger',
           onClick: () => {
             closeTopOverlay();
-            popRoute();
+            proceed();
           },
         },
       ],

@@ -391,6 +391,7 @@ export const SegmentedChip: React.FC<{
 }> = ({ label, selected, onClick }) => (
   <button
     type="button"
+    aria-pressed={selected}
     onClick={(e) => {
       e.stopPropagation();
       onClick();

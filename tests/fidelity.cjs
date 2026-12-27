@@ -581,6 +581,70 @@ const { pathToFileURL } = require('node:url');
     await scenario('logsOff');
     assert.equal(await rows.count(),0);
     console.log('Home activity filters, timers, graph totals, layout, gestures, details and empty states passed');
+
+    // N-1: Active-tab reset must prompt without mutating stack and reset all the way to root on Discard/Apply.
+    // Guarded-parent-with-child preservation is also enforced in selectRootTab (runNext never slices stack).
+    await scenario('capturedHome');
+    await tap('Configure'); await click('Settings'); await click('Automation');
+    const autoPkg = p.getByLabel('Allowed apps',{exact:true});
+    await autoPkg.fill('org.example.dirty');
+    await tap('Configure');
+    await expectText('Discard changes?');
+    await tap('Keep editing');
+    assert.equal(await autoPkg.inputValue(),'org.example.dirty');
+    await tap('Configure');
+    await expectText('Discard changes?');
+    await tap('Discard');
+    await expectText('Protection & Routing');
+
+    // Guarded-top Blocklists reset completes via Apply (returns all the way to Configure root)
+    await click('DNS'); await click('Rethink DNS'); await click('Add server');
+    await click('Spam');
+    await tap('Configure');
+    await expectText('Save Changes');
+    await tap('Continue');
+    await expectText('Apply (RDNS Plus)');
+    await tap('Configure');
+    await expectText('Save Changes');
+    await tap('Apply');
+    await expectText('Protection & Routing');
+
+    // N-2: Preserve selected allowed/blocked decision from graph into interval & scoped networkLogs
+    await scenario('capturedHome');
+    await p.evaluate(() => {
+      const key = 'rethink_ui_proto_v1';
+      const data = JSON.parse(localStorage.getItem(key));
+      data.state.history.unshift(
+        { id:'n2-allowed', minutesAgo:2, app:3, host:'dual.example', network:'wifi', decision:'allowed', reason:'allowed', reasonId:null, bytes:120, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.50', upload:60, download:60 },
+        { id:'n2-blocked', minutesAgo:3, app:3, host:'dual.example', network:'wifi', decision:'blocked', reason:'domain rule', reasonId:null, bytes:0, kind:'connection', resolver:'r1', background:false, ip:'203.0.113.50', upload:0, download:0 }
+      );
+      localStorage.setItem(key, JSON.stringify(data));
+    });
+    await p.reload();
+    await tap('Graph view');
+    await p.locator('.activity-plot').click();
+    await tap('Blocked');
+    await p.getByRole('img',{name:/Activity grid/}).click({position:{x:313,y:86}});
+    await expectText('Activity interval');
+    assert.equal(await p.getByRole('group',{name:'Decision filter'}).getByRole('button',{name:/Blocked/i}).getAttribute('aria-pressed'),'true');
+    await p.locator('button[aria-expanded=false]').filter({hasText:'Chat'}).first().click();
+    const dualRow = p.locator('button:visible').filter({hasText:'dual.example'}).first();
+    await dualRow.waitFor({state:'visible'});
+    assert.match(await dualRow.innerText(), /blocked/i);
+    await dualRow.click();
+    await expectText('dual.example');
+    assert.equal(await p.getByRole('button',{name:'Blocked',exact:true}).getAttribute('aria-pressed'),'true');
+    await expectText('domain rule');
+    await back();
+    await p.getByRole('group',{name:'Decision filter'}).getByRole('button',{name:/Allowed/i}).click();
+    await p.locator('button[aria-expanded=false]').filter({hasText:'Chat'}).first().click();
+    const dualAllowed = p.locator('button:visible').filter({hasText:'dual.example'}).first();
+    assert.match(await dualAllowed.innerText(), /allowed/i);
+    await dualAllowed.click();
+    assert.equal(await p.getByRole('button',{name:'Allowed',exact:true}).getAttribute('aria-pressed'),'true');
+    assert.equal(await p.getByText('domain rule',{exact:true}).count(),0);
+    console.log('N-1 tab reset guards and N-2 interval decision drill-down checks passed');
+
     assert.deepEqual(issues,[]);
   } finally {
     await browser?.close();

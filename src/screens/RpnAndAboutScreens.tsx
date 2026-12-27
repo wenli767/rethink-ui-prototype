@@ -770,9 +770,10 @@ export const RpnSsidsScreen: React.FC<{ serverId: string }> = ({ serverId }) => 
 
   const isDirty = JSON.stringify(entries) !== baseSig || name.trim().length > 0;
 
-  const confirmBack = () => {
+  const confirmBack = (onProceed?: () => void) => {
+    const proceed = typeof onProceed === 'function' ? onProceed : popRoute;
     if (!isDirty) {
-      popRoute();
+      proceed();
       return;
     }
     openOverlay({
@@ -786,7 +787,7 @@ export const RpnSsidsScreen: React.FC<{ serverId: string }> = ({ serverId }) => 
           variant: 'danger',
           onClick: () => {
             closeTopOverlay();
-            popRoute();
+            proceed();
           },
         },
       ],
@@ -978,7 +979,7 @@ export const RpnSsidsScreen: React.FC<{ serverId: string }> = ({ serverId }) => 
             type="button"
             className="px-5 py-2.5 rounded-full text-sm font-medium cursor-pointer"
             style={{ color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
-            onClick={confirmBack}
+            onClick={() => confirmBack()}
           >
             Cancel
           </button>
@@ -1600,9 +1601,10 @@ export const RpnRecoveryScreen: React.FC = () => {
   const [error, setError] = useState('');
   const isDirty = code.trim().length > 0;
 
-  const confirmBack = () => {
+  const confirmBack = (onProceed?: () => void) => {
+    const proceed = typeof onProceed === 'function' ? onProceed : popRoute;
     if (!isDirty) {
-      popRoute();
+      proceed();
       return;
     }
     openOverlay({
@@ -1616,7 +1618,7 @@ export const RpnRecoveryScreen: React.FC = () => {
           variant: 'danger',
           onClick: () => {
             closeTopOverlay();
-            popRoute();
+            proceed();
           },
         },
       ],

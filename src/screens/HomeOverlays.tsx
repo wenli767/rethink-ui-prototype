@@ -553,9 +553,12 @@ export const FirewallAssistScreen: React.FC<{ initialTab?: 'apps' | 'domains' }>
 export const LogIntervalScreen: React.FC<{
   intervalIndex: number;
   blocked: boolean;
-}> = ({ intervalIndex, blocked: _initialBlocked }) => {
+}> = ({ intervalIndex, blocked: initialBlocked }) => {
   const { state, pushRoute, handleBack } = useApp();
   const [windowMode, setWindowMode] = useState<'10m' | '1h' | '24h'>('10m');
+  const [decisionFilter, setDecisionFilter] = useState<'allowed' | 'blocked'>(
+    initialBlocked ? 'blocked' : 'allowed'
+  );
   const [expandedApp, setExpandedApp] = useState<number | null>(null);
 
   const minAgoEnd = windowMode === '10m' ? Math.max(0, (143 - intervalIndex) * 10) : 0;
@@ -565,13 +568,18 @@ export const LogIntervalScreen: React.FC<{
   const [openedAt] = useState(Date.now);
   const time = (minutes: number) => new Date(openedAt - minutes * 60000)
     .toLocaleString('en-US', { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
-  const matching = useMemo(
+  const windowEvents = useMemo(
     () => state.history.filter((e) => e.minutesAgo >= minAgoEnd && e.minutesAgo < minAgoStart),
     [state.history, minAgoEnd, minAgoStart]
   );
 
-  const allowedTotal = matching.filter((e) => e.decision === 'allowed').length;
-  const blockedTotal = matching.filter((e) => e.decision === 'blocked').length;
+  const allowedTotal = windowEvents.filter((e) => e.decision === 'allowed').length;
+  const blockedTotal = windowEvents.filter((e) => e.decision === 'blocked').length;
+
+  const matching = useMemo(
+    () => windowEvents.filter((e) => e.decision === decisionFilter),
+    [windowEvents, decisionFilter]
+  );
 
   const groupedByApp = useMemo(() => {
     const map = new Map<
@@ -640,41 +648,53 @@ export const LogIntervalScreen: React.FC<{
         })}
       </div>
 
-      {/* Two equal summary boxes */}
-      <div className="grid grid-cols-2 gap-7 mx-3 my-7">
-        <div
-          className="rounded-2xl py-3 px-4 text-center"
+      {/* Two equal summary boxes (toggle active decision series) */}
+      <div className="grid grid-cols-2 gap-7 mx-3 my-7" role="group" aria-label="Decision filter">
+        <button
+          type="button"
+          aria-pressed={decisionFilter === 'allowed'}
+          onClick={() => { setDecisionFilter('allowed'); setExpandedApp(null); }}
+          className="rounded-2xl py-3 px-4 text-center cursor-pointer transition-opacity"
           style={{
-            backgroundColor: 'rgba(91, 192, 248, 0.08)',
-            border: '1px solid color-mix(in srgb, var(--accent) 45%, transparent)',
+            backgroundColor: decisionFilter === 'allowed' ? 'rgba(91, 192, 248, 0.16)' : 'rgba(91, 192, 248, 0.06)',
+            border: decisionFilter === 'allowed'
+              ? '1.5px solid var(--accent)'
+              : '1px solid color-mix(in srgb, var(--accent) 30%, transparent)',
+            opacity: decisionFilter === 'allowed' ? 1 : 0.65,
           }}
         >
           <div className="font-mono-num text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
             {allowedTotal}
           </div>
-          <div className="text-[11px] uppercase tracking-wider mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+          <div className="text-[11px] uppercase tracking-wider mt-0.5" style={{ color: decisionFilter === 'allowed' ? 'var(--accent)' : 'var(--text-secondary)' }}>
             Allowed
           </div>
-        </div>
-        <div
-          className="rounded-2xl py-3 px-4 text-center"
+        </button>
+        <button
+          type="button"
+          aria-pressed={decisionFilter === 'blocked'}
+          onClick={() => { setDecisionFilter('blocked'); setExpandedApp(null); }}
+          className="rounded-2xl py-3 px-4 text-center cursor-pointer transition-opacity"
           style={{
-            backgroundColor: 'rgba(91, 192, 248, 0.08)',
-            border: '1px solid color-mix(in srgb, var(--accent) 45%, transparent)',
+            backgroundColor: decisionFilter === 'blocked' ? 'rgba(245, 125, 146, 0.16)' : 'rgba(91, 192, 248, 0.06)',
+            border: decisionFilter === 'blocked'
+              ? '1.5px solid var(--accent-bad)'
+              : '1px solid color-mix(in srgb, var(--accent) 30%, transparent)',
+            opacity: decisionFilter === 'blocked' ? 1 : 0.65,
           }}
         >
           <div className="font-mono-num text-xl font-bold" style={{ color: 'var(--accent-bad)' }}>
             {blockedTotal}
           </div>
-          <div className="text-[11px] uppercase tracking-wider mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+          <div className="text-[11px] uppercase tracking-wider mt-0.5" style={{ color: decisionFilter === 'blocked' ? 'var(--accent-bad)' : 'var(--text-secondary)' }}>
             Blocked
           </div>
-        </div>
+        </button>
       </div>
 
       {groupedByApp.length === 0 ? (
         <div className="py-6 text-center text-sm" style={{ color: 'var(--text-secondary)' }}>
-          No activity recorded in this window.
+          No {decisionFilter} activity recorded in this window.
         </div>
       ) : (
         <div className="flex flex-col gap-1">
@@ -722,6 +742,7 @@ export const LogIntervalScreen: React.FC<{
                               tab: evt.kind === 'dns' ? 'dns' : 'network',
                               appId: evt.app,
                               host: evt.host,
+                              filterDecision: decisionFilter,
                               minAgoStart: minAgoEnd,
                               minAgoEnd: minAgoStart,
                               windowLabel: windowMode === '10m' ? '10 min' : windowMode === '1h' ? '1 hr' : '24 hr',

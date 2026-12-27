@@ -357,7 +357,8 @@ export const CustomProxyEditorScreen: React.FC<{
     forwarderAppId !== baseSnapshot.forwarderAppId ||
     assignedApps.slice().sort().join(',') !== baseSnapshot.assignedApps.slice().sort().join(',');
 
-  const confirmDiscard = () =>
+  const confirmDiscard = (onProceed?: () => void) => {
+    const proceed = typeof onProceed === 'function' ? onProceed : popRoute;
     openOverlay({
       type: 'dialog',
       title: 'Discard changes?',
@@ -369,11 +370,12 @@ export const CustomProxyEditorScreen: React.FC<{
           variant: 'danger',
           onClick: () => {
             closeTopOverlay();
-            popRoute();
+            proceed();
           },
         },
       ],
     });
+  };
 
   useDraftGuard(isDirty, confirmDiscard);
 
@@ -884,7 +886,8 @@ export const OrbotIncludeAppsScreen: React.FC = () => {
     [...draftApps].sort((a, b) => a - b).join(',') !==
     [...baseSnapshot.apps].sort((a, b) => a - b).join(',');
 
-  const confirmDiscard = () =>
+  const confirmDiscard = (onProceed?: () => void) => {
+    const proceed = typeof onProceed === 'function' ? onProceed : popRoute;
     openOverlay({
       type: 'dialog',
       title: 'Discard changes?',
@@ -896,11 +899,12 @@ export const OrbotIncludeAppsScreen: React.FC = () => {
           variant: 'danger',
           onClick: () => {
             closeTopOverlay();
-            popRoute();
+            proceed();
           },
         },
       ],
     });
+  };
 
   useDraftGuard(isDirty, confirmDiscard);
 
@@ -1448,7 +1452,8 @@ export const WgEditorScreen: React.FC<{
     keepAlive !== baseSnapshot.keepAlive ||
     lockdown !== baseSnapshot.lockdown;
 
-  const confirmDiscard = () =>
+  const confirmDiscard = (onProceed?: () => void) => {
+    const proceed = typeof onProceed === 'function' ? onProceed : popRoute;
     openOverlay({
       type: 'dialog',
       title: 'Discard changes?',
@@ -1460,11 +1465,12 @@ export const WgEditorScreen: React.FC<{
           variant: 'danger',
           onClick: () => {
             closeTopOverlay();
-            popRoute();
+            proceed();
           },
         },
       ],
     });
+  };
 
   useDraftGuard(isDirty, confirmDiscard);
 

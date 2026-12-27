@@ -864,7 +864,8 @@ export const AutomationScreen: React.FC = () => {
   const [category, setCategory] = useState('VPN');
   const isDirty = input !== baseSnapshot.input;
 
-  const confirmDiscard = () =>
+  const confirmDiscard = (onProceed?: () => void) => {
+    const proceed = typeof onProceed === 'function' ? onProceed : popRoute;
     openOverlay({
       type: 'dialog',
       title: 'Discard changes?',
@@ -876,11 +877,12 @@ export const AutomationScreen: React.FC = () => {
           variant: 'danger',
           onClick: () => {
             closeTopOverlay();
-            popRoute();
+            proceed();
           },
         },
       ],
     });
+  };
 
   useDraftGuard(isDirty, confirmDiscard);
 

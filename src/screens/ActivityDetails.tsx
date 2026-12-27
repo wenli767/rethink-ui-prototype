@@ -122,7 +122,17 @@ export function ActivityDetailsScreen() {
               logsSwiped.current = false;
               return;
             }
-            pushRoute({ name: 'networkLogs', tab: 'network', minAgoEnd: 1440, windowLabel: '24h' });
+            pushRoute({
+              name: 'networkLogs',
+              tab: 'network',
+              minAgoEnd: 1440,
+              windowLabel: '24h',
+              ...(logsPage === 0
+                ? { filterDecision: activityBlocked ? 'blocked' : 'allowed' }
+                : logsPage === 1 && firewallActive
+                ? { filterDecision: topAppsBlocked ? 'blocked' : 'allowed' }
+                : {}),
+            });
           }}
         >
           {logsPage === 0 && (
