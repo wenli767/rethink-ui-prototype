@@ -127,7 +127,7 @@ export const ProxySettingsScreen: React.FC = () => {
         <SettingsCard>
           <SettingsRow
             icon="ic_wireguard_icon"
-            title="Setup WireGuard"
+            title="WireGuard"
             description={
               wgEnabled.length > 0
                 ? `${wgEnabled.length} of ${state.profiles.length} profile(s) active (${state.wireguardMode})`
@@ -145,7 +145,7 @@ export const ProxySettingsScreen: React.FC = () => {
           <SettingsCard>
             <SettingsRow
               icon="ic_orbot"
-              title="Setup Orbot"
+              title="Orbot"
               description={orbotDescription}
               trailing={
                 <span className="shrink-0 flex items-center" style={{ color: 'var(--text-secondary)' }}>
