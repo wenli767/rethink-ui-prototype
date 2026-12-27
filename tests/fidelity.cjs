@@ -421,9 +421,11 @@ const { pathToFileURL } = require('node:url');
     await p.getByRole('button',{name:/Logs ›/}).click();
     assert.equal(await p.locator('input:visible').first().inputValue(),'rpn:mx');
     await back();
-    // SSID editor is available only after enabling Wi-Fi-only automation for this server.
-    await sw('Wi-Fi only').click();
-    assert.equal(await sw('Wi-Fi only').getAttribute('aria-checked'),'true');
+    // SSID editor is available only with Wi-Fi-only automation enabled.
+    if (await sw('Wi-Fi only').getAttribute('aria-checked') !== 'true') {
+      await sw('Wi-Fi only').click();
+      await p.waitForFunction(() => document.querySelector('[aria-label="Wi-Fi only"]')?.getAttribute('aria-checked') === 'true');
+    }
     await tap('Edit SSIDs');
     const ssid = activeView().getByPlaceholder('Enter Wi-Fi identifier (SSID)').filter({visible:true}).first();
     await ssid.fill('Lab'); await tap('Add SSID'); await tap('Cancel');
