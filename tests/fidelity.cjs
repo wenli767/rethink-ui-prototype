@@ -301,15 +301,15 @@ if (output) fs.mkdirSync(output, {recursive:true});
     console.log('Remote and local blocklist scopes, draft rollback, Apply and WireGuard profile round trip passed');
 
     await scenario('capturedHome'); await tap('Configure'); await click('Proxy');
-    await p.getByRole('button',{name:/Setup Orbot/}).click();
+    await p.getByRole('button',{name:/Orbot/}).click();
     await expectText('Install Orbot?'); await tap('Dismiss'); await back();
 
     await scenario('noTunnel'); await tap('Configure'); await click('Proxy');
-    await p.getByRole('button',{name:/Setup Orbot/}).click();
+    await p.getByRole('button',{name:/Orbot/}).click();
     await expectText('Start Rethink to proceed.'); await back();
 
     await scenario('running'); await tap('Configure'); await click('Proxy');
-    await p.getByRole('button',{name:/Setup Orbot/}).click();
+    await p.getByRole('button',{name:/Orbot/}).click();
     await expectText('One-click Tor-as-a-Proxy (Orbot) setup.');
     await p.getByRole('button',{name:/Add \/ Remove/}).click();
     const initiallyAssigned = (await state()).proxies.find(proxy=>proxy.type==='Orbot').assignedApps ?? [];
@@ -338,7 +338,7 @@ if (output) fs.mkdirSync(output, {recursive:true});
 
     await scenario('proxyLockdown'); await tap('Configure'); await click('Proxy');
     assert.equal((await state()).network.wgGlobalLockdown,true);
-    await p.getByRole('button',{name:/Setup Orbot/}).click();
+    await p.getByRole('button',{name:/Orbot/}).click();
     await expectText('Proxy Lockdown is enabled. Orbot cannot be changed.');
     await back(); await click('Anti-censorship');
     const modeBeforeLockdown = (await state()).preferences.antiCensorshipMode;
