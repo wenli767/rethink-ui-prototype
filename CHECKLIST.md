@@ -2,6 +2,12 @@
 
 **Next — Implementer (AI Studio).** Fix A-1 through A-5 and A-7. Add regression tests in `tests/fidelity.cjs`, then sync source, tests and checklist to main. Do not rebuild or commit `rethink-standalone.html`: GitHub Actions builds and tests the fresh candidate, commits the exact tested HTML separately only if it differs from main, and publishes that same artifact to Pages. Reviewer verifies the Actions run, generated-file commit and deployed preview. Keep the five-tab design, offline simulation and internal version `1.5.0`. A-6 is optional. P-1 needs a handset check. No formal release.
 
+## Build automation · verified 2026-12-27
+
+[GitHub Actions run #19](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52175196344) passed all three jobs. The workflow installed locked dependencies, passed type checking and the production build, and ran the existing Chromium suite against the **freshly generated candidate**. Candidate SHA-256: `329eeed5475814b81c45a067ab245b755ade3ed86eec44b93d3a28f0c78b5413`.
+
+The synchronization job verified the artifact and confirmed main already contained that exact file, so it correctly made no redundant bot commit. The changed-artifact bot-commit path has not yet been exercised. The Pages job confirmed the main standalone and `gh-pages/index.html` were identical (Git blob `f6be71f20e2551cc5e7d3f46f9a1e3f116860188`) and successfully requested a Pages rebuild; GitHub returned the build request as queued, so final Pages service completion was not independently confirmed.
+
 ## v1.6 follow-up · Needs implementation
 
 **Review evidence · 2026-12-27 · [8eaeec4](https://github.com/wenli767/rethink-ui-prototype/commit/8eaeec4d37aae68c2b958949062e7384ac9f3d4e).** Type checking, clean build and the existing Chromium suite passed. The rebuilt file, committed standalone and live Pages HTML matched byte for byte (Git blob `f6be71f20e2551cc5e7d3f46f9a1e3f116860188`). Additional checks at 390 × 780 reproduced the failures below. The existing suite misses these cases.
