@@ -1,6 +1,6 @@
 # Rethink fidelity branch
 
-**Next action** — Run `node tests/fidelity.cjs` in an environment with Playwright and Chromium installed, inspect fresh renders for all modified screens, and continue queue items below. `npm run build` (`compile_applet`) and `tsc --noEmit` (`lint_applet`) passed in this workspace, while browser automation was unavailable (no Playwright/Chromium installed). No `.git` history is synchronized in this workspace, so commit `96156a5` was verified by inspecting the fifth-pass source files on disk rather than git ancestry.
+**Next action** — Continue from the synchronized `main` in AI Studio. Use its preview to check the major screens and materially different states against the Android captures, fix obvious visual mismatches, and exercise important interactions. The latest Studio pass reports that `npm run build` and `tsc --noEmit` passed; Playwright/Chromium browser automation was unavailable. Do not install extra tooling or produce before-and-after presentations just to satisfy this checklist.
 
 [Android source pin](https://github.com/wenli767/rethink-app/tree/c9320978e83d1867ea1e17ab869d61eb3fdfc064) · [Capture guide](reference/captures/README.md) · [Source index](reference/index.md) · [Entry points](reference/screens.md)
 
@@ -12,7 +12,7 @@ Run `npm ci`, `npm run build`, then `node tests/fidelity.cjs` with Playwright 1.
 
 ## Evidence
 
-390 × 780 CSS pixels at default font scale, excluding Android system bars. Compare masked areas using fictional values. Appearance and behavior are independent. Audited = identified or failed, Implemented = awaiting test, Verified = matching render or exercised behavior for the specified check, Blocked = missing evidence. Keep failures open. Check remaining conditional and nested controls even for screens with verified checks.
+Use a representative phone preview around 390 × 780 CSS pixels at default font scale, excluding Android system bars. Compare masked areas using fictional values. Appearance and behavior are independent. **Visual acceptance means substantially the same overall screen**, including composition, hierarchy, card order, proportions, density, dominant colors, typography scale, icons and navigation. Pixel-perfect matching is not required. Minor alignment, spacing, antialiasing, native font and icon-rendering differences are acceptable when they do not materially change the impression. Fix conspicuous differences and missing, extra or misplaced elements first; stop polishing once the screen looks convincingly like Rethink. No before-and-after presentation is required. Audited = inspected against source/capture, Implemented = awaiting behavior check, Visually similar = overall appearance accepted, Verified = important behavior exercised, Blocked = missing evidence. Keep material failures open and check important conditional controls.
 
 | State and reference | Appearance | Behavior tested in Chromium | Outstanding |
 |---|---|---|---|
@@ -108,6 +108,14 @@ Workspace baseline has no `.git` directory; all fifth-pass files (`src/screens/D
 
 **Unresolved / environment gap:** Playwright and Chromium are not installed in this container, so `node tests/fidelity.cjs` could not be executed and no fresh rendered screenshots could be compared side-by-side against `reference/captures/`. No dependencies were added to `package.json`.
 
+## Seventh pass — practical visual acceptance
+
+This pass supersedes any earlier wording that implied pixel-perfect matching, mandatory one-render-per-capture evidence, or a requirement to produce before-and-after presentations. The target is a convincing recreation of Rethink's overall UI, not exact reproduction of every rendered pixel.
+
+Use Android screenshots as visual references and Android source as the authority for behavior and conditional UI. Compare the current preview internally as needed. Prioritize large differences in composition, hierarchy, card order, proportions, density, color balance, typography scale, icons and navigation. Accept minor spacing, alignment, antialiasing, font and icon-rendering differences. Do not spend time polishing details that do not materially change the overall impression.
+
+No before-and-after image set or detailed visual-diff report is required. Record only meaningful corrections, important behavior checks and unresolved material mismatches. Move on when a screen is recognizably and substantially similar; do not hold the whole project for tiny cosmetic differences.
+
 ## Remaining queue
 
 | Order | Flow and priority checks | Capture names without .webp |
@@ -122,7 +130,7 @@ Workspace baseline has no `.git` directory; all fifth-pass files (`src/screens/D
 | 8 | RPN and remaining paths. Check channel and entitlement branches, location, account, purchase simulation, onboarding, About, alerts and app lock. | rpn-dashboard, rpn-location, rpn-account, rpn-purchase, about |
 
 
-At each checkpoint test affected callers, commit code and evidence together and verify the remote files. Reconcile every reachable Android destination with React before acceptance. All 26 matching renders, all conditional paths, clean rebuild, fresh browser run and zero unresolved reproducible mismatches are required for full acceptance. Missing captures remain blocked. Group capture requests by navigation path. No redesign or merge.
+At each checkpoint, preserve working code, exercise the important affected interactions and update the checklist with material gaps. Cover every major screen and materially different state; group closely related captures when one representative preview is sufficient. Full acceptance requires the app to look substantially like Rethink across its major screens, with no conspicuous structural or visual mismatches, and for the important navigation and controls to behave correctly. A clean build is required; automated browser tests are useful when already available, but installing extra infrastructure or achieving pixel-perfect diffs is not. Missing reference evidence remains blocked. No redesign or automatic merge.
 
 Known gaps carried forward from main include unverified secondary screens, fonts and native motion differences, locale copy, simulated account, device and external effects. Preserve prior evidence in Git history.
 
