@@ -76,7 +76,7 @@ jobs:
       pages: write
       id-token: write
     environment:
-      name: github-pages
+      name: prototype-preview
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Publish to GitHub Pages
