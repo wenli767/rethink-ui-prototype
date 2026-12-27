@@ -1440,9 +1440,9 @@ export const AboutScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <div className="rethink-scroll pb-24 pt-6">
+      <div className="rethink-scroll pb-24 pt-5">
         {/* Left-aligned spaced wordmark matching about.webp */}
-        <div className="flex flex-col items-start px-5 pb-6 text-left">
+        <div className="flex flex-col items-start px-5 pb-4 text-left">
           <div
             className="font-medium select-none"
             style={{
@@ -1462,7 +1462,7 @@ export const AboutScreen: React.FC = () => {
 
         {/* Intro card with verbatim copy and Manage RPN outlined button */}
         <SettingsCard>
-          <div className="px-7 pt-9 pb-8 space-y-7">
+          <div className="px-7 pt-8 pb-7 space-y-6">
             <div className="text-[16.5px] leading-[1.5]" style={{ color: 'var(--text-primary)' }}>
               Rethink is the easiest way to monitor app activity, circumvent Internet censorship, and firewall apps on your Android device.
             </div>
@@ -1488,7 +1488,7 @@ export const AboutScreen: React.FC = () => {
         </SettingsCard>
 
         {/* Paired Telegram / Bug report outlined pill buttons with exact icons */}
-        <div className="grid grid-cols-2 gap-3.5 px-4 mt-8">
+        <div className="grid grid-cols-2 gap-3.5 px-4 mt-6">
           <div className="flex flex-col items-center">
             <button
               type="button"
@@ -1527,7 +1527,7 @@ export const AboutScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className="px-4 pt-12">
+        <div className="px-4 pt-11">
           <div
             className="text-[14.5px] font-medium mb-3 pl-12"
             style={{ color: 'var(--accent)' }}
@@ -1537,7 +1537,7 @@ export const AboutScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => showToast('Checking for updates (simulated — up to date)')}
-            className="w-full py-4 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
+            className="w-full py-3.5 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
           >
             <Icon name="ic_update" size={24} color="var(--text-secondary)" />
             <span className="text-[16px]" style={{ color: 'var(--text-primary)' }}>
@@ -1547,7 +1547,7 @@ export const AboutScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => showToast('Contributors (simulated preview)')}
-            className="w-full py-4 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
+            className="w-full mt-3 py-4 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
           >
             <Icon name="ic_authors" size={24} color="var(--text-secondary)" />
             <span className="text-[16px]" style={{ color: 'var(--text-primary)' }}>

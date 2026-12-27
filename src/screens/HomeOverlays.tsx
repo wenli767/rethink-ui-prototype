@@ -690,39 +690,41 @@ export const LogIntervalSheet: React.FC<{
           No activity recorded in this window.
         </div>
       ) : (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col">
           {groupedByApp.map((group) => {
             const expanded = expandedApp === group.appId;
             return (
-              <div
-                key={group.appId}
-                className="rounded-xl overflow-hidden"
-                style={{ backgroundColor: 'var(--surface-variant)' }}
-              >
+              <div key={group.appId}>
                 <button
                   type="button"
-                  aria-expanded={expanded} onClick={() => setExpandedApp(expanded ? null : group.appId)}
-                  className="w-full flex items-center gap-3 p-3 text-left cursor-pointer"
+                  aria-expanded={expanded}
+                  onClick={() => setExpandedApp(expanded ? null : group.appId)}
+                  className="w-full flex items-center gap-3 px-1 py-2.5 min-h-[56px] text-left cursor-pointer active:opacity-75"
                 >
                   <AppIconBadge name={group.name} appId={group.appId} size={36} rounded="squircle" />
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                    <div className="text-[15px] font-normal truncate" style={{ color: 'var(--text-primary)' }}>
                       {group.name}
                     </div>
-                    <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                    <div className="text-[12px] leading-tight mt-0.5" style={{ color: 'var(--text-secondary)' }}>
                       {group.count} connections
                     </div>
                   </div>
                   <span
-                    className="text-[13px] font-bold font-mono-num shrink-0"
+                    className="text-[13.5px] font-bold font-mono-num shrink-0"
                     style={{ color: group.blocked > group.allowed ? 'var(--accent-bad)' : 'var(--accent)' }}
                   >
                     {group.count}
                   </span>
-                  <Icon name="ic_arrow_down_small" size={16} color="var(--text-secondary)" />
+                  <Icon
+                    name="ic_arrow_down_small"
+                    size={13}
+                    color="var(--text-secondary)"
+                    className={`shrink-0 transition-transform duration-150 ${expanded ? 'rotate-180' : ''}`}
+                  />
                 </button>
                 {expanded && (
-                  <div className="px-3 pb-3 space-y-1.5" style={{ borderTop: '1px solid var(--divider)' }}>
+                  <div className="pl-12 pr-2 pb-2 space-y-1">
                     {group.events.slice(0, 5).map((evt) => (
                       <button
                         key={evt.id}

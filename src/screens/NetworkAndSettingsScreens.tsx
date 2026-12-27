@@ -22,7 +22,7 @@ export const TunnelSettingsScreen: React.FC = () => {
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       <button className="sr-only focus:not-sr-only" onClick={popRoute}>Back</button>
-      <div className="rethink-scroll pt-2 pb-8">
+      <div className="rethink-scroll pt-0 pb-8">
         <div className="flex items-center justify-between pr-4">
           <GroupLabel>Network</GroupLabel>
           <button
@@ -53,14 +53,14 @@ export const TunnelSettingsScreen: React.FC = () => {
           </button>
         </div>
 
-        <SettingsCard radius={12} paddingVertical={10}>
+        <SettingsCard radius={12} paddingVertical={4}>
           <SettingsRow
             icon="ic_no_network"
             title="Stall on network loss"
             description={<>When enabled, Rethink stalls all data when no connectivity is available, like in <em>Airplane Mode.</em></>}
-            rowClassName="px-4 py-[24px]"
+            rowClassName="px-4 py-[15px]"
             titleStyle={{ fontSize: 17.5 }}
-            descriptionStyle={{ fontSize: 16, lineHeight: 1.38 }}
+            descriptionStyle={{ fontSize: 16, lineHeight: 1.3 }}
             textContainerClassName="pr-3"
             trailing={
               <SettingsSwitch
@@ -69,14 +69,14 @@ export const TunnelSettingsScreen: React.FC = () => {
               />
             }
           />
-          <div style={{ height: 1, marginLeft: 56, marginRight: 16, marginTop: 4, marginBottom: 4, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_allow_bypass"
             title="Enable network visibility"
             description="Allow requesting apps to access all available networks. These apps may bypass Rethink's VPN tunnel on-demand. Some audio/video conference apps like Zoom and Meet may require this to function properly."
-            rowClassName="px-4 py-[24px]"
+            rowClassName="px-4 py-[15px]"
             titleStyle={{ fontSize: 17.5 }}
-            descriptionStyle={{ fontSize: 16, lineHeight: 1.38 }}
+            descriptionStyle={{ fontSize: 16, lineHeight: 1.3 }}
             textContainerClassName="pr-3"
             trailing={
               <SettingsSwitch
@@ -85,14 +85,14 @@ export const TunnelSettingsScreen: React.FC = () => {
               />
             }
           />
-          <div style={{ height: 1, marginLeft: 56, marginRight: 16, marginTop: 4, marginBottom: 4, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_private_network"
             title="Do not route Private IPs"
             description="Exclude LAN, loopback, broadcast, and link-local routes from Rethink's VPN tunnel."
-            rowClassName="px-4 py-[24px]"
+            rowClassName="px-4 py-[15px]"
             titleStyle={{ fontSize: 17.5 }}
-            descriptionStyle={{ fontSize: 16, lineHeight: 1.38 }}
+            descriptionStyle={{ fontSize: 16, lineHeight: 1.3 }}
             textContainerClassName="pr-3"
             trailing={
               <SettingsSwitch
@@ -101,16 +101,16 @@ export const TunnelSettingsScreen: React.FC = () => {
               />
             }
           />
-          <div style={{ height: 1, marginLeft: 56, marginRight: 16, marginTop: 4, marginBottom: 4, backgroundColor: 'var(--divider)' }} />
+          <div style={{ height: 1, marginLeft: 56, marginRight: 16, backgroundColor: 'var(--divider)' }} />
           <SettingsRow
             icon="ic_ip_network"
             title="Do not route carrier IPs"
             badge="NEW"
             badgeTop
             description="Exclude the Wi-Fi calling IP ranges of your SIM carrier from Rethink's VPN tunnel."
-            rowClassName="px-4 py-[24px]"
+            rowClassName="px-4 py-[15px]"
             titleStyle={{ fontSize: 17.5 }}
-            descriptionStyle={{ fontSize: 16, lineHeight: 1.38 }}
+            descriptionStyle={{ fontSize: 16, lineHeight: 1.3 }}
             textContainerClassName="pr-3"
             trailing={
               <SettingsSwitch

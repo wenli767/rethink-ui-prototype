@@ -120,6 +120,36 @@ export function buildScenarioState(scenarioName: string): SimulationState {
         download: 0,
       });
     }
+    const recentAllowedCounts: [number, number][] = [
+      [1, 6], // Reader -> 10 total (7 allowed, 3 blocked -> blue)
+      [2, 5], // Maps -> 9 total (6 allowed, 3 blocked -> blue)
+      [4, 4], // Music -> 7 total (5 allowed, 2 blocked -> blue)
+      [3, 1], // Chat -> 5 total (2 allowed, 3 blocked -> pink)
+      [7, 2], // Notes -> 4 total (2 allowed, 2 blocked -> blue)
+    ];
+    let allowedIdx = 0;
+    for (const [appId, count] of recentAllowedCounts) {
+      for (let k = 0; k < count; k++) {
+        history.unshift({
+          id: 'recent-allowed-' + allowedIdx,
+          app: appId,
+          minutesAgo: allowedIdx % 8,
+          host: `service${allowedIdx}.example`,
+          network: allowedIdx % 3 === 0 ? 'mobile' : 'wifi',
+          decision: 'allowed',
+          bytes: 1024 + allowedIdx * 128,
+          kind: 'connection',
+          reason: 'allowed',
+          reasonId: null,
+          background: false,
+          ip: '198.51.100.' + (10 + allowedIdx),
+          upload: 256,
+          download: 768 + allowedIdx * 128,
+          rpnServer: appId % 2 ? 'us' : 'mx',
+        });
+        allowedIdx += 1;
+      }
+    }
   }
   if (!apps.some(app => app.packageName === 'com.celzero.bravedns')) {
     apps.push({ id: 100, name: 'Rethink', packageName: 'com.celzero.bravedns', wifi: true, mobile: true,
