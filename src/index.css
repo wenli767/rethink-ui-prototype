@@ -197,7 +197,6 @@ body,
 @keyframes rethink-sheet-up {
   from {
     transform: translateY(24px);
-    opacity: 0.75;
   }
   to {
     transform: translateY(0);
@@ -213,3 +212,18 @@ body,
   animation: rethink-fade-in 150ms ease-out;
 }
 
+
+/* Dim the entire viewport once, including the tab bar. Only the active
+   layer paints a scrim, even when a second decision covers a sheet. */
+.modal-layer {
+  background-color: var(--scrim);
+  overscroll-behavior: contain;
+}
+.modal-layer[inert],
+[inert] .modal-layer {
+  background-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-up { animation: none; }
+}

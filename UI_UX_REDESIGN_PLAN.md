@@ -21,6 +21,8 @@ Record results for both versions. Note unsupported tasks explicitly. Avoid claim
 
 ## 3. Iterate by task
 
+Follow the [v1.6 navigation plan](Rethink_UI_v1.6_Navigation_Plan.md) for the v1.5 audit, page assignments, bottom sheets, standardized controls and acceptance checks. The [handoff](CHECKLIST.md) tracks which changes have reached the standalone build.
+
 Use findings to refine Home, then prioritize connected workflows across Apps, Firewall, DNS, VPN and Proxy, Network, logs and settings. Preserve advanced paths. Keep each change small enough to evaluate independently. Maintain one offline HTML build and use [local checks](verification/README.md). No recurring screenshot jobs or generated image sets.
 
 ## 4. Share a design proposal when approved

@@ -1,6 +1,14 @@
 # Rethink UI · current handoff
 
-**Next — Owner.** Review the v1.5 Home design using the [standalone file](rethink-standalone.html) and identify the next change. Native implementation and upstream contact are pending.
+**Next — Implementer.** Implement step 1 of the [v1.6 navigation plan](Rethink_UI_v1.6_Navigation_Plan.md) in the synced workspace. Start with tab histories, the persistent shell and visible child headers. Keep the sheet fixes below.
+
+## v1.6 · Navigation in progress
+
+**Reviewed and fixed.** Audited the v1.5 route and layer inventory at `86195c1`. Shared sheets now dim the entire viewport once, isolate background controls and provide ×, drag, outside dismissal and Back. Large sheets leave a visible strip of background. Back from Orbot's app picker returns to Orbot. The [plan](Rethink_UI_v1.6_Navigation_Plan.md) records the technical review and page-by-page controls.
+
+**Verified locally.** Clean dependency install, type checking, build, byte comparison and the expanded standalone Chromium suite passed on HTML blob `55f2fa1a4d6985f1a90acf0853d01af64c4a85ba`. Checked all three theme scrims, one active tint, inert tabs, focus restoration, touch and keyboard exits and the Orbot return path. Additional reduced-motion checks covered 320 × 568, 390 × 780, 780 × 360 and 800 × 900. No screenshots generated.
+
+**Needs implementation.** Steps 1–4 remain open, including tab persistence, page conversions, draft semantics and final owner review. The standalone still carries the v1.5 version label during this first change. No v1.6 release, Android changes, native verification or upstream submission yet.
 
 ## v1.5 · Home activity
 

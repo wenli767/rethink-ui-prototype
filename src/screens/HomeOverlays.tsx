@@ -65,7 +65,7 @@ export const HomeModeSheet: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   };
 
   return (
-    <BottomSheet onClose={onClose}>
+    <BottomSheet label="Choose mode" onClose={onClose}>
       <div className="relative flex items-center justify-center mb-4 pt-1">
         <div
           className="font-medium text-center"
@@ -351,7 +351,7 @@ export const FirewallAssistSheet: React.FC<{ onClose: () => void; initialTab?: '
   };
 
   return (
-    <BottomSheet fullHeight={running && state.logging} onClose={onClose}>
+    <BottomSheet label="Recently Blocked" onClose={onClose}>
       {/* Header matching blocked-apps.webp / blocked-domains.webp */}
       <div className="flex items-center gap-3 mb-4 pt-1">
         <div
@@ -611,7 +611,7 @@ export const LogIntervalSheet: React.FC<{
   }, [matching, state.apps]);
 
   return (
-    <BottomSheet fullHeight onClose={onClose}>
+    <BottomSheet label="Activity interval" onClose={onClose}>
       <div
         className="text-[15px] text-left font-normal pt-2 pb-4"
         style={{ color: 'var(--text-secondary)' }}

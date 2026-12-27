@@ -144,12 +144,30 @@ const { pathToFileURL } = require('node:url');
     await scenario('alternateHome');
     await settle('home-allowed-alt');
     await scenario('capturedHome');
+    const checkScrim = async theme => {
+      const layers = await p.locator('[data-dismiss-layer]:visible').evaluateAll(nodes => nodes.map(el => ({
+        color: getComputedStyle(el).backgroundColor,
+        covers: el.offsetWidth === innerWidth && el.offsetHeight === innerHeight,
+        inactive: !!el.closest('[inert]'),
+      })));
+      const alpha = {light:0.38, dark:0.62, black:0.72}[theme];
+      assert.deepEqual(layers.at(-1),{color:`rgba(0, 0, 0, ${alpha})`,covers:true,inactive:false});
+      for (const layer of layers.slice(0,-1)) {
+        assert.ok(layer.inactive);
+        assert.equal(layer.color,'rgba(0, 0, 0, 0)');
+      }
+      const panel = p.locator('[data-sheet]:visible [role=dialog]').last();
+      assert.ok((await panel.boundingBox()).y >= 47);
+      assert.ok(await panel.evaluate(el => el.contains(document.activeElement)));
+    };
     await tap('Protection modes'); await settle('home-mode');
+    await checkScrim('dark');
     assert.equal(await p.locator('[role=dialog] button:disabled').count(),3); await back();
     await tap('Graph view');
     await p.locator('.activity-plot').click();
     await p.getByRole('img',{name:/Activity grid/}).click({position:{x:313,y:86}});
     await settle('home-interval');
+    await checkScrim('dark');
     await p.locator('button[aria-expanded=false]').first().click();
     await p.locator('button[aria-expanded=true]').first().click(); await tap('1 hr'); await tap('24 hr'); await back();
     await back();
@@ -322,6 +340,11 @@ const { pathToFileURL } = require('node:url');
     await scenario('running'); await tap('Configure'); await click('Proxy');
     await p.getByRole('button',{name:/Orbot/}).click();
     await expectText('One-click Tor-as-a-Proxy (Orbot) setup.');
+    await p.getByRole('button',{name:/Add \/ Remove/}).click();
+    await checkScrim('dark');
+    await back();
+    await expectText('One-click Tor-as-a-Proxy (Orbot) setup.');
+    assert.equal(await p.locator('[data-sheet]:visible').count(),1);
     await p.getByRole('button',{name:/Add \/ Remove/}).click();
     const initiallyAssigned = (await state()).proxies.find(proxy=>proxy.type==='Orbot').assignedApps ?? [];
     for (const appId of initiallyAssigned) {
@@ -531,6 +554,22 @@ const { pathToFileURL } = require('node:url');
     for (const theme of ['light','black','dark']) {
       await demo(); await tap(theme); await back();
       assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
+      await tap('Protection modes');
+      await p.clock.runFor(250);
+      await checkScrim(theme);
+      assert.ok(await p.locator('nav').evaluate(el => el.inert));
+      assert.equal((await btn('Close').boundingBox()).width,48);
+      if (theme === 'light') await tap('Close');
+      if (theme === 'black') await p.touchscreen.tap(30,15);
+      if (theme === 'dark') {
+        const handle = await p.locator('[data-sheet-handle]').boundingBox();
+        for (const [type,dy] of [['touchStart',0],['touchMove',40],['touchMove',92],['touchEnd',null]]) {
+          await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:dy===null?[]:[{x:195,y:handle.y+24+dy}]});
+        }
+      }
+      await p.locator('[data-sheet]').waitFor({state:'detached'});
+      assert.ok(await btn('Protection modes').evaluate(el => document.activeElement === el));
+      assert.equal(await p.locator('[inert]').count(),0);
       await tap('Graph view');
       const colors = await p.evaluate(()=>['.activity-graph .allowed','.activity-graph .blocked','.activity-categories [aria-pressed=true]'].map(s=>getComputedStyle(document.querySelector(s)).color));
       assert.equal(new Set(colors).size,3);

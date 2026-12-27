@@ -927,7 +927,7 @@ export const SummaryStatsFilterSheet: React.FC<{ onClose: () => void }> = ({ onC
   };
 
   return (
-    <BottomSheet onClose={onClose}>
+    <BottomSheet label="Filter sections" onClose={onClose}>
       <div className="pt-1">
         <div className="flex items-center">
           <span style={{ color: 'var(--text-primary)' }} className="shrink-0 flex items-center">

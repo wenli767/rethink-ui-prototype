@@ -10,6 +10,10 @@ Use this interactive simulation to improve Rethink for two audiences. The [indep
 - Consult the [pinned Android source](reference/index.md) and [Android references](reference/captures/README.md) for behavior. Keep website, Play and F-Droid paths distinct. Preserve license notices. Document unsupported native behavior before porting it.
 - Use fictional local data and assets. Simulate permissions, accounts, purchases and networking. Never request device access, use real user data, execute Kotlin, embed reference images or contact live services.
 
+## Navigation direction
+
+Keep the five primary destinations reachable across ordinary pages so users can change tasks without losing their place. Child pages get a visible Back arrow. Short choices open a sheet with a single dimmed backdrop, a visible Close button and optional gestures. Reserve dialogs for decisions and warnings. The [v1.6 plan](Rethink_UI_v1.6_Navigation_Plan.md) maps the exceptions and return paths.
+
 ## Delivery and acceptance
 
 The only generated deliverable is [rethink-standalone.html](rethink-standalone.html). Build it locally, test the actual file and commit it with its source. Screenshot workflows are retired. Preserve the original evidence in its tags.

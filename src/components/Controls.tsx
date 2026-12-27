@@ -1,4 +1,5 @@
 import React from 'react';
+import { useApp } from '../store/useAppState';
 import { Icon } from './Icon';
 
 export const AppTopBar: React.FC<{
@@ -230,47 +231,93 @@ export const SettingsRow: React.FC<{
   );
 };
 
+// Some sheets live inside a page, others beside <main>. Disable the background
+// along either path and keep the previous layer mounted for a one-step return.
+function useModalLayer() {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const { routeStack, demoOpen } = useApp();
+  React.useLayoutEffect(() => {
+    const layer = ref.current;
+    if (!layer || demoOpen || !layer.getClientRects().length) return;
+    const opener = document.activeElement;
+    const background: HTMLElement[] = [];
+    for (let node: HTMLElement | null = layer; node && node.id !== 'root'; node = node.parentElement) {
+      for (const el of Array.from(node.parentElement?.children ?? [])) {
+        if (!(el instanceof HTMLElement) || el === node || el.inert) continue;
+        // A subsequently mounted modal owns its own focus and dismissal.
+        if (el.matches('[data-dismiss-layer]') && (node.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        el.inert = true;
+        background.push(el);
+      }
+    }
+    layer.querySelector<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true });
+    return () => {
+      for (const el of background) el.inert = false;
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [routeStack, demoOpen]);
+  return ref;
+}
+
 export const BottomSheet: React.FC<{
-  fullHeight?: boolean;
-  title?: string;
   onClose: () => void;
   children: React.ReactNode;
-}> = ({ title, onClose, children, fullHeight }) => (
-  <div
-    className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in"
-    style={{ backgroundColor: 'var(--scrim)' }}
-    data-dismiss-layer
-    onClick={onClose}
-  >
+} & ({ title: string; label?: never } | { label: string; title?: never })> = ({ title, label, onClose, children }) => {
+  const layer = useModalLayer();
+  const drag = React.useRef<{ id: number; x: number; y: number } | null>(null);
+  return (
     <div
-      role="dialog" aria-modal="true"
-      className={`w-full max-w-[600px] flex flex-col overflow-hidden animate-sheet-up ${fullHeight ? 'h-full' : 'max-h-[94vh]'}`}
-      style={{
-        backgroundColor: 'var(--surface-container)',
-        borderTopLeftRadius: fullHeight ? 0 : 20,
-        borderTopRightRadius: fullHeight ? 0 : 20,
-        borderTop: '1px solid var(--border-subtle)',
-      }}
-      onClick={(e) => e.stopPropagation()}
+      ref={layer}
+      className="modal-layer fixed inset-0 z-50 flex items-end justify-center"
+      data-dismiss-layer
+      data-sheet
+      onClick={onClose}
     >
-      <div className="flex justify-center pt-2.5 pb-1 shrink-0">
-        <div
-          className="rounded-full"
-          style={{ width: 36, height: 4, backgroundColor: 'var(--border)' }}
-        />
-      </div>
-      {title && (
-        <div
-          className="px-5 pt-2 pb-3 font-medium shrink-0"
-          style={{ fontSize: 18, color: 'var(--text-primary)' }}
-        >
-          {title}
+      <div
+        role="dialog" aria-modal="true" aria-label={title ?? label} tabIndex={-1}
+        className="w-full max-w-[600px] flex flex-col overflow-hidden animate-sheet-up outline-none rounded-t-[20px]"
+        style={{
+          maxHeight: 'min(94dvh, 100dvh - 48px)',
+          backgroundColor: 'var(--surface-container)',
+          borderTop: '1px solid var(--border-subtle)',
+        }}
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="relative flex items-center justify-center h-12 shrink-0">
+          <div
+            data-sheet-handle
+            className="flex h-full w-28 touch-none cursor-grab items-center justify-center"
+            onPointerDown={e => {
+              if (!e.isPrimary || e.button !== 0) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+            }}
+            onLostPointerCapture={() => { drag.current = null; }}
+            onPointerUp={e => {
+              const start = drag.current;
+              if (!start || start.id !== e.pointerId) return;
+              drag.current = null;
+              const dy = e.clientY - start.y;
+              if (dy >= 64 && dy > Math.abs(e.clientX - start.x)) onClose();
+            }}
+          >
+            <div className="rounded-full w-9 h-1 bg-[var(--border)]" />
+          </div>
+          <button type="button" aria-label="Close" onClick={onClose}
+            className="absolute right-1 flex items-center justify-center size-12 rounded-full cursor-pointer active:opacity-70">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6L18 18M6 18L18 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
         </div>
-      )}
-      <div className="rethink-scroll px-4 pb-6">{children}</div>
+        <div className="rethink-scroll px-4 pb-6">
+          {title && <div className="px-1 pb-3 font-medium text-[18px] break-words">{title}</div>}
+          {children}
+        </div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const ModalDialog: React.FC<{
   title: string;
@@ -280,13 +327,13 @@ export const ModalDialog: React.FC<{
   actions: { label: string; variant?: 'primary' | 'danger' | 'neutral'; onClick: () => void }[];
 }> = ({ title, message, dismissible = true, onDismiss, actions }) => (
   <div
-    className="fixed inset-0 z-[60] flex items-center justify-center p-6 animate-fade-in"
-    style={{ backgroundColor: 'var(--scrim)' }}
+    ref={useModalLayer()}
+    className="modal-layer fixed inset-0 z-[60] flex items-center justify-center p-6"
     data-dismiss-layer
     onClick={() => dismissible && onDismiss()}
   >
     <div
-      role="dialog"
+      role="dialog" tabIndex={-1} aria-label={title}
       aria-modal="true"
       className="w-full max-w-[340px] rounded-[24px] p-5"
       style={{

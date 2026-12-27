@@ -656,7 +656,7 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
 
   return (
     <>
-      <BottomSheet onClose={onClose}>
+      <BottomSheet label="Orbot" onClose={onClose}>
         <div className="px-4 pb-4">
           <div className="flex items-center justify-center gap-3 pt-2 pb-4">
             <button
@@ -736,58 +736,46 @@ export const OrbotBottomSheet: React.FC<{ onClose: () => void }> = ({ onClose })
       </BottomSheet>
 
       {appsOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-end justify-center"
-          style={{ backgroundColor: 'var(--scrim)' }}
-          onClick={() => setAppsOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="w-full max-w-[600px] max-h-[88vh] flex flex-col rounded-t-3xl overflow-hidden"
-            style={{ backgroundColor: 'var(--surface-container)' }}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-4 py-4">
-              <div>
-                <div className="text-base font-medium" style={{ color: 'var(--text-primary)' }}>Include applications</div>
-                <div className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>{assignedApps.length} selected</div>
-              </div>
-              <button type="button" onClick={() => setAppsOpen(false)} className="text-sm font-medium cursor-pointer" style={{ color: 'var(--accent)' }}>
-                Done
-              </button>
+        <BottomSheet label="Include applications" onClose={() => setAppsOpen(false)}>
+          <div className="flex items-center justify-between px-4 py-4">
+            <div>
+              <div className="text-base font-medium" style={{ color: 'var(--text-primary)' }}>Include applications</div>
+              <div className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>{assignedApps.length} selected</div>
             </div>
-            <div className="overflow-y-auto pb-6">
-              {state.apps.map((app) => {
-                const checked = assignedApps.includes(app.id);
-                return (
-                  <button
-                    key={app.id}
-                    type="button"
-                    onClick={() => toggleApp(app.id)}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-left cursor-pointer"
-                  >
-                    <AppAvatar name={app.name} size={34} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{app.name}</span>
-                      <span className="block text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{app.packageName}</span>
-                    </span>
-                    <span
-                      className="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold"
-                      style={{
-                        backgroundColor: checked ? 'var(--accent)' : 'transparent',
-                        border: '1.5px solid ' + (checked ? 'var(--accent)' : 'var(--border)'),
-                        color: 'var(--text-on-primary)',
-                      }}
-                    >
-                      {checked ? '✓' : ''}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <button type="button" onClick={() => setAppsOpen(false)} className="text-sm font-medium cursor-pointer" style={{ color: 'var(--accent)' }}>
+              Done
+            </button>
           </div>
-        </div>
+          <div className="overflow-y-auto pb-6">
+            {state.apps.map((app) => {
+              const checked = assignedApps.includes(app.id);
+              return (
+                <button
+                  key={app.id}
+                  type="button"
+                  onClick={() => toggleApp(app.id)}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-left cursor-pointer"
+                >
+                  <AppAvatar name={app.name} size={34} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{app.name}</span>
+                    <span className="block text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{app.packageName}</span>
+                  </span>
+                  <span
+                    className="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold"
+                    style={{
+                      backgroundColor: checked ? 'var(--accent)' : 'transparent',
+                      border: '1.5px solid ' + (checked ? 'var(--accent)' : 'var(--border)'),
+                      color: 'var(--text-on-primary)',
+                    }}
+                  >
+                    {checked ? '✓' : ''}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </BottomSheet>
       )}
     </>
   );
