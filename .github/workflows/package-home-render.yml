@@ -1,0 +1,58 @@
+name: Package local Home render inputs
+
+on:
+  push:
+    branches:
+      - audit/render-home-20261226
+    paths:
+      - .github/workflows/package-home-render.yml
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out exact pushed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Verify Git blob hashes and package inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rethink-home-audit/reference/captures
+          files=(
+            rethink-standalone.html
+            src/data/scenarios.json
+            reference/captures/home-allowed.webp
+            reference/captures/home-allowed-alt.webp
+            reference/captures/home-paused.webp
+            reference/captures/home-blocked.webp
+            reference/captures/home-stopped.webp
+            reference/captures/home-mode.webp
+            reference/captures/home-interval.webp
+          )
+          : > /tmp/rethink-home-audit/SHA256SUMS
+          : > /tmp/rethink-home-audit/GIT-BLOB-SHAs.txt
+          for file in "${files[@]}"; do
+            expected="$(git rev-parse "HEAD:$file")"
+            actual="$(git hash-object "$file")"
+            test "$expected" = "$actual"
+            mkdir -p "/tmp/rethink-home-audit/$(dirname "$file")"
+            cp "$file" "/tmp/rethink-home-audit/$file"
+            printf '%s  %s\n' "$(sha256sum "$file" | cut -d' ' -f1)" "$file" >> /tmp/rethink-home-audit/SHA256SUMS
+            printf '%s  %s\n' "$actual" "$file" >> /tmp/rethink-home-audit/GIT-BLOB-SHAs.txt
+          done
+          cd /tmp
+          zip -qr rethink-home-audit-inputs.zip rethink-home-audit
+
+      - name: Upload exact render inputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: rethink-home-audit-inputs
+          path: /tmp/rethink-home-audit-inputs.zip
+          if-no-files-found: error
+          retention-days: 1
