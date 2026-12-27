@@ -296,6 +296,12 @@ const { pathToFileURL } = require('node:url');
     await expectText('Most Blocked IPs'); await back();
     console.log('Filter rollback, scoped changes, log counters, network reset, country map and Show All passed');
     await scenario('capturedHome'); await tap('Configure'); await click('DNS');
+    const debugV3 = await p.evaluate(() => ({
+      tab: document.querySelector('nav [aria-current="page"]')?.textContent?.trim(),
+      visibleViews: Array.from(document.querySelectorAll('main > div')).filter(el=>el.getClientRects().length).map(el=>({text:el.innerText.slice(0,500),buttons:Array.from(el.querySelectorAll('button,[role="radio"]')).slice(0,14).map(b=>({text:b.textContent.trim().slice(0,65),role:b.getAttribute('role')}))})),
+      overlays: Array.from(document.querySelectorAll('[role="dialog"]')).filter(el=>el.getClientRects().length).map(el=>el.innerText.slice(0,150))
+    }));
+    console.log('V3_DIAGNOSTIC', JSON.stringify(debugV3));
     await click('Rethink DNS'); await click('Add server');
     const baseLists = (await state()).blocklists;
     await click('Malware'); await tap('Advanced');
