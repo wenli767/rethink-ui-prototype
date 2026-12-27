@@ -91,7 +91,7 @@ The following corrections are committed on `fidelity` and verified by fetching t
 | Proxy / Orbot | Removed the invented App Routing & Health section. Orbot now follows the install dialog, tunnel requirement, app inclusion, HTTP/TCP-only/TCP+HTTP/None choices and stop/manual-intervention flow. Proxy Lockdown disables Orbot and blocks custom-proxy forwarder selection without incorrectly blocking per-app inclusion. |
 | Statistics | Rechecked the source-backed geometry. Donuts are 96 dp, the country map preserves its 2000:790 aspect ratio, and the React section header's extra bottom spacing was removed. Assertions were added to the browser suite. |
 
-**Verification limitation:** GitHub writes were read back successfully. This session did not have a runnable checkout with the project's Playwright/Chromium dependencies, so no new build, lint or browser result is claimed. Existing historical test results remain valid only for the commits on which they were run.
+**Verification limitation:** GitHub writes were read back successfully. This session did not have a runnable checkout with the project's Playwright/Chromium dependencies, so no new build, lint or browser result is claimed. The global-lockdown condition is exercised through the `proxyLockdown` fixture; the user-facing Network settings toggle remains in the later Network pass. Existing historical test results remain valid only for the commits on which they were run.
 
 ## Remaining queue
 
