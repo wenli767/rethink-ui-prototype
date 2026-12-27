@@ -469,7 +469,7 @@ const { pathToFileURL } = require('node:url');
     console.log('RPN focus, relay, app assignment, SSID drafts and log scopes passed');
     await scenario('capturedHome'); await tap('Configure'); await click('Settings');
     assert.equal(await txt('Preview Flags').count(),0);
-    await click('Language'); await p.getByRole('radio',{name:/español/i}).first().click();
+    await activeView().getByRole('button', { name: /Language/ }).click(); await p.getByRole('radio',{name:/español/i}).first().click();
     assert.match((await state()).preferences.language,/español/i);
     await click('Automation');
     const packages=activeView().getByLabel('Allowed apps',{exact:true}).filter({visible:true}).first();
