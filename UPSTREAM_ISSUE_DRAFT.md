@@ -31,7 +31,7 @@ The broader prototype also explores:
 These are **proposals**, not a request to replace Rethink's whole UI. I'm happy to split any useful part into a smaller issue or native PR, based on maintainers' preferences.
 
 ## Evidence and limitations
-The linked proposal displays genuine Android screenshots beside **historical V9 prototype screenshots**, clearly labeled; the **live link shows the latest redesign**. The web prototype uses fictional data and does not operate Android VPN, DNS, firewall, subscriptions or permissions. Chromium UI checks passed, but comparative usability measurements, handset accessibility testing and native feasibility remain open.
+The proposal compares screenshots of the **faithful V9 web recreation (before)** against the **current redesigned standalone (after)**, with rationale and tradeoffs for each change. Original Android captures are linked only as historical provenance. The live link is the interactive version of the proposed design. The web prototype uses fictional data and does not operate Android VPN, DNS, firewall, subscriptions or permissions. Chromium UI checks passed, but comparative usability measurements, handset accessibility testing and native feasibility remain open.
 
 ## Questions for maintainers
 1. Is a Home recent-activity-to-reason drill-down worth pursuing, or is an existing issue already tracking this?
