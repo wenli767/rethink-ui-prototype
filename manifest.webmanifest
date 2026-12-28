@@ -5,11 +5,7 @@
   "description": "Interactive simulation of Rethink UI",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
-  "display_override": [
-    "fullscreen",
-    "standalone"
-  ],
+  "display": "standalone",
   "background_color": "#0d0d0f",
   "theme_color": "#0d0d0f",
   "orientation": "portrait",
