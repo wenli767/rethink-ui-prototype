@@ -1018,6 +1018,46 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     });
     assert.equal(rpnStyle.color, tokens.primary, 'Protection header uses theme primary text only');
     assert.equal(await rpnHeaderSpan.innerText(), 'PROTECTED · RPN');
+    const typography = await activeView().evaluate(root => {
+      const read = selector => {
+        const s = getComputedStyle(root.querySelector(selector));
+        return { size:s.fontSize, weight:s.fontWeight, family:s.fontFamily, spacing:s.letterSpacing,
+          transform:s.textTransform, opacity:s.opacity };
+      };
+      return {
+        baseFamily:getComputedStyle(root).fontFamily,
+        status:read('.home-status-text'), uptime:read('.home-uptime'),
+        dnsName:read('.home-dns-name'), dnsStatus:read('.home-dns-status'),
+        appsFraction:read('.home-apps-fraction'), appsTotal:read('.home-apps-total'),
+        appsLabel:read('.home-apps-label'), appsStat:read('.home-apps-stat b'),
+        appsStatGroup:read('.home-apps-stat'), appsStatLabel:read('.home-apps-stat span'),
+        ruleCount:read('.home-rule-count'), ruleLabel:read('.home-rule-label'),
+        proxyCount:read('.home-proxy-count'), proxyLabel:read('.home-proxy-label'),
+        stop:read('.home-action-primary-face'),
+        activityTitle:read('.activity-entry strong'), activityMeta:read('.activity-entry small'),
+        activityAction:read('.activity-action-pill'),
+      };
+    });
+    assert.ok(typography.baseFamily.includes('Roboto Variable'), 'Home uses the bundled Roboto family');
+    assert.equal(await p.evaluate(() => document.fonts.check('12px "Roboto Variable"')), true, 'Bundled Roboto font must be loaded');
+    assert.deepEqual([typography.status.size,typography.status.weight,typography.status.spacing],['12px','500','0.48px']);
+    assert.deepEqual([typography.uptime.size,typography.uptime.weight,typography.uptime.family,typography.uptime.opacity],['10px','400','monospace','0.7']);
+    assert.deepEqual([typography.dnsName.size,typography.dnsName.weight],['14px','500']);
+    assert.deepEqual([typography.dnsStatus.size,typography.dnsStatus.weight],['10px','400']);
+    assert.deepEqual([typography.appsFraction.size,typography.appsFraction.family,typography.appsFraction.weight],['22px','monospace','400']);
+    assert.deepEqual([typography.appsTotal.size,typography.appsTotal.family,typography.appsTotal.weight],['14px','monospace','400']);
+    assert.deepEqual([typography.appsLabel.size,typography.appsLabel.weight,typography.appsLabel.transform,typography.appsLabel.opacity],['12px','400','uppercase','0.8']);
+    assert.deepEqual([typography.appsStat.size,typography.appsStat.weight,typography.appsStat.transform],['10px','400','uppercase']);
+    assert.equal(typography.appsStatGroup.opacity,'0.8');
+    assert.deepEqual([typography.appsStatLabel.size,typography.appsStatLabel.weight],['10px','400']);
+    assert.deepEqual([typography.ruleCount.size,typography.ruleCount.family,typography.ruleCount.weight],['16px','monospace','700']);
+    assert.deepEqual([typography.ruleLabel.size,typography.ruleLabel.spacing],['12px','0.24px']);
+    assert.deepEqual([typography.proxyCount.size,typography.proxyCount.family,typography.proxyCount.weight],['12px','monospace','400']);
+    assert.deepEqual([typography.proxyLabel.size,typography.proxyLabel.transform,typography.proxyLabel.spacing,typography.proxyLabel.opacity],['8px','uppercase','0.4px','0.85']);
+    assert.deepEqual([typography.stop.size,typography.stop.family,typography.stop.weight,typography.stop.spacing],['16px','monospace','700','2.4px']);
+    assert.deepEqual([typography.activityTitle.size,typography.activityTitle.weight],['14px','700']);
+    assert.deepEqual([typography.activityMeta.size,typography.activityMeta.weight],['11px','400']);
+    assert.deepEqual([typography.activityAction.size,typography.activityAction.weight],['12px','500']);
     assert.equal(await activeView().locator('.home-wordmark').evaluate(el => getComputedStyle(el).color), tokens.secondary, 'Home wordmark uses darker muted gray');
     assert.equal(await activeView().locator('.home-dns-status').evaluate(el => getComputedStyle(el).color), tokens.secondary, 'DNS second line uses muted gray');
     const headerLine = await activeView().evaluate(root => {
@@ -1052,8 +1092,8 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.equal(await activeView().locator('.home-dns svg').count(), 0, 'Compact DNS card must not include extra icon');
     assert.equal(await activeView().locator('.home-apps-allowed').evaluate(el => getComputedStyle(el).color), tokens.primary);
     assert.equal(await activeView().locator('.home-apps-total').first().evaluate(el => getComputedStyle(el).color), tokens.secondary);
-    assert.equal(await activeView().locator('.home-apps-label').evaluate(el => getComputedStyle(el).color), tokens.primary);
-    assert.equal(await activeView().locator('.home-apps-blocked').evaluate(el => getComputedStyle(el).color), tokens.primary);
+    assert.equal(await activeView().locator('.home-apps-label').evaluate(el => getComputedStyle(el).color), tokens.secondary);
+    assert.equal(await activeView().locator('.home-apps-blocked').evaluate(el => getComputedStyle(el).color), tokens.secondary);
 
     // Check the measured geometry of the actual approved 390dp render, not just CSS declarations.
     const geometry = async selectors => activeView().evaluate((root, sels) => sels.map(sel => {
@@ -1066,8 +1106,8 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       [8,188,174,48], [190,188,192,48], [8,244,302,48], [318,244,64,48],
     ], 'Compact Home must match the approved card widths, heights and 8dp spacing (48dp header hit footprint)');
     assert.ok(headerBoxes.every(b => b.bottom <= 48.5), 'Header hit targets must not overlap the first card');
-    assert.equal(await activeView().locator('.home-apps-label').evaluate(el => Math.round(el.getBoundingClientRect().height)), 20, 'Apps allowed must stay on one line at normal reference scale');
-    assert.equal(await activeView().locator('.home-dns-status').evaluate(el => Math.round(el.getBoundingClientRect().height)), 14, 'DNS status must stay on one line at normal reference scale');
+    assert.equal(await activeView().locator('.home-apps-label').evaluate(el => Math.round(el.getBoundingClientRect().height)), 14, 'Apps allowed must stay on one line at native 12sp');
+    assert.equal(await activeView().locator('.home-dns-status').evaluate(el => Math.round(el.getBoundingClientRect().height)), 12, 'DNS status must stay on one line at native 10sp');
     assert.equal(await activeView().locator('.home-outline-badge').first().evaluate(el => getComputedStyle(el).backgroundColor), await p.evaluate(() => { const el=document.createElement('span'); el.style.backgroundColor='var(--surface-variant)'; document.body.append(el); const c=getComputedStyle(el).backgroundColor; el.remove(); return c; }));
     assert.ok(await ruleTouchTargets(), 'All three rule links must have at least 48dp-wide and -high hit targets');
     async function ruleTouchTargets() {
@@ -1154,10 +1194,10 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     });
     assert.ok(actionShape.outerHeight>=48 && actionShape.pillHeight===32, 'Action outline must be 32dp inside a 48dp target');
     assert.ok(Math.abs(actionShape.outerWidth-actionShape.pillWidth-8)<1, 'Action outline should fit its text with proportional padding');
-    assert.equal(actionShape.fontWeight,'600');
+    assert.equal(actionShape.fontWeight,'500');
     assert.equal(actionShape.borderRadius,'999px');
     assert.equal(await activeView().locator('.activity-action-pill').first().evaluate(el => getComputedStyle(el).color), tokens.primary);
-    assert.equal(await activeView().locator('.activity-entry strong').first().evaluate(el => getComputedStyle(el).fontWeight), '600');
+    assert.equal(await activeView().locator('.activity-entry strong').first().evaluate(el => getComputedStyle(el).fontWeight), '700');
     assert.equal(await activeView().locator('.activity-entry small').first().evaluate(el => getComputedStyle(el).color), tokens.secondary);
     // Blocked list: only Blocked tinted, selected Apps pink tint, all 4 counts pink
     assert.equal(await activeView().locator('.activity-modes .blocked .activity-mode-face').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
@@ -1237,11 +1277,14 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       `Pause and mode controls should have smaller faces/icons inside retained hit targets: ${JSON.stringify(sideActionVisuals)}`);
     const stopVisual = await btn('STOP').evaluate(el => {
       const box=el.getBoundingClientRect(), face=el.querySelector('.home-action-primary-face'), r=face.getBoundingClientRect();
-      return { targetHeight:box.height, faceHeight:r.height, fontSize:getComputedStyle(face).fontSize };
+      const style=getComputedStyle(face);
+      return { targetHeight:box.height, faceHeight:r.height, fontSize:style.fontSize, fontWeight:style.fontWeight,
+        fontFamily:style.fontFamily, letterSpacing:style.letterSpacing };
     });
     assert.equal(stopVisual.targetHeight,48);
     assert.equal(stopVisual.faceHeight,40);
-    assert.equal(stopVisual.fontSize,'14px');
+    assert.deepEqual([stopVisual.fontSize,stopVisual.fontWeight,stopVisual.fontFamily,stopVisual.letterSpacing],
+      ['16px','700','monospace','2.4px']);
     assert.ok(await btn('Protection modes').locator('svg').evaluate(el => el.classList.contains('rotate-180')), 'Mode chevron should point up');
 
     // H-6: Selection weight cue (no unrequested borders), monochrome proxy when RPN inactive, font scaling & 3-digit/long DNS stress test
