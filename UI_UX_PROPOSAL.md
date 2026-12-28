@@ -20,13 +20,15 @@ This is a usability proposal, **not a claim of objectively improved performance 
 
 The **before** images come from the [V9 preserved screenshot archive](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v9/verification/captures), which documented the faithful reproduction of the original Android interface before redesign. The **after** images are fresh 390 × 780 Chromium screenshots of [the current tested standalone HTML](rethink-standalone.html), saved at [proposal/captures/](proposal/captures/). The images depict the *web prototype at two stages*; neither column is an Android screenshot.
 
-The Home captures demonstrate two activity presentations of the same populated *proposal fixture*. Historical V9 and current fixtures are not identical, so compare **information architecture, visual hierarchy and available actions**, not literal numeric totals or app names. The RPN and Configure pairs illustrate retained features and standardized routing; they do not, by themselves, prove Android bug fixes.
+The first Home comparison uses the proposal's **capturedHome** scenario (RPN active) to match the V9 recreation's protection mode and basic app state. The graph comparison uses the separate **running** simulated activity scenario; counts and event fixtures differ, so compare **information architecture, visual hierarchy and actions**, not numerical totals. RPN and Configure images show retained features and the root destinations; screenshots alone do not prove native bug fixes.
 
 ### A. Home: from overview/dot grid to actionable activity list
 
 | Faithful recreation — before (V9) | Redesigned proposal — after (current) |
 | --- | --- |
-| ![V9 faithful recreation, Home showing Blocked activity and dot grid](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/home-blocked.png) | ![Proposed compact Home and recent blocked-app activity list](proposal/captures/proposed-home-activity-list.png) |
+| ![V9 faithful recreation, Home showing Blocked activity and dot grid](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/home-blocked.png) | ![Proposed Home, matched capturedHome scenario with active RPN and blocked-app activity list](proposal/captures/proposed-home-matched-recreation.png) |
+
+The [alternative populated running-state Home screenshot](proposal/captures/proposed-home-activity-list.png) illustrates the redesigned list with a different fictional traffic set.
 
 **Changed:** The original-style Home emphasizes status cards and compact activity indicators. The proposal reorganizes those same core status functions into a more compact hierarchy and gives a first-class list of recent blocked events, with joined category and decision filters. The density, icon alignment, more restrained padding and consistent type roles are intentional.
 
