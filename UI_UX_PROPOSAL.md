@@ -29,6 +29,9 @@ The strongest candidate changes are:
 
 ## 3. Visual design — faithful recreation versus proposal
 
+**Latest approved next-state design (not yet published):** After the screenshots below were captured, the owner approved a further deterministic Home layout study with a larger single-line title/status/uptime, shorter DNS/Apps and Universal rules/RPN card rows, a shorter internally scrollable five-row Activity area, a slightly taller Stop row and tighter Universal rules count alignment with subtle separators. The **canonical exact geometry and responsive criteria** are in [CHARTER.md](CHARTER.md#owner-approved-home-balance--2026-12-28--implementation-pending) and its implementation status is in [CHECKLIST.md](CHECKLIST.md). The pinned **after** screenshot below remains accurate **for the last published, tested standalone**, *not* for this owner-approved follow-up. Replace it only after the follow-up passes CI and reviewer checks.
+
+
 **What is compared:** the *web recreation of the original interface* (archived V9, before) and *our redesigned web proposal* (after). **Neither column is an Android device screenshot.** Both were captured at a 390 × 780 CSS-pixel browser viewport; the first Home pair uses an RPN-active `capturedHome` scenario. Graph fixtures differ; do not compare numeric totals as a controlled usability result.
 
 **Pinning:** V9 captures are linked to their preserved source commits; the proposed captures are linked to the commits containing the PNGs. All source image files are also in [proposal/captures](proposal/captures/). These are static evidence of the 2026-12-28 proposal, even if the live preview changes later.
