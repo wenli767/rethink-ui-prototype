@@ -101,7 +101,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     await tap('Pause');
     await expectText('Cannot pause: Rethink not active');
     await scenario('running');
-    await expectText('Travel');
+    await expectText('WireGuard');
     await p.locator('.home-apps').click();
     const search=activeView().getByPlaceholder('Search apps by uid, name').filter({visible:true}).first();
     await search.fill('Reader');
@@ -1111,6 +1111,14 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.ok(timeSpacing.every(d=>Math.abs(d-44)<1), 'Time labels should be 44dp apart inside 48dp targets');
     assert.equal(await category('Apps').locator('.activity-category-chevron').count(), 1, 'Selected category alone shows a chevron');
     assert.equal(await category('Network').locator('.activity-category-chevron').count(), 0, 'Unselected categories do not show chevrons');
+    const categoryVisual = await category('Apps').evaluate(el => ({
+      target:el.getBoundingClientRect().height,
+      face:parseFloat(getComputedStyle(el,'::before').height)
+    }));
+    const decisionFaceHeight = await activeView().locator('.activity-mode-face').first().evaluate(el => el.getBoundingClientRect().height);
+    assert.equal(categoryVisual.target,48, 'Category retains a 48dp touch target');
+    assert.equal(categoryVisual.face,32, 'Category selection is visually shorter than the decision control');
+    assert.equal(decisionFaceHeight,36);
     const categoryWidths = await activeView().locator('.activity-categories button').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().width));
     assert.ok(categoryWidths[2] > categoryWidths[1] && categoryWidths[1] > categoryWidths[0] && Math.abs(categoryWidths[0]-categoryWidths[3]) < 1, 'Content-aware category sizing');
     assert.equal(await activeView().locator('.activity-action-pill').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
