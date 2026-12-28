@@ -4,6 +4,18 @@
 
 **Previous verified milestone — Owner acceptance still pending.** AI Studio’s synced implementation is recorded in [`7aef367`](https://github.com/wenli767/rethink-ui-prototype/commit/7aef367e1ccc9ae52ed2be5f07305b96a98db93c). The Studio sync did not overwrite the automation documentation; its manually generated standalone was superseded by the tested CI artifact. Reviewer corrections and A-1 through A-7, plus review corrections R-1 (ActivityDetails 24-hour scope) and R-2 (selected Top apps scope in log drill-down), are implemented and verified. [GitHub Actions run #27](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52182758381) passed clean install, type checking, fresh production build, the complete Chromium suite, generated-file synchronization and Pages publication job. The tested artifact was committed by [`a45a4f1`](https://github.com/wenli767/rethink-ui-prototype/commit/a45a4f139256dedd7b66960ba307a7d2944eff0a). Main and `gh-pages/index.html` match exactly (blob `bf917921de1ab7d534e50bc5f573f88677c5e28a`). Do not rebuild or manually commit `rethink-standalone.html`; GitHub Actions owns it. Keep the five-tab design, offline simulation and internal version `1.5.0`. Remaining: P-1 handset verification and owner visual acceptance of icon fidelity, especially the unknown-app glyph. No formal release.
 
+## Latest activity-section visual refinements · 2026-12-28 · Owner review pending
+
+Reference: [isolated activity render](previews/activity-refined.png). The following captures the latest requested refinements, not a claim that they are implemented or that the render is accepted. Where these differ from earlier implemented geometry below, use them as the proposed next visual target.
+
+- Allowed/Blocked: retain prominent counts and use a brighter version of the selected decision's own color; mute the unselected state.
+- Time choices: text only, yellow underlined selection, tighter spacing between time labels and more separation from the decision toggle.
+- Apps / Domain / Network / DNS: emphasize meaningful counts; make the visible category row shorter than the decision row and remove unnecessary vertical whitespace. Use form-fitting outlines and consistent padding appropriate to the text size across all outlined controls, including temporary actions.
+- Selected category chevron: treat label and chevron as one content group when centering, with equal left/right padding around the combined group. Apply consistently to all four categories; retain selected-category re-tap navigation. This supersedes the earlier label-only centering proposal for this visual review.
+- Keep List/Graph compact and transparent, with yellow active glyph/underline. Keep activity rows compact, secondary information subdued and action text strong. Preserve the existing neutral-first Home styling, compact status header, proxy type information, real fixture counts, routes and accessible hit targets.
+
+Next remains owner visual review of the reference; implementation is not authorized by this documentation update.
+
 ## Home alignment and selective color · 2026-12-28
 
 Owner confirmed the neutral-first preview on handset, then approved these refinements. This section supersedes the neutral-first section below only where specified.
