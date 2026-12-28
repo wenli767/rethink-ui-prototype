@@ -1018,14 +1018,14 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     });
     assert.equal(rpnStyle.color, tokens.primary, 'Protection header uses theme primary text only');
     assert.equal(await rpnHeaderSpan.innerText(), 'PROTECTED · RPN');
-    assert.equal(await activeView().locator('.home-wordmark').evaluate(el => getComputedStyle(el).color), tokens.primary, 'Home title uses primary text');
-    assert.equal(await activeView().locator('.home-dns-status').evaluate(el => getComputedStyle(el).color), tokens.primary);
+    assert.equal(await activeView().locator('.home-wordmark').evaluate(el => getComputedStyle(el).color), tokens.secondary, 'Home wordmark uses darker muted gray');
+    assert.equal(await activeView().locator('.home-dns-status').evaluate(el => getComputedStyle(el).color), tokens.secondary, 'DNS second line uses muted gray');
     const headerLine = await activeView().evaluate(root => {
       const textRect = el => {
         const range = document.createRange();
         range.selectNodeContents(el);
         const r = range.getBoundingClientRect();
-        return { center:r.top+r.height/2 };
+        return { centerX:r.left+r.width/2, centerY:r.top+r.height/2, left:r.left, right:r.right };
       };
       const title = textRect(root.querySelector('.home-wordmark'));
       const status = textRect(root.querySelector('.home-status-text'));
@@ -1033,8 +1033,10 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       return { title, status, uptime, headerHeight:root.querySelector('.home-header').getBoundingClientRect().height,
         summaryTop:root.querySelector('.home-row-summary').getBoundingClientRect().top };
     });
-    assert.ok(Math.abs(headerLine.title.center-headerLine.status.center)<1, 'Title and status must share one line');
-    assert.ok(Math.abs(headerLine.status.center-headerLine.uptime.center)<1, 'Status and uptime must share one line');
+    assert.ok(Math.abs(headerLine.title.centerY-headerLine.status.centerY)<1, 'Title and status must share one line');
+    assert.ok(Math.abs(headerLine.status.centerY-headerLine.uptime.centerY)<1, 'Status and uptime must share one line');
+    assert.ok(Math.abs(headerLine.status.centerX-(headerLine.title.right+headerLine.uptime.left)/2)<1,
+      'Protection status must be centered between the title and uptime');
     assert.equal(headerLine.headerHeight,48);
     assert.equal(headerLine.summaryTop,48, 'Header must not add wasted vertical space');
     const headerBoxes = await activeView().locator('.home-status-btn, .home-uptime').evaluateAll(nodes =>
@@ -1079,6 +1081,12 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.equal(await ruleBtns.count(), 3);
     const proxyBarColors = await activeView().locator('.home-proxy-bar').evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
     assert.ok(new Set(proxyBarColors).size >= 3, `Proxy bars should be colored when RPN is active: ${proxyBarColors}`);
+    const proxyCountColors = await activeView().locator('.home-proxy-slot').evaluateAll(slots => slots.map(slot => ({
+      bar:getComputedStyle(slot.querySelector('.home-proxy-bar')).backgroundColor,
+      count:getComputedStyle(slot.querySelector('.home-proxy-count')).color,
+    })));
+    assert.ok(proxyCountColors.every(slot => slot.bar === slot.count),
+      `Each RPN count must match its status bar: ${JSON.stringify(proxyCountColors)}`);
     await ruleBtns.nth(0).click();
     await expectText('Universal firewall');
     await back();
@@ -1123,7 +1131,19 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.ok(categoryWidths[2] > categoryWidths[1] && categoryWidths[1] > categoryWidths[0] && Math.abs(categoryWidths[0]-categoryWidths[3]) < 1, 'Content-aware category sizing');
     assert.equal(await activeView().locator('.activity-action-pill').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     assert.equal(await activeView().locator('.activity-action-pill').first().evaluate(el => getComputedStyle(el).borderTopWidth), '1px');
-    assert.ok(await activeView().locator('.activity-row').first().evaluate(el => Math.round(el.getBoundingClientRect().height) === 56), 'Activity rows should use the compact 56dp height');
+    const rowVisual = await activeView().locator('.activity-row').first().evaluate(el => {
+      const icon=el.querySelector('.home-outline-badge').getBoundingClientRect();
+      const title=el.querySelector('.activity-entry strong').getBoundingClientRect();
+      const meta=el.querySelector('.activity-entry small').getBoundingClientRect();
+      return { rowHeight:el.getBoundingClientRect().height, iconWidth:icon.width, iconHeight:icon.height,
+        iconCenterY:icon.top+icon.height/2, titleCenterY:title.top+title.height/2,
+        titleBottom:title.bottom, metaTop:meta.top };
+    });
+    assert.equal(Math.round(rowVisual.rowHeight),52, 'Activity rows should use shorter 52dp cards');
+    assert.equal(rowVisual.iconWidth,28);
+    assert.equal(rowVisual.iconHeight,28);
+    assert.ok(Math.abs(rowVisual.iconCenterY-rowVisual.titleCenterY)<0.5, 'App title should sit on the same line as its icon');
+    assert.ok(rowVisual.metaTop>=rowVisual.titleBottom, 'Activity metadata stays below the app title');
     const actionShape = await activeView().locator('.activity-action').first().evaluate(el => {
       const outer=el.getBoundingClientRect(), pill=el.querySelector('.activity-action-pill'), inner=pill.getBoundingClientRect();
       return { outerHeight:outer.height, outerWidth:outer.width, pillHeight:inner.height, pillWidth:inner.width,
@@ -1206,6 +1226,19 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.ok(actionBoxes.every(b => b.h >= 48), `Bottom actions must be >=48dp high: ${JSON.stringify(actionBoxes)}`);
     assert.equal(actionBoxes[0].w, 56);
     assert.equal(actionBoxes[2].w, 56);
+    const sideActionVisuals = await activeView().locator('.home-action-icon').evaluateAll(els => els.map(el => {
+      const box=el.getBoundingClientRect(), face=getComputedStyle(el,'::before'), icon=el.querySelector('svg').getBoundingClientRect();
+      return { targetWidth:box.width, targetHeight:box.height, faceWidth:parseFloat(face.width), faceHeight:parseFloat(face.height), iconWidth:icon.width, iconHeight:icon.height };
+    }));
+    assert.ok(sideActionVisuals.every(x => x.targetWidth===56 && x.targetHeight===48 && x.faceWidth===48 && x.faceHeight===40 && x.iconWidth===20 && x.iconHeight===20),
+      `Pause and mode controls should have smaller faces/icons inside retained hit targets: ${JSON.stringify(sideActionVisuals)}`);
+    const stopVisual = await btn('STOP').evaluate(el => {
+      const box=el.getBoundingClientRect(), face=el.querySelector('.home-action-primary-face'), r=face.getBoundingClientRect();
+      return { targetHeight:box.height, faceHeight:r.height, fontSize:getComputedStyle(face).fontSize };
+    });
+    assert.equal(stopVisual.targetHeight,48);
+    assert.equal(stopVisual.faceHeight,40);
+    assert.equal(stopVisual.fontSize,'14px');
     assert.ok(await btn('Protection modes').locator('svg').evaluate(el => el.classList.contains('rotate-180')), 'Mode chevron should point up');
 
     // H-6: Selection weight cue (no unrequested borders), monochrome proxy when RPN inactive, font scaling & 3-digit/long DNS stress test
