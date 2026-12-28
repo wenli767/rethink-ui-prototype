@@ -987,7 +987,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.equal(await activeView().getByText('203.0.113.250', { exact: true }).filter({ visible: true }).count(), 0);
     console.log('A-4 Stats scoped drill-down and A-7 RPN 24h cutoff alignment passed');
 
-    // H-1..H-6: Home compact dashboard refinement checks (aligned to list.png / graph.png contract)
+    // H-1..H-7: Home compact dashboard and owner-approved 390x780 balance checks
     await scenario('capturedHome');
     await tap('Home');
     // H-1: Primary-text status + single-line title/status layout + >=48x48 non-overlapping header targets
@@ -1040,7 +1040,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     });
     assert.ok(typography.baseFamily.includes('Roboto Variable'), 'Home uses the bundled Roboto family');
     assert.equal(await p.evaluate(() => document.fonts.check('12px "Roboto Variable"')), true, 'Bundled Roboto font must be loaded');
-    assert.deepEqual([typography.status.size,typography.status.weight,typography.status.spacing],['12px','500','0.3px']);
+    assert.deepEqual([typography.status.size,typography.status.weight,typography.status.spacing],['14px','500','0.35px']);
     assert.deepEqual([typography.uptime.size,typography.uptime.weight,typography.uptime.family,typography.uptime.opacity],['12px','400','monospace','0.7']);
     assert.deepEqual([typography.dnsName.size,typography.dnsName.weight],['14px','500']);
     assert.deepEqual([typography.dnsStatus.size,typography.dnsStatus.weight],['12px','400']);
@@ -1080,13 +1080,74 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.ok(Math.abs(headerLine.status.centerY-headerLine.uptime.centerY)<1, 'Status and uptime must share one line');
     assert.ok(Math.abs(headerLine.status.centerX-(headerLine.titleBoxRight+headerLine.uptimeBoxLeft)/2)<1,
       'Protection status must be centered between the title and uptime');
-    assert.equal(headerLine.headerHeight,48);
-    assert.equal(headerLine.summaryTop,48, 'Header must not add wasted vertical space');
+    assert.equal(headerLine.headerHeight,54);
+    assert.equal(headerLine.summaryTop,54, 'Header uses the approved 54px band without a second title row');
     const headerBoxes = await activeView().locator('.home-status-btn, .home-uptime').evaluateAll(nodes =>
       nodes.map(n => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; })
     );
     assert.ok(headerBoxes.every(b => b.w >= 48 && b.h >= 48), `Header targets must be >=48x48: ${JSON.stringify(headerBoxes)}`);
     assert.ok(headerBoxes[0].right <= headerBoxes[1].x + 0.5, `Header targets overlap: ${JSON.stringify(headerBoxes)}`);
+
+
+    // H-7: Owner-approved balanced 390x780 Home: 86/102px cards, 354px
+    // Activity with five visible rows, 70px actions, and independent list scroll.
+    const homeBalance = await activeView().evaluate(root => {
+      const rect = sel => root.querySelector(sel).getBoundingClientRect();
+      const summary = rect('.home-row-summary'), protection = rect('.home-row-protection');
+      const activity = rect('.home-activity');
+      const actions = rect('.home-actions'), actionCircle = root.querySelector('.home-action-icon');
+      const ruleHeading = rect('.home-rules .home-card-heading');
+      const proxyHeading = rect('.home-proxy .home-card-heading');
+      const ruleGrid = rect('.home-rules-grid');
+      const list = root.querySelector('.activity-list');
+      const row = rect('.activity-row');
+      const before = getComputedStyle(actionCircle, '::before');
+      const divider = getComputedStyle(root.querySelector('.home-rule-link:nth-child(2)'), '::before');
+      const headerText = getComputedStyle(root.querySelector('.home-wordmark'));
+      return {
+        header:rect('.home-header').height, wordmark:parseFloat(headerText.fontSize),
+        summary:summary.height, protection:protection.height,
+        firstGap:protection.top-summary.bottom, secondGap:activity.top-protection.bottom,
+        activity:activity.height, row:row.height, actions:actions.height,
+        circleWidth:parseFloat(before.width), circleHeight:parseFloat(before.height),
+        stopHeight:rect('.home-action-primary-face').height,
+        headingDelta:ruleHeading.top-proxyHeading.top,
+        ruleGap:ruleGrid.top-ruleHeading.bottom,
+        dividerWidth:divider.borderLeftWidth,
+        listClient:list.clientHeight, listScroll:list.scrollHeight,
+        filteredTop:rect('.activity-row-top').top,
+        categoriesTop:rect('.activity-row-bottom').top,
+      };
+    });
+    const near = (value, target) => Math.abs(value-target)<=1;
+    assert.ok(near(homeBalance.wordmark,24), 'Wordmark 24px: '+JSON.stringify(homeBalance));
+    assert.ok(near(homeBalance.header,54) && near(homeBalance.summary,86) &&
+      near(homeBalance.protection,102), 'Header/cards: '+JSON.stringify(homeBalance));
+    assert.ok(near(homeBalance.firstGap,17) && near(homeBalance.secondGap,17),
+      'Gaps 17px: '+JSON.stringify(homeBalance));
+    assert.ok(near(homeBalance.activity,354) && near(homeBalance.actions,70) &&
+      near(homeBalance.stopHeight,45) && near(homeBalance.circleWidth,46) &&
+      near(homeBalance.circleHeight,46), 'Activity/actions: '+JSON.stringify(homeBalance));
+    assert.ok(near(homeBalance.row,50) && homeBalance.listClient>=240 &&
+      homeBalance.listClient<=260 && homeBalance.listScroll>homeBalance.listClient+80,
+      'Activity list must show about five rows and remain scrollable: '+JSON.stringify(homeBalance));
+    assert.ok(Math.abs(homeBalance.headingDelta)<.5 && near(homeBalance.ruleGap,11) &&
+      homeBalance.dividerWidth==='1px', 'Rule alignment and dividers: '+JSON.stringify(homeBalance));
+    const activityScroll = await activeView().locator('.activity-list').evaluate(el => {
+      const before=el.scrollTop;
+      el.scrollTop=150;
+      const reached=el.scrollTop;
+      el.scrollTop=before;
+      return reached;
+    });
+    assert.ok(activityScroll>50, 'Activity list must scroll independently, reached='+activityScroll);
+    const controlsAfterScroll = await activeView().evaluate(root => ({
+      filter:root.querySelector('.activity-row-top').getBoundingClientRect().top,
+      categories:root.querySelector('.activity-row-bottom').getBoundingClientRect().top,
+    }));
+    assert.ok(near(controlsAfterScroll.filter,homeBalance.filteredTop) &&
+      near(controlsAfterScroll.categories,homeBalance.categoriesTop),
+      'Scrolling Activity items must not move its decision, time or category controls');
 
     // H-2: Icon-free DNS card, 14dp radii, accent numerator / muted denominator, primary 'Apps allowed', pink Blocked count
     assert.equal(await activeView().locator('.home-dns svg').count(), 0, 'Compact DNS card must not include extra icon');
@@ -1111,7 +1172,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.deepEqual(headingStyle[0].slice(1), ['14px','500','20px']);
     const navIcons = await p.getByRole('navigation', { name:'Root navigation' }).locator('svg').evaluateAll(nodes => nodes.map(el=>el.getAttribute('viewBox')));
     assert.deepEqual(navIcons, ['0 0 24 24','0 0 512 512','0 0 32 32','0 0 512 512','0 0 512 512']);
-    assert.ok(headerBoxes.every(b => b.bottom <= 48.5), 'Header hit targets must not overlap the first card');
+    assert.ok(headerBoxes.every(b => b.bottom <= 54.5), 'Header hit targets must not overlap the first card');
     assert.equal(await activeView().locator('.home-apps-label').evaluate(el => Math.round(el.getBoundingClientRect().height)), 16, 'Apps allowed must stay on one line');
     assert.equal(await activeView().locator('.home-dns-status').evaluate(el => Math.round(el.getBoundingClientRect().height)), 16, 'DNS status must stay on one line');
     assert.equal(await activeView().locator('.home-outline-badge').first().evaluate(el => getComputedStyle(el).backgroundColor), await p.evaluate(() => { const el=document.createElement('span'); el.style.backgroundColor='var(--surface-variant)'; document.body.append(el); const c=getComputedStyle(el).backgroundColor; el.remove(); return c; }));
@@ -1371,7 +1432,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
         };
       });
       assert.ok(dimensions.labelsFit && dimensions.touchTargets, `Handset labels/touch targets fail at ${w}: ${JSON.stringify(dimensions)}`);
-      assert.ok(dimensions.summaryHeight <= 76 && dimensions.proxyHeight <= 82, `Unexpected summary height at ${w}: ${JSON.stringify(dimensions)}`);
+      assert.ok(dimensions.summaryHeight <= 87 && dimensions.proxyHeight <= 103, `Unexpected summary height at ${w}: ${JSON.stringify(dimensions)}`);
       assert.ok(dimensions.categoryWidths.every(width => Math.abs(width-dimensions.categoryWidths[0])<1), `Category tracks must be equal at ${w}`);
       assert.equal(await p.locator('nav').evaluate(el => Math.round(el.getBoundingClientRect().height)), 64);
       await tap('Graph view');
@@ -1453,7 +1514,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       await tap('List view');
     }
     await p.setViewportSize({ width: 390, height: 780 });
-    console.log('H-1..H-6 Home compact dashboard regression checks passed');
+    console.log('H-1..H-7 Home balance, scroll, typography and dashboard regression checks passed');
 
     assert.deepEqual(issues,[]);
   } finally {
