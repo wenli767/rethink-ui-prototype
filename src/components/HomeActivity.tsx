@@ -368,7 +368,12 @@ export function HomeActivity() {
                 onClick={() => selectCategory(c)}
               >
                 <span className="activity-cat-label" aria-hidden="true">
-                  {c}<svg className="activity-category-chevron" width="9" height="12" viewBox="0 0 9 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 2 4 4-4 4" /></svg>
+                  {c}
+                  {active && (
+                    <svg className="activity-category-chevron" width="7" height="12" viewBox="0 0 9 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="m3 2 4 4-4 4" />
+                    </svg>
+                  )}
                 </span>
                 <span className="activity-cat-count" aria-hidden="true">
                   {graph ? (
