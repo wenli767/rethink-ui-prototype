@@ -298,7 +298,7 @@ export const HomeScreen: React.FC = () => {
                   className="home-proxy-bar"
                   style={{ backgroundColor: col.color, opacity: col.barOpacity }}
                 />
-                <span className="home-proxy-count" style={{ color: col.color }}>
+                <span className="home-proxy-count" style={{ color: 'var(--text-primary)' }}>
                   {col.count}
                 </span>
                 <span className="home-proxy-label">{col.label}</span>

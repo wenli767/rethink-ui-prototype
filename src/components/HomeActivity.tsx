@@ -324,7 +324,7 @@ export function HomeActivity() {
                 }
                 onClick={() => setMode(d)}
               >
-                {d === 'allowed' ? 'Allowed' : 'Blocked'}
+                <span className="activity-mode-face">{d === 'allowed' ? 'Allowed' : 'Blocked'}</span>
               </button>
             );
           })}
@@ -363,12 +363,12 @@ export function HomeActivity() {
                 key={c}
                 type="button"
                 aria-pressed={active}
-                aria-label={srText}
+                aria-label={srText + (active ? ", selected; activate to open details" : "")}
                 title={active ? `Open ${c} details` : c}
                 onClick={() => selectCategory(c)}
               >
                 <span className="activity-cat-label" aria-hidden="true">
-                  {c}
+                  {c}<svg className="activity-category-chevron" width="9" height="12" viewBox="0 0 9 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 2 4 4-4 4" /></svg>
                 </span>
                 <span className="activity-cat-count" aria-hidden="true">
                   {graph ? (
@@ -389,37 +389,23 @@ export function HomeActivity() {
         <div role="group" aria-label="Activity view" className="activity-segments activity-view-toggle">
           <button
             type="button"
-            aria-label="List view"
-            title="List view"
-            aria-pressed={!graph}
-            onClick={() => setGraph(false)}
+            aria-label={graph ? 'List view' : 'Graph view'}
+            aria-description={graph ? 'Graph selected. Switch to list.' : 'List selected. Switch to graph.'}
+            title={graph ? 'Switch to list view' : 'Switch to graph view'}
+            onClick={() => setGraph(!graph)}
           >
-            <svg width="22" height="22" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M9 5h16M9 14h16M9 23h16" />
-              <circle cx="3" cy="5" r=".55" /><circle cx="3" cy="14" r=".55" /><circle cx="3" cy="23" r=".55" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            aria-label="Graph view"
-            title="Graph view"
-            aria-pressed={graph}
-            onClick={() => setGraph(true)}
-          >
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 2v20h20" />
-              <polyline points="6 16 11 8 16 12 23 3" />
-            </svg>
+            <span className="activity-view-icon" data-current={!graph}>
+              <svg width="22" height="22" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M9 5h16M9 14h16M9 23h16" />
+                <circle cx="3" cy="5" r=".55" /><circle cx="3" cy="14" r=".55" /><circle cx="3" cy="23" r=".55" />
+              </svg>
+            </span>
+            <span className="activity-view-icon" data-current={graph}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 2v20h20" />
+                <polyline points="6 16 11 8 16 12 23 3" />
+              </svg>
+            </span>
           </button>
         </div>
       </div>

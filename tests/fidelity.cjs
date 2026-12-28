@@ -1010,6 +1010,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
         good: read('color', '--accent-good'),
         warn: read('color', '--accent-warning'),
         surface: read('backgroundColor', '--surface-container'),
+        neutralSelection: read('backgroundColor', '--surface-variant'),
         blueFill: read('backgroundColor', '--chip-bg-highlight'),
         pinkFill: read('backgroundColor', '--chip-negative-bg'),
         amberFill: read('backgroundColor', '--chip-neutral-bg'),
@@ -1026,10 +1027,10 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
 
     // H-2: Icon-free DNS card, 14dp radii, accent numerator / muted denominator, primary 'Apps allowed', pink Blocked count
     assert.equal(await activeView().locator('.home-dns svg').count(), 0, 'Compact DNS card must not include extra icon');
-    assert.equal(await activeView().locator('.home-apps-allowed').evaluate(el => getComputedStyle(el).color), tokens.accent);
+    assert.equal(await activeView().locator('.home-apps-allowed').evaluate(el => getComputedStyle(el).color), tokens.primary);
     assert.equal(await activeView().locator('.home-apps-total').first().evaluate(el => getComputedStyle(el).color), tokens.secondary);
     assert.equal(await activeView().locator('.home-apps-label').evaluate(el => getComputedStyle(el).color), tokens.primary);
-    assert.equal(await activeView().locator('.home-apps-blocked').evaluate(el => getComputedStyle(el).color), tokens.bad);
+    assert.equal(await activeView().locator('.home-apps-blocked').evaluate(el => getComputedStyle(el).color), tokens.primary);
 
     // Check the measured geometry of the actual approved 390dp render, not just CSS declarations.
     const geometry = async selectors => activeView().evaluate((root, sels) => sels.map(sel => {
@@ -1039,7 +1040,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     const compactSelectors = ['.home-dns', '.home-apps', '.home-rules', '.home-proxy', '.activity-modes', '.activity-range', '.activity-categories', '.activity-view-toggle'];
     assert.deepEqual(await geometry(compactSelectors), [
       [8,48,118,56], [134,48,248,56], [8,112,178,68], [194,112,188,68],
-      [8,188,152,48], [168,188,214,48], [8,244,270,48], [286,244,96,48],
+      [8,188,178,48], [190,188,192,48], [8,244,298,48], [310,244,72,48],
     ], 'Compact Home must match the approved card widths, heights and 8dp spacing (48dp header hit footprint)');
     assert.ok(headerBoxes.every(b => b.bottom <= 48.5), 'Header hit targets must not overlap the first card');
     assert.equal(await activeView().locator('.home-apps-label').evaluate(el => Math.round(el.getBoundingClientRect().height)), 20, 'Apps allowed must stay on one line at normal reference scale');
@@ -1078,16 +1079,25 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     // Owner handset refinements: active decision stays accented; inactive decision uses muted text.
     assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).color), tokens.secondary);
     assert.equal(await activeView().locator('.activity-view-toggle').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
-    assert.equal(await btn('List view').locator('svg').evaluate(el => el.getBoundingClientRect().width), 22);
+    assert.equal(await activeView().locator('.activity-view-toggle button').count(), 1);
+    assert.equal(await btn('Graph view').locator('svg').count(), 2);
+    assert.equal(await btn('Graph view').locator('svg').first().evaluate(el => el.getBoundingClientRect().width), 22);
+    assert.equal(await activeView().locator('.activity-view-icon[data-current=true]').count(), 1);
+    assert.equal(await category('Apps').locator('.activity-category-chevron').evaluate(el => getComputedStyle(el).visibility), 'visible');
+    assert.equal(await category('Network').locator('.activity-category-chevron').evaluate(el => getComputedStyle(el).visibility), 'hidden');
+    const categoryWidths = await activeView().locator('.activity-categories button').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().width));
+    assert.ok(categoryWidths[2] > categoryWidths[1] && categoryWidths[1] > categoryWidths[0] && Math.abs(categoryWidths[0]-categoryWidths[3]) < 1, 'Content-aware category sizing');
+    assert.equal(await activeView().locator('.activity-action-pill').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+    assert.equal(await activeView().locator('.activity-action-pill').first().evaluate(el => getComputedStyle(el).borderTopWidth), '1px');
     assert.ok(await activeView().locator('.activity-row').first().evaluate(el => el.getBoundingClientRect().height <= 62));
     assert.ok(await activeView().locator('.activity-action').first().evaluate(el => el.getBoundingClientRect().height >= 48 && el.querySelector('.activity-action-pill').getBoundingClientRect().height <= 36));
     assert.equal(await activeView().locator('.activity-action-pill').first().evaluate(el => getComputedStyle(el).color), tokens.primary);
     // Blocked list: only Blocked tinted, selected Apps pink tint, all 4 counts pink
-    assert.equal(await activeView().locator('.activity-modes .blocked').evaluate(el => getComputedStyle(el).backgroundColor), tokens.pinkFill);
+    assert.equal(await activeView().locator('.activity-modes .blocked .activity-mode-face').evaluate(el => getComputedStyle(el).backgroundColor), tokens.neutralSelection);
     assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
-    assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.pinkFill);
+    assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.neutralSelection);
     const blockedCountColors = await activeView().locator('.activity-cat-count b').evaluateAll(els => els.map(el => getComputedStyle(el).color));
-    assert.ok(blockedCountColors.every(c => c === tokens.bad), `All blocked list counts must be pink: ${blockedCountColors}`);
+    assert.ok(blockedCountColors.every(c => c === tokens.primary), `All blocked list counts must be neutral: ${blockedCountColors}`);
     const listPanelRect = await activeView().locator('.activity-panel').evaluate(el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
     const categoryAnchors = () => activeView().locator('.activity-cat-label, .activity-cat-count').evaluateAll(nodes => nodes.map(el => {const r=el.getBoundingClientRect(); return [Math.round(r.x+r.width/2),Math.round(r.y),Math.round(r.height)];}));
     const listAnchors = await categoryAnchors();
@@ -1102,29 +1112,36 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.equal(await btn('24h').evaluate(el => getComputedStyle(el).color), tokens.warn);
     assert.match(await btn('24h').evaluate(el => getComputedStyle(el).textDecorationLine), /underline/);
     await tap('Allowed');
-    assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).backgroundColor), tokens.blueFill);
+    assert.equal(await activeView().locator('.activity-modes .allowed .activity-mode-face').evaluate(el => getComputedStyle(el).backgroundColor), tokens.neutralSelection);
     assert.equal(await activeView().locator('.activity-modes .blocked').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
-    assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.blueFill);
+    assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.neutralSelection);
     const allowedCountColors = await activeView().locator('.activity-cat-count b').evaluateAll(els => els.map(el => getComputedStyle(el).color));
-    assert.ok(allowedCountColors.every(c => c === tokens.accent), `All allowed list counts must be blue: ${allowedCountColors}`);
+    assert.ok(allowedCountColors.every(c => c === tokens.primary), `All allowed list counts must be neutral: ${allowedCountColors}`);
     // Graph mode: both decision segments tinted & disabled, amber category fill, identical panel bounds, inline 'allowed / blocked'
     await tap('Graph view');
     assert.equal(await btn('24h').getAttribute('aria-pressed'), 'true');
-    assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).backgroundColor), tokens.blueFill);
-    assert.equal(await activeView().locator('.activity-modes .blocked').evaluate(el => getComputedStyle(el).backgroundColor), tokens.pinkFill);
+    assert.equal(await activeView().locator('.activity-modes .allowed .activity-mode-face').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+    assert.equal(await activeView().locator('.activity-modes .blocked .activity-mode-face').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     assert.equal(await activeView().locator('.activity-modes button:disabled').count(), 2);
-    assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.amberFill);
+    assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).color), tokens.accent);
+    assert.equal(await activeView().locator('.activity-modes .blocked').evaluate(el => getComputedStyle(el).color), tokens.bad);
+    assert.ok(await activeView().locator('.activity-cat-count b').evaluateAll(els=>els.every(el=>getComputedStyle(el).color===getComputedStyle(el.closest('.home-v15')).color)));
+    assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.neutralSelection);
     const graphPanelRect = await activeView().locator('.activity-panel').evaluate(el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
     assert.deepEqual(graphPanelRect, listPanelRect, 'List and Graph must share identical activity panel bounds');
     assert.deepEqual(await categoryAnchors(), listAnchors, 'Category labels and count baselines must remain stable when switching views');
-    assert.deepEqual(await geometry(compactSelectors), [[8,48,118,56],[134,48,248,56],[8,112,178,68],[194,112,188,68],[8,188,152,48],[168,188,214,48],[8,244,270,48],[286,244,96,48]], 'All groups must stay in place in graph view');
+    assert.deepEqual(await geometry(compactSelectors), [[8,48,118,56],[134,48,248,56],[8,112,178,68],[194,112,188,68],[8,188,178,48],[190,188,192,48],[8,244,298,48],[310,244,72,48]], 'All groups must stay in place in graph view');
     assert.equal(await activeView().locator('.activity-cat-sep').first().textContent(), ' / ');
     await tap('1w');
     await activeView().getByText(/Partial history/i).filter({ visible: true }).first().waitFor({ state: 'visible' });
     await tap('List view');
     assert.equal(await btn('1w').getAttribute('aria-pressed'), 'true');
     assert.equal(await btn('Allowed').getAttribute('aria-pressed'), 'true');
+    const prevCategoryLayout = await geometry(['.activity-categories button:nth-child(1)','.activity-categories button:nth-child(2)','.activity-categories button:nth-child(3)','.activity-categories button:nth-child(4)']);
     await toggle('DNS');
+    assert.equal(await category('DNS').locator('.activity-category-chevron').evaluate(el=>getComputedStyle(el).visibility), 'visible');
+    assert.equal(await category('Apps').locator('.activity-category-chevron').evaluate(el=>getComputedStyle(el).visibility), 'hidden');
+    assert.deepEqual(await geometry(['.activity-categories button:nth-child(1)','.activity-categories button:nth-child(2)','.activity-categories button:nth-child(3)','.activity-categories button:nth-child(4)']), prevCategoryLayout);
     await toggle('DNS');
     await expectText('1w ×');
     await back();
@@ -1178,11 +1195,13 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
             const r=el.getBoundingClientRect(); return r.width >= 47.5 && r.height >= 48;
           }),
           summaryHeight: root.querySelector('.home-row-summary').getBoundingClientRect().height,
+          categoryWidths: Array.from(root.querySelectorAll('.activity-categories button')).map(el=>el.getBoundingClientRect().width),
           proxyHeight: root.querySelector('.home-row-protection').getBoundingClientRect().height
         };
       });
       assert.ok(dimensions.labelsFit && dimensions.touchTargets, `Handset labels/touch targets fail at ${w}: ${JSON.stringify(dimensions)}`);
-      assert.ok(dimensions.summaryHeight <= 60 && dimensions.proxyHeight <= 68.5, `Unexpected summary height at ${w}: ${JSON.stringify(dimensions)}`);
+      assert.ok(dimensions.summaryHeight <= 76 && dimensions.proxyHeight <= 68.5, `Unexpected summary height at ${w}: ${JSON.stringify(dimensions)}`);
+      assert.ok(dimensions.categoryWidths[2] > dimensions.categoryWidths[1] && dimensions.categoryWidths[1] > dimensions.categoryWidths[0], `Category widths not content-aware at ${w}`);
       assert.equal(await p.locator('nav').evaluate(el => Math.round(el.getBoundingClientRect().height)), 64);
       await tap('Graph view');
       assert.deepEqual(await geometry(['.activity-row-top','.activity-row-bottom','.activity-panel']), normalPanel, `List and graph change geometry at ${w}`);
