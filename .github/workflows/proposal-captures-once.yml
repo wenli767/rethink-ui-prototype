@@ -55,6 +55,9 @@ jobs:
               // Match the entitled RPN dashboard from the preserved V9 baseline.
               await page.keyboard.press('Control+Shift+d');
               await page.getByRole('button',{name:'capturedHome',exact:true}).click();
+              await page.clock.fastForward(3500);
+              await page.clock.runFor(300);
+              await shot('proposed-home-matched-recreation');
               await page.getByRole('button',{name:'RPN',exact:true}).click();
               await shot('proposed-rpn-root');
               await page.getByRole('button',{name:'Configure',exact:true}).click();
