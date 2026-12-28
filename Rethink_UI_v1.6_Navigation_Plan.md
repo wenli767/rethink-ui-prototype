@@ -2,6 +2,8 @@
 
 [Audited v1.5 source](https://github.com/wenli767/rethink-ui-prototype/tree/86195c10e5c668256d5c016f0ca975cc408875b3) · [Current handoff](https://github.com/wenli767/rethink-ui-prototype/blob/main/CHECKLIST.md)
 
+**Current-state note (2026-12-28):** This is a **historical implementation plan**. Statements below describing conversions as "planned" or "not implemented" refer to its original drafting stage, not necessarily to current `main`. For implemented web behavior and CI evidence, use [the current handoff](CHECKLIST.md) and [UX Design RFC](UI_UX_PROPOSAL.md), then verify the current source/tests; no native Android fixes are implied.
+
 **Decision.** Keep Home, Stats, RPN, Configure and About visible on every ordinary page. Use a visible Back arrow whenever a page has a parent. Reserve bottom sheets for short choices and dialogs for decisions that require attention. Users can complete each task with on-screen controls alone.
 
 **Delivery status.** The first change on main implements the shared dimmed background, close control, handle dismissal and layer isolation. The page conversions, tab histories and draft changes below are planned. The second technical review's F-1–F-4 are addressed in this plan but **not yet implemented or verified**. Keep the v1.5 tag fixed. Publish v1.6 only after the remaining work passes review.
