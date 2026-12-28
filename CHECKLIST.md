@@ -1,8 +1,20 @@
 # Rethink UI · current handoff
 
-**Next — Owner visual review of the implemented Home and Activity refinements:** [live Pages preview](https://wenli767.github.io/rethink-ui-prototype/) · [generated standalone HTML](rethink-standalone.html) · [GitHub Actions run #42](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52279613892). The implementation and publication are verified; handset acceptance remains with the owner.
+**Next — Owner handset review of the latest Home refinement:** [live Pages preview](https://wenli767.github.io/rethink-ui-prototype/) · [generated standalone HTML](rethink-standalone.html) · [GitHub Actions run #47](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52282916787). Source, full Chromium verification, standalone synchronization and Pages publication all passed; visual acceptance remains with the owner.
 
 **Previous verified milestone — Owner acceptance still pending.** AI Studio’s synced implementation is recorded in [`7aef367`](https://github.com/wenli767/rethink-ui-prototype/commit/7aef367e1ccc9ae52ed2be5f07305b96a98db93c). The Studio sync did not overwrite the automation documentation; its manually generated standalone was superseded by the tested CI artifact. Reviewer corrections and A-1 through A-7, plus review corrections R-1 (ActivityDetails 24-hour scope) and R-2 (selected Top apps scope in log drill-down), are implemented and verified. [GitHub Actions run #27](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52182758381) passed clean install, type checking, fresh production build, the complete Chromium suite, generated-file synchronization and Pages publication job. The tested artifact was committed by [`a45a4f1`](https://github.com/wenli767/rethink-ui-prototype/commit/a45a4f139256dedd7b66960ba307a7d2944eff0a). Main and `gh-pages/index.html` match exactly (blob `bf917921de1ab7d534e50bc5f573f88677c5e28a`). Do not rebuild or manually commit `rethink-standalone.html`; GitHub Actions owns it. Keep the five-tab design, offline simulation and internal version `1.5.0`. Remaining: P-1 handset verification and owner visual acceptance of icon fidelity, especially the unknown-app glyph. No formal release.
+
+## Home header, activity rows and action sizing · 2026-12-28 · Implemented and CI verified · Owner review pending
+
+The owner requested a focused follow-up after the handset preview. The following refinements are implemented while retaining the approved dashboard structure, navigation and 48dp interactive targets:
+
+- Wordmark uses muted secondary gray. The protection status occupies the middle header track, centered between the left wordmark and right uptime; all three remain on one line.
+- DNS connection/latency second line uses muted gray.
+- Each RPN health count uses the same semantic color as its matching Active / Idle / Failing / Stopped bar.
+- Activity rows are 52dp minimum with 28dp app icons. App titles share a horizontal line and vertical center with their icons; secondary event metadata sits beneath the title. Rows can still grow if content wraps.
+- Pause and protection-mode controls retain 56 × 48dp hit boxes but use 48 × 40dp visible faces and 20dp glyphs. The center Start/Stop control retains a 48dp hit height with a 40dp visible face and 14sp label.
+
+**Verification:** source/test revision [`88ca332`](https://github.com/wenli767/rethink-ui-prototype/commit/88ca332d3f651ef5528cd8bbfcffff668d50a7a9) passed [GitHub Actions run #47](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52282916787), including clean install, lint/type checking, fresh standalone build, full Chromium suite, tested-file synchronization and Pages publication. The exact tested standalone was committed by [`6f126f9`](https://github.com/wenli767/rethink-ui-prototype/commit/6f126f950d14fd9624ccca7f4d6620690fe2719a). Main `rethink-standalone.html` and Pages `index.html` share blob SHA `c466683c5db8279e67cd1d0a9f1b8a9a85cb3f28`. Internal version remains `1.5.0`; this is a Pages preview, not a formal release. Owner handset review remains pending.
 
 ## Latest Home and activity refinements · 2026-12-28 · Implemented and CI verified · Owner review pending
 
