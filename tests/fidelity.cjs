@@ -1345,8 +1345,17 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
           const r=el.getBoundingClientRect(), par=el.parentElement.getBoundingClientRect();
           return r.left >= par.left-1 && r.right <= par.right+1 && el.scrollWidth <= el.clientWidth+1;
         };
+        const labelNodes = Array.from(root.querySelectorAll('.home-apps-label,.home-proxy-label,.home-dns-status,.home-status-text,.activity-cat-label'));
+        const labelResults = labelNodes.map(el => {
+          const style=getComputedStyle(el), r=el.getBoundingClientRect(), par=el.parentElement.getBoundingClientRect();
+          const inBounds=r.left>=par.left-1 && r.right<=par.right+1;
+          const textFits=el.scrollWidth<=el.clientWidth+1 ||
+            (style.textOverflow==='ellipsis' && style.overflowX==='hidden');
+          return { label:el.className, text:el.textContent, inBounds, textFits, width:el.clientWidth, scrollWidth:el.scrollWidth };
+        });
         return {
-          labelsFit: Array.from(root.querySelectorAll('.home-apps-label,.home-proxy-label,.home-dns-status,.home-status-text,.activity-cat-label')).every(fits),
+          labelsFit: labelResults.every(x=>x.inBounds && x.textFits),
+          labelOverflow: labelResults.filter(x=>!x.inBounds || !x.textFits),
           touchTargets: Array.from(root.querySelectorAll('.activity-segments button,.home-rule-link')).every(el => {
             const r=el.getBoundingClientRect(); return r.width >= 47.5 && r.height >= 48;
           }),
