@@ -1030,12 +1030,15 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       const title = textRect(root.querySelector('.home-wordmark'));
       const status = textRect(root.querySelector('.home-status-text'));
       const uptime = textRect(root.querySelector('.home-uptime'));
-      return { title, status, uptime, headerHeight:root.querySelector('.home-header').getBoundingClientRect().height,
+      const titleBox = root.querySelector('.home-wordmark').getBoundingClientRect();
+      const uptimeBox = root.querySelector('.home-uptime').getBoundingClientRect();
+      return { title, status, uptime, titleBoxRight:titleBox.right, uptimeBoxLeft:uptimeBox.left,
+        headerHeight:root.querySelector('.home-header').getBoundingClientRect().height,
         summaryTop:root.querySelector('.home-row-summary').getBoundingClientRect().top };
     });
     assert.ok(Math.abs(headerLine.title.centerY-headerLine.status.centerY)<1, 'Title and status must share one line');
     assert.ok(Math.abs(headerLine.status.centerY-headerLine.uptime.centerY)<1, 'Status and uptime must share one line');
-    assert.ok(Math.abs(headerLine.status.centerX-(headerLine.title.right+headerLine.uptime.left)/2)<1,
+    assert.ok(Math.abs(headerLine.status.centerX-(headerLine.titleBoxRight+headerLine.uptimeBoxLeft)/2)<1,
       'Protection status must be centered between the title and uptime');
     assert.equal(headerLine.headerHeight,48);
     assert.equal(headerLine.summaryTop,48, 'Header must not add wasted vertical space');
