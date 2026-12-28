@@ -1,6 +1,12 @@
 # Rethink UI · current handoff
 
-**Next — Owner reviews the published preview on a handset and confirms visual acceptance of the shared typography and Home layout.**
+**Next — Implementer (AI Studio) applies the owner-approved Home visual-balance contract in [CHARTER.md](CHARTER.md#owner-approved-home-balance--2026-12-28--implementation-pending), adds focused regression tests, and syncs source/tests to main. GitHub Actions then builds and publishes; Reviewer verifies; the owner checks the result on a handset.**
+
+## Approved Home layout · 2026-12-28 · Needs implementation
+
+**Owner visual decision:** Adopt the last deterministic [Home balance study](CHARTER.md#owner-approved-home-balance--2026-12-28--implementation-pending) with the adjusted Universal rules card, not the previous generated image. For the 390 × 780 dark-theme reference: header 54 px (RETHINK 24, protection 14, uptime 12); two summary rows 86 / 102 px; Universal rules metrics pulled nearer to its heading with subtle dividers; internally scrolling Activity panel ~354 px showing about five rows; Pause/Stop/expand controls row 70 px. Preserve all existing data, controls, original icons, and broader typography/navigation rules. The [UX RFC](UI_UX_PROPOSAL.md) still displays **the earlier tested standalone screenshot** as its "after" capture and must not imply this pending iteration is already published.
+
+**Implementer acceptance:** Adjust source layout only (do not commit or manually rebuild generated `rethink-standalone.html`), test reference size plus narrow viewport and enlarged text, ensure activity filters stay visible and the rest of the list remains scrollable, verify no clipped controls or layout regressions, then owner-sync via Studio integration to main. **Current live status:** unchanged; awaiting the implementation and authoritative GitHub Actions build. Preserve the existing passed CI evidence for the prior version.
 
 ## UX RFC and upstream triage drafts · 2026-12-28 · Documentation verified · Not posted
 
