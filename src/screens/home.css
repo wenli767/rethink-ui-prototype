@@ -1399,3 +1399,83 @@
   }
 }
 .home-v15[data-large-text] .activity-categories button { min-height: 50px; }
+
+/* 2026-12-28 owner-approved Home balance. The 390x780 layout is a reference,
+   not a fixed-size requirement for font scaling or translated content.
+   Keep the actual Activity list scrollable; do not render only five events. */
+.home-v15:not([data-large-text]) .home-body {
+  gap: 17px;
+}
+.home-v15:not([data-large-text]) .home-header {
+  height: 54px;
+  min-height: 54px;
+  margin-bottom: -17px; /* The summary starts directly under the title band. */
+}
+.home-v15:not([data-large-text]) .home-wordmark {
+  font-size: clamp(1.375rem, 6.15vw, 1.5rem); /* 24px at 390px. */
+}
+.home-v15:not([data-large-text]) .home-status-text {
+  font-size: clamp(.625rem, 3.6vw, .875rem); /* 14px at 390px; smaller where needed. */
+}
+.home-v15:not([data-large-text]) .home-uptime {
+  font-size: var(--type-detail-size); /* 12px; retain the existing muted style. */
+}
+.home-v15:not([data-large-text]) :is(.home-dns, .home-apps) {
+  min-height: 86px;
+}
+.home-v15:not([data-large-text]) :is(.home-rules, .home-proxy) {
+  min-height: 102px;
+  padding: 12px 10px 8px;
+  justify-content: flex-start;
+}
+.home-v15:not([data-large-text]) .home-rules-grid {
+  margin: 11px -9px 0;
+  padding-top: 3px;
+}
+.home-rule-link {
+  position: relative;
+}
+.home-v15:not([data-large-text]) .home-rule-link + .home-rule-link::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  height: 27px;
+  border-left: 1px solid var(--divider);
+  pointer-events: none;
+}
+.home-v15:not([data-large-text]) .home-activity {
+  height: 354px;
+  min-height: 0;
+  flex: 0 0 354px;
+}
+.home-v15:not([data-large-text]) .activity-panel {
+  min-height: 0;
+}
+.home-v15:not([data-large-text]) .activity-list {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.home-actions {
+  height: 70px;
+  padding-top: 8px;
+  padding-bottom: 9px;
+}
+.home-action-icon::before {
+  width: 46px;
+  height: 46px;
+}
+.home-action-primary-face {
+  height: 45px;
+}
+/* Larger displays can use the available height instead of an artificial
+   354px ceiling. At high text scale the original flexible layout reflows. */
+@media (min-width: 540px) {
+  .home-v15:not([data-large-text]) .home-activity {
+    height: auto;
+    flex: 1 1 354px;
+  }
+}
