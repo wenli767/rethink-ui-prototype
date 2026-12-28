@@ -1181,7 +1181,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     const graphPanelRect = await activeView().locator('.activity-panel').evaluate(el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
     assert.deepEqual(graphPanelRect, listPanelRect, 'List and Graph must share identical activity panel bounds');
     assert.deepEqual(await categoryAnchors(), listAnchors, 'Category labels and count baselines must remain stable when switching views');
-    assert.deepEqual(await geometry(compactSelectors), [[8,48,118,56],[134,48,248,56],[8,112,178,68],[194,112,188,68],[8,188,182,48],[190,188,192,48],[8,244,298,48],[310,244,72,48]], 'All groups must stay in place in graph view');
+    assert.deepEqual(await geometry(compactSelectors), [[8,48,118,56],[134,48,248,56],[8,112,178,68],[194,112,188,68],[8,188,174,48],[190,188,192,48],[8,244,302,48],[318,244,64,48]], 'All groups must stay in place in graph view');
     assert.equal(await activeView().locator('.activity-cat-sep').first().textContent(), ' / ');
     await tap('1w');
     await activeView().getByText(/Partial history/i).filter({ visible: true }).first().waitFor({ state: 'visible' });
@@ -1190,8 +1190,8 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.equal(await btn('Allowed').getAttribute('aria-pressed'), 'true');
     const prevCategoryLayout = await geometry(['.activity-categories button:nth-child(1)','.activity-categories button:nth-child(2)','.activity-categories button:nth-child(3)','.activity-categories button:nth-child(4)']);
     await toggle('DNS');
-    assert.equal(await category('DNS').locator('.activity-category-chevron').evaluate(el=>getComputedStyle(el).visibility), 'visible');
-    assert.equal(await category('Apps').locator('.activity-category-chevron').evaluate(el=>getComputedStyle(el).visibility), 'hidden');
+    assert.equal(await category('DNS').locator('.activity-category-chevron').count(), 1);
+    assert.equal(await category('Apps').locator('.activity-category-chevron').count(), 0);
     assert.deepEqual(await geometry(['.activity-categories button:nth-child(1)','.activity-categories button:nth-child(2)','.activity-categories button:nth-child(3)','.activity-categories button:nth-child(4)']), prevCategoryLayout);
     await toggle('DNS');
     await expectText('1w ×');
@@ -1267,7 +1267,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
           return r.left >= par.left-1 && r.right <= par.right+1 && el.scrollWidth <= el.clientWidth+1;
         };
         return {
-          labelsFit: Array.from(root.querySelectorAll('.home-apps-label,.home-proxy-label,.home-dns-status,.home-status-text')).every(fits),
+          labelsFit: Array.from(root.querySelectorAll('.home-apps-label,.home-proxy-label,.home-dns-status,.home-status-text,.activity-cat-label')).every(fits),
           touchTargets: Array.from(root.querySelectorAll('.activity-segments button,.home-rule-link')).every(el => {
             const r=el.getBoundingClientRect(); return r.width >= 47.5 && r.height >= 48;
           }),
