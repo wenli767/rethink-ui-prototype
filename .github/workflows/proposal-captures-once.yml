@@ -52,7 +52,9 @@ jobs:
               await shot('proposed-home-activity-list');
               await page.getByRole('button',{name:'Graph view',exact:true}).click();
               await shot('proposed-home-activity-graph');
-              // RPN tab and configuration destination are separate proposed screens.
+              // Match the entitled RPN dashboard from the preserved V9 baseline.
+              await page.keyboard.press('Control+Shift+d');
+              await page.getByRole('button',{name:'capturedHome',exact:true}).click();
               await page.getByRole('button',{name:'RPN',exact:true}).click();
               await shot('proposed-rpn-root');
               await page.getByRole('button',{name:'Configure',exact:true}).click();
