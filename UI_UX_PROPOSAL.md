@@ -1,184 +1,299 @@
-# Rethink for Android — UI/UX proposal
+# RFC: Rethink Android — UI/UX and navigation proposal
 
-**Status:** Interactive design proposal for maintainer feedback; not an Android implementation or approved upstream roadmap.  
-**Prototype:** [Live interactive preview](https://wenli767.github.io/rethink-ui-prototype/) · [Single-file HTML](rethink-standalone.html)  
-**Source:** [Prototype repository](https://github.com/wenli767/rethink-ui-prototype) · [Original Rethink Android repository](https://github.com/celzero/rethink-app)  
-**Prepared:** 2026-12-28. **Comparison:** the archived, faithful V9/v0.1.0 web recreation (before) versus screenshots of the current tested standalone redesign (after). Both sides depict our prototype, **not** original Android screenshots. The newest interactive state remains the [live preview](https://wenli767.github.io/rethink-ui-prototype/).
+**Status:** For maintainer feedback; no upstream approval, native implementation commitment or formal release. **Date:** 2026-12-28.  
+**Decision requested:** Which narrowly scoped changes should be pursued first, and what Android/channel constraints must they respect?  
+**[Interactive proposed prototype](https://wenli767.github.io/rethink-ui-prototype/)** · **[Tested standalone HTML](rethink-standalone.html)** · **[Faithful recreation baseline](https://github.com/wenli767/rethink-ui-prototype/releases/tag/v0.1.0)** · **[Detailed navigation inventory](Rethink_UI_v1.6_Navigation_Plan.md)** · **[Current CI review](CHECKLIST.md)**
 
-## Why propose this
+> **Evidence key:** **Observed** = owner's report about the installed original Android app, unverified here; **Recreated** = archived V9 faithful web baseline; **Implemented in prototype** = behavior checked in source/Chromium, not native Android; **Proposed for Android** = desired behavior requiring maintainer agreement and implementation; **Unverified** = no controlled user study or Android reproduction. No usability statistics, user interviews or product requirements are invented.
 
-Rethink has sophisticated DNS, firewall, app and routing controls. The design hypothesis is that users should be able to answer four frequent questions on Home without navigating unrelated settings:
+## 1. Executive summary
 
-1. Am I protected, and which DNS/proxy paths are active?
-2. What was allowed or blocked recently?
-3. Why did a specific app, domain or connection get that decision?
-4. Can I inspect or temporarily change the appropriate rule without losing my place?
+Rethink provides DNS, firewall, network visibility and advanced routing. This RFC proposes improving **discoverability of recent activity, navigation predictability and access to essential actions** without removing existing power-user capabilities or rebranding the app.
 
-This is a usability proposal, **not a claim of objectively improved performance or task times**. A browser simulation cannot validate VPN/firewall behavior, Android lifecycle, purchases, permissions or production accessibility.
+The strongest candidate changes are:
 
-## Before-and-after: faithful recreation versus redesigned proposal
+1. **Blocked-traffic investigation:** show recent activity on Home and lead from an individual decision to its cause, owning app and applicable rule. **A complete event-to-reason path is proposed, not yet demonstrated by Home's grouped app rows.**
+2. **Reliable navigation:** keep five primary tabs available on ordinary pages, give children a visible Back path, use sheets for short choices and preserve tab-local context.
+3. **Action reachability:** make Wi-Fi SSID **Add / Save** actions accessible even with the keyboard open, and make the RPN tab's destination intelligible and repeatable. These two are **owner-reported original Android problems**, not independently diagnosed causes.
+4. **Coherent status and activity presentation:** compact, neutral-first Home cards, labeled proxy health, switchable activity list/graph, consistent Roboto roles and accessible states.
 
-The **before** images come from the [V9 preserved screenshot archive](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v9/verification/captures), which documented the faithful reproduction of the original Android interface before redesign. The **after** images are fresh 390 × 780 Chromium screenshots of [the current tested standalone HTML](rethink-standalone.html), saved at [proposal/captures/](proposal/captures/). The images depict the *web prototype at two stages*; neither column is an Android screenshot.
+**Non-goals:** replace the complete Android UI, remove the existing logs/Stats/advanced configuration, change firewall or subscription semantics, bypass permissions, introduce real networking in the website, or claim measured usability gains. A proposal screenshot is not an Android bug fix.
 
-The first Home comparison uses the proposal's **capturedHome** scenario (RPN active) to match the V9 recreation's protection mode and basic app state. The graph comparison uses the separate **running** simulated activity scenario; counts and event fixtures differ, so compare **information architecture, visual hierarchy and actions**, not numerical totals. RPN and Configure images show retained features and the root destinations; screenshots alone do not prove native bug fixes.
+## 2. Context, users, evidence and constraints
 
-### A. Home: from overview/dot grid to actionable activity list
+**Users and tasks, not invented personas:** a user verifying protection, a user diagnosing an unexpected block, a user configuring RPN per-location Wi-Fi conditions, and an experienced user moving among detailed settings. These are **task categories**, not findings from user interviews.
 
-| Faithful recreation — before (V9) | Redesigned proposal — after (current) |
+**Available evidence:** owner-reported UX failures; [original Android captures](reference/captures/README.md) of uncertain build/channel; [archived V9 recreation screenshots](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v9/verification/captures); current React/TypeScript source and simulated interaction tests; and the [published GitHub Pages preview](https://wenli767.github.io/rethink-ui-prototype/). The published HTML was tested in [Actions #52](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52378402658) from source [8189c48](https://github.com/wenli767/rethink-ui-prototype/commit/8189c487bb609f1c7c3516a20637cc30b5ce8555); the tested standalone and Pages file shared Git blob SHA `c83f967b83bbc34e50628aaa797b2e635f52952c`.
+
+**Constraints:** preserve Android-native behavior and the five known root destinations, original icons/status vocabulary and advanced paths. Respect entitlement, alpha/build variant, Play/F-Droid differences, permissions, data privacy, partial history, restoration, large font sizes and Android Back. The simulation uses fictional data and cannot validate production VPN/DNS/firewall, OS keyboard or actual subscription handling.
+
+## 3. Visual design — faithful recreation versus proposal
+
+**What is compared:** the *web recreation of the original interface* (archived V9, before) and *our redesigned web proposal* (after). **Neither column is an Android device screenshot.** Both were captured at a 390 × 780 CSS-pixel browser viewport; the first Home pair uses an RPN-active `capturedHome` scenario. Graph fixtures differ; do not compare numeric totals as a controlled usability result.
+
+**Pinning:** V9 captures are linked to their preserved source commits; the proposed captures are linked to the commits containing the PNGs. All source image files are also in [proposal/captures](proposal/captures/). These are static evidence of the 2026-12-28 proposal, even if the live preview changes later.
+
+### 3.1 Home — status cards and recent blocked apps
+
+| Before: faithful V9 recreation | After: proposed compact Home |
 | --- | --- |
-| ![V9 faithful recreation, Home showing Blocked activity and dot grid](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/home-blocked.png) | ![Proposed Home, matched capturedHome scenario with active RPN and blocked-app activity list](proposal/captures/proposed-home-matched-recreation.png) |
+| ![V9 recreation with large status and activity dot grid](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/1899659b0abc837eb0c835b6fe16cdf752ce99f8/verification/captures/home-blocked.png) | ![Current proposed Home with grouped recent blocked apps](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/9be2bb026c96a727a593c767345a33058729aa56/proposal/captures/proposed-home-matched-recreation.png) |
 
-The [alternative populated running-state Home screenshot](proposal/captures/proposed-home-activity-list.png) illustrates the redesigned list with a different fictional traffic set.
+**Annotations / justifications:**
 
-**Changed:** The original-style Home emphasizes status cards and compact activity indicators. The proposal reorganizes those same core status functions into a more compact hierarchy and gives a first-class list of recent blocked events, with joined category and decision filters. The density, icon alignment, more restrained padding and consistent type roles are intentional.
+1. **Header:** from stacked brand/status to a single-line wordmark, protection and uptime. *Hypothesis:* make current protection state easier to scan. *Risk:* narrow screens and long localization may require wrapping.
+2. **Cards:** compact DNS, apps, rules and proxy-health grouping replaces more vertically separated summaries. Active proxy labels and labeled Active/Idle/Failing/Stopped counts retain a way to inspect deeper configuration. *Risk:* a compact dashboard must not hide faults or become the only diagnostics surface.
+3. **Activity panel:** direct Allowed/Blocked, category and time controls replace the old Home dot-grid emphasis. *Hypothesis:* fewer screen transitions to find a recent block. *Risk:* added density and action ambiguity.
+4. **Rows:** icons, event counts, timestamps and a temporary app-level action are co-located. **Implemented prototype limitation:** grouped **Apps** rows open general app details, **not a particular blocking event's reason**. Network/DNS event rows have event-specific detail routing. The next native step is specified in [Flow A](#flow-a-investigate-a-blocked-decision).
 
-**Why:** A user checking "what just got blocked?" should be able to identify the entry and open its context without first searching another destination. **Cost / risk:** More content on Home may cause information overload and reduce whitespace; the full logs, Stats and configuration remain available. Measure time and taps to identify a blocked app, correct comprehension of counts, and large-font readability.
+For another fictitious traffic set, see [the populated running-state Home](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/5e0154e989f7fb79254e8e2ce704577001738f9f/proposal/captures/proposed-home-activity-list.png).
 
-### B. Home: from dot-grid trend to explicit time-series graph
+### 3.2 Home — dot grid versus list/line graph
 
-| Faithful recreation — before (V9) | Redesigned proposal — after (current) |
+| Before: faithful V9 chart | After: proposed 1-hour graph |
 | --- | --- |
-| ![V9 faithful recreation, original-style Home Blocked dot graph](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/home-blocked.png) | ![Proposed Home activity line graph with decisions, categories and time selection](proposal/captures/proposed-home-activity-graph.png) |
+| ![V9 Home Blocked dot-grid activity](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/1899659b0abc837eb0c835b6fe16cdf752ce99f8/verification/captures/home-blocked.png) | ![Proposed 1-hour Allowed and Blocked time-series graph](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/5e0154e989f7fb79254e8e2ce704577001738f9f/proposal/captures/proposed-home-activity-graph.png) |
 
-**Changed:** A switchable graph presents temporal patterns, Allowed and Blocked totals and explicit 10-minute/1-hour/1-day/1-week ranges. The list and graph remain two views of the activity panel, not separate root destinations. Counts for Apps/Domain reflect distinct entities; Network/DNS count events, so category totals can overlap.
+**Annotations / justifications:** (1) list/graph is an explicit switch rather than another root screen; (2) selected category and 10m/1h/24h/1w time window are directly visible; (3) solid blue Allowed and dashed pink Blocked distinguish series beyond color; (4) totals are **distinct apps/domains** but **connection/DNS event counts** for those categories, and their totals may overlap. **Known caveat:** plotted bucket counts need not add up to distinct-window totals; partial history must be disclosed. The claim that this makes trends easier to interpret is a **testable hypothesis**, not a measured improvement.
 
-**Why:** A line graph makes changes over time easier to compare than a small unlabeled density grid while keeping event details one switch away. **Cost / risk:** Time buckets, partial history, aggregation rules and the relationship between totals and plotted samples must be explained; do not equate different count types. Evaluate interpretation accuracy and whether users actually prefer the graph to the compact original.
+### 3.3 What was deliberately retained
 
-### C. RPN tab: retain the familiar dashboard, correct destination semantics
+The original-style [RPN dashboard (before)](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/2b9eb2e85f3d3ae5eda28e579a32620c5654da73/verification/captures/rpn-tab.png) and [current RPN root (after)](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/9be2bb026c96a727a593c767345a33058729aa56/proposal/captures/proposed-rpn-root.png) are intentionally similar. So are [Configure before](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/17d09bf60b4609c49a42d8c8de11886c78eeb8cc/verification/captures/configure.png) and [Configure after](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/9be2bb026c96a727a593c767345a33058729aa56/proposal/captures/proposed-configure-root.png). **We do not present these as visual before/after improvements.** They document preserved content and existing feature breadth. The proposed changes are to *navigation between* these pages, illustrated by the flows below; static root screenshots cannot establish return-path or keyboard fixes.
 
-| Faithful recreation — before (V9) | Redesigned proposal — after (current) |
-| --- | --- |
-| ![V9 faithful reproduction of the RPN tab](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/rpn-tab.png) | ![Current prototype RPN root destination reached from primary navigation](proposal/captures/proposed-rpn-root.png) |
+## 4. Information architecture — application flow tree
 
-**Changed:** The design keeps the existing RPN service/location controls but treats the primary tab as a stable **RPN landing destination**, with deeper location settings presented as child pages that have a visible return path. Retaining recognizable content is a feature, not an absence of work.
+This is the **proposed primary navigation and representative task tree**, not an exhaustive inventory of 45+ routes. Refer to the [full screen/overlay matrix](Rethink_UI_v1.6_Navigation_Plan.md#page-inventory) for exceptional pages and variants. Root destinations persist across ordinary pages; child pages have a visible Back control; a bottom sheet is a temporary layer, not a root destination.
 
-**Why:** Users should be able to move between primary tasks without landing unexpectedly in a settings subpage. **Cost / risk:** Subscription, eligibility and platform-specific RPN flows must still route correctly; screenshots alone do not validate destination behavior. See the [reported original Android RPN-tab problem](#bug-b--rpn-bottom-navigation-destination-opens-settings-instead-of-rpn-home).
+```mermaid
+flowchart TD
+  Shell["Application shell<br/>Five persistent primary tabs"]
+  Shell --> Home["Home"]
+  Shell --> Stats["Stats"]
+  Shell --> RPN["RPN"]
+  Shell --> Configure["Configure"]
+  Shell --> About["About"]
+  Home --> Status["Protection / DNS / rules / proxy status"]
+  Home --> Recent["Recent Activity<br/>list / graph / range / category"]
+  Recent --> AppDetails["Grouped app → App details"]
+  Recent --> EventDetails["Individual DNS / network event → Event details"]
+  Home --> Pause["Pause / Resume / modes"]
+  Stats --> Reports["Time filters / reports / charts"]
+  Reports --> Logs["Scoped logs / events"]
+  RPN --> Eligibility{"RPN available / entitled?"}
+  Eligibility -->|Valid or expired| Dashboard["Server / location dashboard"]
+  Eligibility -->|Not entitled| Offer["Account / offer"]
+  Eligibility -->|Alpha unavailable| Unavailable["Availability message"]
+  Dashboard --> Location["Location details / automation"]
+  Location --> SSID["Wi-Fi SSID list / editor"]
+  Configure --> DNS["DNS / blocklists"]
+  Configure --> Firewall["Firewall / rules"]
+  Configure --> Apps["Apps / per-app rules"]
+  Configure --> Proxy["Proxy / WireGuard / RPN entry"]
+  Configure --> More["Logs / network / settings"]
+  About --> Account["Manage RPN / support"]
+```
 
-### D. Configure: preserve familiar destinations while standardizing navigation
+**Routing invariants:** Changing tabs parks each tab's current route and local filters; tapping the active tab at depth returns to its root after any dirty-draft guard. Back dismisses the top sheet/dialog first, checks unsaved changes, and then returns one child step to the actual caller. A protected RPN offer can be an eligibility gate; it must not silently open an unrelated settings page. Onboarding and consequential dialogs are deliberate exceptions to persistent tabs.
 
-| Faithful recreation — before (V9) | Redesigned proposal — after (current) |
-| --- | --- |
-| ![V9 faithful reproduction of Configure](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/configure.png) | ![Current prototype Configure root](proposal/captures/proposed-configure-root.png) |
+## 5. Task flows — as-is, implemented, and intended
 
-**Changed:** Configuration categories remain available and recognizable; the larger redesign is how child pages, Back controls, persistent tabs and short bottom sheets behave. We intentionally did **not** replace every settings hierarchy or move advanced controls into Home.
+### Flow A: Investigate a blocked decision
 
-**Why:** Preserve the learning investment of experienced Rethink users while making normal return paths predictable. **Cost / risk:** Persistent navigation should have explicit exceptions for onboarding, warnings and other blocking flows; validate every drill-down and Android Back.
+| Stage | Actual or intended path | Evidence / gap |
+| --- | --- | --- |
+| Recreated baseline | Home blocked summary / graph → activity or Recently Blocked view → inspect app or domain | [V9 Home](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/1899659b0abc837eb0c835b6fe16cdf752ce99f8/verification/captures/home-blocked.png) and [baseline blocked-app screen](https://github.com/wenli767/rethink-ui-prototype/blob/screenshots-v9/verification/captures/blocked-apps.png); exact tap path varies by entry |
+| Implemented in prototype | Home → **Apps category** → grouped app row → general app details. Home → **Network/DNS row** → associated event detail; graph tap opens general 24-hour activity details. | [HomeActivity.tsx](src/components/HomeActivity.tsx); no claim of individual reason from app row |
+| **Proposed native end-to-end** | Home → choose the *specific* blocked request (optionally from a grouped app) → decision reason + responsible rule and scope → inspect rule or choose a clearly scoped temporary exception → return to prior filter/window | **Not yet implemented from the grouped app row**; needs domain/connection source linkage and native rule behavior |
 
-### Change-by-change rationale and validation
+```mermaid
+flowchart TD
+  H["Home: recent blocked activity"] --> Choice{"Tap grouped app or event?"}
+  Choice -->|App summary| A["App's recent individual requests<br/>PROPOSED"]
+  Choice -->|Individual event| E["Event details"]
+  A --> E
+  E --> Why["Decision + source + rule + scope<br/>PROPOSED as complete path"]
+  Why --> Act{"Next action?"}
+  Act -->|Inspect| Rule["Open applicable rule / settings"]
+  Act -->|Temporary exception| Confirm["Confirm app / scope / duration"]
+  Confirm --> Apply["Apply or undo; show expiry"]
+  Act -->|None| Back["Back: restore filter / window / scroll"]
+  Rule --> Back
+  Apply --> Back
+```
 
-| UX decision | Before: faithful recreation | Proposed behavior | Justification | What to verify |
-| --- | --- | --- | --- | --- |
-| Home information hierarchy | Original-style status cards and compact activity indicators | Protected/paused status, DNS, apps, rules and active proxy status with unified spacing | Make operating state scannable | Protection accuracy, narrow-screen reflow, failure states |
-| Recent traffic | Activity and log journeys require extra context switching | Recent decision list on Home with event/drill-down | Connect a block to the app/request and rule faster | Correct reason, safe return path and no accidental global changes |
-| Activity exploration | Dot grid plus separate drill-downs | Joined list/graph, decision, category and range controls | Reduce scattered navigation; enable time comparisons | Window coverage, category overlap, no misleading totals |
-| Temporary actions | Action paths scattered across detailed views | Limited-duration Allow/Block on app rows, with expiry and undo | Make reversal clearer while narrowing the action's scope | Undo, persistence, authorization and real native rule scope |
-| Navigation | Historical native-style mixture of tabs and detail destinations | Five roots; Back on child pages; dismissible dimmed sheets for short choices | Give each destination a predictable way home | Child return paths, gesture/OS Back, subscription gates |
-| Typography and color | Android-inspired styles with variable density | Shared Roboto roles, neutral-first selection, semantic blue/pink and RPN health accents | Improve grouping and consistency without rebranding | Contrast, TalkBack, text scaling, light/dark/black themes |
-| Feature breadth | Existing advanced controls present | Keep advanced configuration, Stats, RPN and full logs | Avoid removing power-user workflows | Feature parity and original behavior |
+**Decision to resolve:** Should an app-group tap show recent requests first, or should a separate chevron expose individual events? A global app allow action must never be presented as changing only one DNS query. **Prototype reality:** app-level button labels include *Allow/Block (15 min)* and revoke/undo, but there is **no visible expiry countdown**; that remains a proposed native requirement.
 
-**Evidence boundaries:** This is a qualitative **design comparison**, not an A/B usability study. The proposed screenshots come from a deterministic offline HTML simulation with fictional data. Web Chromium interaction checks pass, but Android behavior, accessibility, licensing/channel differences, performance and task completion improvements need independent native verification. For Android provenance see the [reference screenshot guide](reference/captures/README.md); those *original Android* images are **not** the before column of this redesign comparison.
+### Flow B: RPN tab and location navigation
 
-## Proposed improvements
+**Observed Android report:** tapping the bottom RPN tab opened RPN settings rather than the main dashboard on the owner's installed build; exact version, entitlement and runtime state were not independently reproduced. **Implemented prototype:** the RPN root shows a server dashboard for valid/expired entitlement, an offer otherwise, and an unavailable message on alpha builds; location settings are child routes. **Target:** primary RPN tab is predictable in every entitlement state and settings is an explicit secondary action.
 
-### 1. Protection and service summary on Home
+```mermaid
+flowchart TD
+  T["Tap RPN in bottom navigation"] --> G{"Available in this build?"}
+  G -->|No| U["Show clear unavailable message<br/>stay on previous tab"]
+  G -->|Yes| Ent{"Subscription state?"}
+  Ent -->|Valid / expired| D["RPN dashboard / locations"]
+  Ent -->|Other| O["Clearly labeled RPN offer / recovery"]
+  D --> L["Select location"]
+  L --> S["Location settings / automation"]
+  S --> B["Back → selected location"]
+  B --> D
+  O --> Return["Back → previous caller"]
+```
 
-- Keep a compact, single-line protection header with the RETHINK wordmark, clear protected/stopped status and uptime.
-- Present DNS provider and connection state as two-tier information, with muted secondary details.
-- Separate universal firewall/rule counts from proxy health rather than giving all metrics equal emphasis.
-- Show only **active proxy types** in the Home summary (for example RPN and WireGuard when both are running); retain deeper settings for inactive services.
-- Use semantic accent colors for active, idle, failing and stopped proxy indicators, and pair colors with readable labels.
+**Acceptance:** A tab tap never lands unexpectedly in a settings child; alpha and entitlement gates remain explicit. Back, tab switching and successful recovery do not create duplicate root dashboards or reopen obsolete purchase screens. [RPN prototype route state](src/store/useAppState.tsx) is evidence for simulation only.
 
-**Why:** Reduce scanning across settings for the current operating state. **Tradeoff:** The compact summary cannot replace full configuration and diagnostics.
+### Flow C: Add a Wi-Fi SSID identifier
 
-### 2. Activity that connects a decision to its source
+**Observed Android report:** required Add/Save controls were hidden, making SSID addition impossible. There is no captured failure screenshot or installed-build metadata. The pinned Android snapshot **defines** Add/Cancel/Save controls, but does not prove they were visible on the reported device. The current web prototype has a separate tested SSID draft/add/save interaction ([Chromium test](tests/fidelity.cjs)); an on-device keyboard/IME layout test has **not** been run.
 
-- Put recent activity on Home, in a unified panel with **Allowed / Blocked**, **Apps / Domain / Network / DNS**, **list / graph** and **10m / 1h / 1d / 1w** choices.
-- Use joined controls and consistent state styling instead of disjointed button groups. Use blue and pink selection accents without depending on color alone.
-- Align totals beneath the Allowed and Blocked labels in graph mode. Keep chart selection and category/time choice legible at compact widths.
-- Distinguish **distinct app/domain counts** from **network connection/DNS query counts** and disclose that categories can overlap.
-- Make events open the relevant reason/detail screen. Keep a temporary Allow/Block action on **app rows only**, with visible duration, expiration and undo. Do not silently change a global app rule from a single DNS/network event.
+```mermaid
+flowchart TD
+  Location["RPN location detail"] --> WiFi["Enable Wi-Fi-only automation"]
+  WiFi --> List["Edit SSIDs → SSID draft list"]
+  List --> Add["Add SSID"]
+  Add --> Input["Enter identifier + match type"]
+  Input --> Valid{"Non-empty and not duplicate?"}
+  Valid -->|No| Error["Inline error; keep input / keyboard accessible"]
+  Error --> Input
+  Valid -->|Yes| Draft["Add to visible draft list"]
+  Draft --> Save{"Save or cancel?"}
+  Save -->|Save| Persist["Persist changes and return to location"]
+  Save -->|Cancel| Guard{"Unsaved changes?"}
+  Guard -->|Yes| Decide["Keep editing / discard"]
+  Guard -->|No| Location
+  Decide -->|Keep| List
+  Decide -->|Discard| Location
+  Persist --> Verify["Reopen: identifier and match type intact"]
+```
 
-**Why:** Preserve investigative context from aggregate signal to decision to rule. **Tradeoff:** More information on Home increases density; retain full Stats/log screens and simpler states.
+**Interaction contract:** the input, match type, **Add**, **Save** and Cancel must remain visually reachable with the soft keyboard displayed and after font enlargement; scrolling must be obvious when needed. Add modifies a draft, not the native rule store. Save commits once; duplicates and empty values show an accessible error. Back/cancel protects unsaved data. Deleting an entry must require the intended confirmation. Revalidate drafts if the underlying location or rules change.
 
-### 3. Predictable navigation and overlays
+### Flow D: Configure, child Back, and short-choice sheets
 
-- Retain the five primary destinations (**Home, Stats, RPN, Configure, About**) on ordinary pages.
-- Give child pages a visible Back arrow and preserve each tab's history/selection where appropriate.
-- Use dimmed bottom sheets for short, reversible choices, with a visible Close control and optional swipe dismissal.
-- Use full pages for multi-step configuration, long lists, searches and tasks requiring persistent navigation.
-- Reserve dialogs for consequential decisions, warnings and confirmations. Respect Android Back and dismiss layers before leaving the underlying screen.
+```mermaid
+flowchart LR
+  C["Configure root"] --> DNS["DNS settings child"]
+  DNS --> Block["Blocklists / resolver child"]
+  Block --> Sheet["Short choice → bottom sheet<br/>dimmed, focused, Close"]
+  Sheet -->|Cancel / Back| Block
+  Sheet -->|Apply valid selection| Block
+  Block -->|Visible Back| DNS
+  DNS -->|Visible Back| C
+```
 
-**Why:** Avoid forcing users to use a tab to recover from an unexpected page. **Tradeoff:** Persistent navigation may need exceptions for sensitive dialogs or onboarding; retain native Android conventions.
+**Baseline problem (prototype v1.5 audit):** some children hid Back and some sheets obscured their own dismissal area. **Implemented web direction:** persistent bottom tabs, child Back, one active modal layer and on-screen Close; draft guards and per-tab route stacks. **Android acceptance:** visible, reachable controls; Back closes a sheet before its parent; entering from Home versus Configure preserves the correct caller; switching tabs and returning restores search, filter and scroll. The screenshots of unchanged Configure roots are **not** proof of this flow.
 
-### 4. Typography, visual hierarchy and accessibility
+## 6. Screen-level behavior and data requirements
 
-- Reuse the Roboto family, original icon language, Rethink status colors and five original navigation glyphs.
-- Apply consistent roles across the app: page titles **18/26 Medium**, section headings **14/20 Medium**, dense row labels **13/15 Regular**, supporting text **12/16**, captions **11/16**; the RETHINK wordmark is **22/28 Regular**.
-- Keep Home Apps allowance fraction at the same size/weight as its adjacent card headings. Align the app name plus metadata as a block within the icon height; allow rows to expand under larger font settings.
-- Avoid unnecessary card padding and oversized action glyphs while maintaining reachable touch targets and responsive layouts.
-- Validate 320–390px widths, larger text, dark/light/black themes, screen readers, focus order and contrast **natively** before merging.
+| Surface / action | Implemented web prototype | Proposed Android interaction contract | Data / dependency |
+| --- | --- | --- | --- |
+| Home protection | State, DNS, app/rule/proxy summaries | Do not obscure inactive, stopped, failing or offline status; disclose active proxy types only | Native service, resolver and tunnel health; no invented success state |
+| Home filters | Allowed/Blocked; Apps/Domain/Network/DNS; list/graph; 10m/1h/24h/1w | Selected state, totals and range persist across drill-down and return; swipes optional | Event timestamps, decision, app, host, type; partial-history bounds |
+| App activity row | Aggregated by app; opens general app information | Show grouped-versus-individual distinction; provide a reliable path to **one event's cause** | Stable event ID, app ID, decision source, rule scope and reason |
+| DNS / network row | Opens associated event detail | Show applied rule, provenance and scope without conflating a single query with the whole app | DNS query/connection ID, app and rule lookup; missing/deleted event fallback |
+| Temporary app action | Fifteen-minute simulated allow/block with revoke | Explain that the action changes future app-level matching, show expiry time, confirm risky scope, enable undo | Native rule precedence, remaining duration, persistence/restart policy — **TBD** |
+| Activity chart | Per-bucket values; whole-window distinct counts for apps/domains | Disclose partial ranges; solid/dashed series; preserve selected range | Bucket semantics, history retention, deduplicated totals |
+| RPN tab | Entitlement-aware root, separate location/settings child routes | A predictable dashboard or explicit offer/unavailable gate; preserve caller on Back | Play vs F-Droid entitlements; alpha restriction; subscription transitions |
+| SSID editor | Draft list; Add, Save, delete, duplicate handling; dirty guard | Visible input and actions above keyboard/safe area or obvious scroll; accessible errors and save confirmation | SSID match type, location ID, permissions and concurrent changes |
+| Bottom sheet | Dimmed single layer and visible dismissal controls | Focus trap/restore, outside/drag/Back dismissal according to action consequence; no changes on cancel | One modal owner and consistent Save/Apply policy |
+| Child pages | Per-tab history and Back controls | Keep primary nav on ordinary pages, preserve draft and return to actual caller; exempt first launch/dialogs | Navigation stack, restored targets and lifecycle state |
 
-**Why:** Better visual grouping without changing familiar product identity. **Tradeoff:** Dense screens can become less readable with large fonts unless rows reflow.
+**Do not silently repurpose underlying semantics:** universal vs per-app rules, DNS vs network logs, active vs idle proxies, Android subscription purchase actions and temporary vs persistent changes remain distinct. Exact native API/Compose components are **implementation decisions pending maintainer input**. Relevant existing Kotlin reference points are [RPN SSID Compose content](reference/android/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidContent.kt.txt), [SSID state](reference/android/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidState.kt.txt) and [Home bottom-nav routing](reference/android/app/src/main/java/com/celzero/bravedns/ui/HomeScreenActivity.kt.txt). These are pinned fork snapshots, **not proof** of the behavior of the owner's installed build.
 
-## Reported UX problems in the original Android app
+## 7. Observed original Android UX bugs — independent fix candidates
 
-These are **owner-observed problems in the original Rethink Android UI**, not merely aesthetic preferences or issues reproduced by this browser prototype. They are presented as **reports requiring reproduction**, since the installed Android build/channel, device configuration and screenshots of the failures have not been verified here.
+These **owner-reported** issues should not be confused with shortcomings discovered in our web recreation. Version/channel/device, exact preconditions and original failure screenshots are **not available**. Their causes remain unverified, and the current web prototype does not establish that the native bugs are fixed.
 
-### Bug A — Wi-Fi SSID identifier editor hides essential actions (blocking)
+### BUG-A: SSID Add/Save controls hidden — task blocked
 
-| | Report |
-| --- | --- |
-| **Entry point** | RPN location/configuration → Wi-Fi SSID identifier / condition editor |
-| **Steps to check** | Open the SSID identifier editor; enter an SSID; choose the relevant match/condition; try to find and activate **Add**, then **Save**. Repeat with the on-screen keyboard open and closed, scrolling through the dialog on a compact handset. |
-| **Observed** | The buttons needed to add an SSID were hidden, leaving the user unable to add any identifier. |
-| **Expected** | Add and Save remain discoverable, enabled when appropriate, reachable and visible above the keyboard or via an obvious scroll path. Adding a valid SSID places it in the configured list; saving persists it. |
-| **Impact** | **Task-blocking:** an existing configuration capability is inaccessible through the visible interface. |
-| **Acceptance check** | With the keyboard raised, font scaling enabled and a short viewport, the user can enter a new SSID, press Add, see it appear, and save/reopen the configured list using visible controls and Android Back. |
+- **Entry:** RPN location → Wi-Fi-only condition → SSID editor.
+- **Reproduce:** On an affected original Android build, open editor, focus SSID input, choose match type, attempt Add and Save with keyboard open; then close keyboard, scroll and retry. Check compact layout, rotation and enlarged font.
+- **Reported result:** required controls were hidden; no SSID could be added.
+- **Expected:** input and Add/Save/Cancel remain discoverable and reachable; a valid entry appears in the draft; Save persists it; reopen confirms it.
+- **Risk and test:** high for this workflow. Record build, channel, Android version, dimensions, keyboard/IME and a redacted screenshot or screen recording. Test empty/duplicate, canceled and successfully saved cases.
+- **Do not assume root cause:** the inspected [Compose actions](reference/android/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidContent.kt.txt) exist; their on-device visibility was not reproduced.
+- **Separate issue draft:** [SSID bug report](proposal/UPSTREAM_BUG_SSID_DRAFT.md).
 
-The pinned source defines distinct Add, Cancel and Save actions in [`RpnSsidContent.kt`](reference/android/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidContent.kt.txt), with input/validation in [`RpnSsidState.kt`](reference/android/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidState.kt.txt). This confirms the intended actions exist in the inspected snapshot, **not** that their controls are reachable on the reported device. The precise clipping/visibility cause is unconfirmed.
+### BUG-B: RPN primary tab opens settings instead of dashboard
 
-### Bug B — RPN bottom-navigation destination opens settings instead of RPN Home
+- **Entry:** bottom-navigation RPN.
+- **Reproduce:** From Home, Stats and Configure tap RPN; repeat after opening a location/settings child, switching away and returning. Record alpha build/entitlement/current selection.
+- **Reported result:** RPN bottom tab repeatedly led to a settings page, not the main RPN/location screen.
+- **Expected:** explicit dashboard for eligible users; clear offer or availability gate otherwise; secondary settings entered by deliberate tap; a reliable Back path.
+- **Risk and test:** disrupts a primary navigation task. Record installed build/channel, account state, root/child route IDs and sanitized video. Verify app start, resumed state and repeated tab selection.
+- **Do not assume root cause:** [pinned Android navigation](reference/android/app/src/main/java/com/celzero/bravedns/ui/HomeScreenActivity.kt.txt) includes entitlement-dependent dashboard routing but does not, on its own, explain the reported settings result.
+- **Separate issue draft:** [RPN navigation bug report](proposal/UPSTREAM_BUG_RPN_DRAFT.md).
 
-| | Report |
-| --- | --- |
-| **Entry point** | Bottom navigation → **RPN** |
-| **Steps to check** | From Home, Stats or Configure, tap the RPN tab. Repeat after opening an RPN configuration/settings page, switching away and tapping RPN again. Compare eligible/entitled and other account states in the relevant build/channel. |
-| **Observed** | Tapping the RPN bottom tab repeatedly opened the RPN settings screen rather than the main RPN page/dashboard. |
-| **Expected** | A primary RPN tab should reliably land on its main dashboard/location selection screen; settings remain accessible by an explicit settings control. Return navigation should not require a workaround through another tab. |
-| **Impact** | **Navigation failure:** the primary tab's apparent destination and the actual destination disagree, obstructing routine RPN tasks. |
-| **Acceptance check** | Tapping RPN from any ordinary screen leads to the primary RPN destination or a clearly labeled account/availability gate, not an unexpected settings child page. Back and tab switching preserve a predictable return path. |
+## 8. Accessibility, states and failure recovery
 
-The inspected pinned [`HomeScreenActivity.kt`](reference/android/app/src/main/java/com/celzero/bravedns/ui/HomeScreenActivity.kt.txt) contains entitlement-dependent bottom-tab routing, including a path to `rethinkPlusDashboardFragment`. That code does **not** reproduce or explain the owner-observed settings destination on its own. Verify the original installed version, navigation graph and runtime state before attributing a cause.
+| State / condition | Required behavior | Verification |
+| --- | --- | --- |
+| 320–390px phone and larger display | No horizontal clipping, bottom tab or primary action obstruction | Layout at 320, 390 and ~800 CSS px; device insets |
+| Keyboard shown in SSID editor | Add/Save reachable and focused input remains visible | Android IME, keyboard open/close, portrait/landscape |
+| Text scale, long strings, RTL | Rows grow, headings wrap when necessary, Back mirrors; targets remain usable | 100%, 150%, 200% text; localization and TalkBack |
+| Dark, light and black themes | Consistent semantic statuses; noncolor cues for decision/health; contrast and focus visibility | Themes, labels, accessible names and disabled states |
+| Offline, stopped, paused, logging disabled | Accurate state and a safe path out, no fabricated activity | State matrix, Pause expiry and restore |
+| No recent history / partial history | Honest empty/partial message; valid time-range display | Missing window, old cutoff and time-bucket edge cases |
+| Invalid/expired RPN entitlement | Explicit offer/renewal or error, preserve caller and no obsolete checkout loop | Alpha, inactive, expired, valid, renewal |
+| Expired/deleted event or rule | Explain unavailable detail; maintain the prior filter/window | Event deletion, restore, stale draft |
+| Dismiss or interrupted edit | No accidental write; correct confirmation for dirty state | Back, outside, drag, tab switch, process death |
+| Sensitive data and real permissions | Respect user data and access boundaries; fictional screenshots only | No real SSIDs/IDs in public docs or web simulation |
 
-**Upstream prioritization:** These are more concrete, user-blocking issues than an optional visual redesign. They should be independently reproducible and, if confirmed, addressed as separate focused bug fixes. The prototype illustrates the intended UX direction; it does not itself demonstrate that these Android bugs are fixed.
+**Accessibility requirements** are proposed acceptance criteria, **not verified WCAG/TalkBack conformance**. Android-specific tests must cover keyboard and accessibility-service behavior, dynamic font scaling, reduced motion, contrast, touch targets and OS Back independent of Chromium.
 
-## Suggested upstream approach
+## 9. Options and tradeoffs
 
-This prototype is a **discussion artifact, not a request to replace all Rethink screens at once**. Please consider **one narrow first step**, such as presenting recent blocked-app decisions with a direct explanation/drill-down from Home, while keeping existing settings/log destinations available. If maintainers prefer starting with navigation predictability or typography, those can be evaluated separately.
+| Option | Benefits | Costs / unknowns | Recommendation |
+| --- | --- | --- | --- |
+| Keep existing UI | No migration or behavioral risk | Reported navigation and action reachability problems persist if reproduced | Keep as fallback baseline, not the preferred fix |
+| Improve logs/Stats only | Lowest Home complexity | Recent blocked app still needs a context switch | Possible incremental alternative |
+| Home recent-activity list only | Fast route to recent items, simpler than list+graph | Limited trend visibility, more Home density | **Best first design experiment** |
+| Home list + graph and consolidated status | Stronger investigation and trend affordances | More complexity, distinct-vs-event totals and partial-window interpretation | Test after the simpler workflow |
+| Full navigation redesign in one PR | Consistency everywhere | High regression, lifecycle and maintainer review cost | **Not recommended**; prefer independently testable slices |
 
-Proposed feedback questions:
+These are engineering/product **alternatives for discussion**, not results of customer research or maintainer decisions.
 
-1. Which, if any, parts align with Rethink's design direction and current Android architecture?
-2. Would an activity-to-reason drill-down or persistent navigation be the most valuable first slice?
-3. What privacy, accessibility, device-size, translation or maintenance constraints should shape a native implementation?
-4. Are there existing issues/PRs to join instead of opening another implementation track?
+## 10. Evaluation plan — hypotheses, measures and acceptance
 
-## Review and validation plan
+**No user study has been run; there are no measured speed or satisfaction gains.** Test the same *task and fictional event state* in the preserved recreation and proposed prototype when comparable. For Android bug fixes, test on an affected native build rather than inferring from the web.
 
-| Check | Evidence or remaining work |
-| --- | --- |
-| Interactive prototype | [Published GitHub Pages preview](https://wenli767.github.io/rethink-ui-prototype/) |
-| Web build and navigation tests | [Passing run #52](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52378402658) from source [8189c48](https://github.com/wenli767/rethink-ui-prototype/commit/8189c487bb609f1c7c3516a20637cc30b5ce8555) |
-| Byte-identical build on main and Pages | [Reviewer record](CHECKLIST.md) |
-| Before/after design comparison | Archived faithful V9 recreation versus current Chromium standalone screenshots above; matched task/fixture study still needed |
-| Usability impact | **Not measured.** Compare task completion, mis-taps, number of steps and comprehension using matched states |
-| Android implementation | **Not started by this proposal.** Verify real traffic, network boundaries, permissions, lifecycle, TalkBack, font scaling and OS navigation on device |
-| Release acceptance | Owner has expressed positive feedback, but no formal Android release or upstream maintainer approval |
+| Task | Hypothesis | Measure to collect (no fabricated target) | Success conditions to review |
+| --- | --- | --- | --- |
+| Find a blocked request and explain it | Specific reason and scope are easier to reach | Task completion, taps, errors, explanation accuracy | User reaches **one** event, reason and source rule; Home returns with filter intact |
+| Compare allowed and blocked traffic over 1 hour | Explicit line graph improves temporal comparison | Correct answers, confusion about totals, time taken | Accurate interpretation of bucket vs unique totals; partial history disclosed |
+| Enter RPN, open location and return | Root/child distinction reduces navigation mistakes | Wrong destinations, Back steps, recovery failures | RPN tab never unexpectedly opens a settings child; prior tab state survives |
+| Add SSID under real keyboard | Visible actions eliminate the reported task blocker | Completion, hidden taps, keyboard obstruction, save/reopen | Add/Save reachable in all supported orientations and font scales; saved SSID visible |
+| Visit Configure and return | Persistent tabs and Back reduce lost state | Wrong turns, draft loss, Back behavior | Caller, query, selection, scroll and draft state preserved where intended |
 
-## Scope and provenance
+**Method:** start from equivalent scenarios, identical viewport/theme and clear task instructions; vary presentation order; include at least one compact-device and enlarged-text check. Record participants/tasks if and when recruited, not invented counts. Treat all baselines and thresholds as **to be agreed** with maintainers. Automated web tests are regression gates, **not a substitute for observed comprehension**.
 
-- The prototype is an **offline, fictional-data simulation**. It neither implements native networking nor uses device permissions.
-- Original Android references are owner-supplied captures with some identifiers masked and an unverified original build channel.
-- Maintainers can inspect the implementation and interaction plan in [CHARTER.md](CHARTER.md), [UI_UX_REDESIGN_PLAN.md](UI_UX_REDESIGN_PLAN.md), [Rethink_UI_v1.6_Navigation_Plan.md](Rethink_UI_v1.6_Navigation_Plan.md) and [CHECKLIST.md](CHECKLIST.md).
-- Related upstream discussions to check before implementation include [font scaling #3161](https://github.com/celzero/rethink-app/issues/3161), [WireGuard state colors #3109](https://github.com/celzero/rethink-app/issues/3109) and [log list UI #2892](https://github.com/celzero/rethink-app/issues/2892). These are topical overlaps, not verified duplicates.
-- Preserve original licenses, channel-specific UI behavior and native Android semantics. Any accepted patch should be small, independently testable and agreed with maintainers first.
+## 11. Implementation slices, dependencies and owner decisions
+
+| Priority / candidate | Scope | Depends on | Deliverable and acceptance gate |
+| --- | --- | --- | --- |
+| **P0-A — Independent Android bug** | Reproduce and fix SSID Add/Save visibility | Affected build + IME/viewport evidence; native layout | Repro test first; keyboard, font and saved-state regression |
+| **P0-B — Independent Android bug** | Reproduce and fix RPN root destination | Build/entitlement state and native nav graph | Root/child/Back tests per entitlement state |
+| **P1 — First UX improvement** | Recent app blocks → individual decision reason and applicable rule | Event ID and native rule provenance; safe scope | One end-to-end task passes on device, retaining original logs/settings |
+| **P2 — Navigation standardization** | Persistent roots, child Back, sheet dismissals, per-tab history | Android lifecycle, draft ownership, conflicting edits | Journey regression matrix, permissions, screen readers and Android Back |
+| **P3 — Home presentation** | Compact status and app list, then optional time-series graph | Real data semantics and history retention | Matched task study and accessibility validation |
+| **P4 — Visual polish** | Shared typography, spacing, semantic status colors | Device themes, localization and icon licensing | Responsive, theme and enlarged-text checks |
+
+**Suggested maintainer decision:** choose **one** independently reviewable first slice, not the complete RFC as a single patch. Two original bug reports can be handled separately from design adoption. In an Android implementation, inspect the current native code and preserve channel-specific behavior; the archived fork snapshot is an investigation aid, not the current upstream source of truth.
+
+**Open questions:** Should grouped app entries open requests or app settings first? What native event-to-rule mapping is available when logs are off or deleted? Do temporary exceptions need confirmation and how should expiry survive restart? Are persistent tabs desirable in every child or only specified categories? Which RPN account states/variants must use an offer page? What native metrics and accessibility requirements will maintainers accept?
+
+## 12. Traceability and handoff
+
+| Requirement / concern | Evidence | Design / flow | Proposed verification |
+| --- | --- | --- | --- |
+| Recent block discovery | V9 vs proposed Home screenshots | §§3.1, 5 Flow A | Task study and per-event reason path |
+| Counts and time comparison | Current chart screenshot and [activity source](src/components/HomeActivity.tsx) | §§3.2, 6 | Count semantics, partial history, interpretation |
+| RPN navigation | Owner report; [navigation source](src/App.tsx) | §5 Flow B, BUG-B | Native tab/entitlement matrix |
+| SSID action visibility | Owner report; [SSID Compose snapshot](reference/android/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidContent.kt.txt) | §5 Flow C, BUG-A | Keyboard and saved-state reproduction |
+| Sheets / Back / drafts | [v1.6 navigation inventory](Rethink_UI_v1.6_Navigation_Plan.md) | §5 Flow D, §6 | Scoped return and dirty-draft tests |
+| Native security and accessibility | [Charter](CHARTER.md), [Android reference guide](reference/captures/README.md) | §§2, 8 | Device, channel, permissions and screen-reader checks |
+
+**Project artifacts:** [Standalone HTML](rethink-standalone.html) · [GitHub Pages preview](https://wenli767.github.io/rethink-ui-prototype/) · [Regression suite](tests/fidelity.cjs) · [Current handoff](CHECKLIST.md) · [Design-feedback issue draft](UPSTREAM_ISSUE_DRAFT.md). The prior navigation plan contains historical phased status; **current React source and verified CI take precedence** when describing what is implemented.
+
+**Provenance:** Owner-supplied original Android screenshots are separate from the V9 recreation and proposed screenshot comparison. No original app identifiers, real SSIDs or private network details are included in this RFC. [Apache-2.0 reference license](reference/LICENSE) and build-channel boundaries remain applicable. **No upstream issue, native PR or change to Rethink Android has been created by this document.**
