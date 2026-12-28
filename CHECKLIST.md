@@ -1,8 +1,20 @@
 # Rethink UI · current handoff
 
-**Next — Owner handset acceptance of neutral-first Home refinements:** owner approved the neutral palette, compact controls, content-aware category widths and a selected-category drilldown indicator. Source implementation is complete; verify CI/publication and review both views on the actual handset.
+**Next — Owner handset acceptance of the Home color and alignment refinement:** owner confirmed the new neutral-first build on handset and approved the remaining details below. Source and regression tests updated; wait for CI/publication before reviewing both activity views.
 
 **Previous verified milestone — Owner acceptance still pending.** AI Studio’s synced implementation is recorded in [`7aef367`](https://github.com/wenli767/rethink-ui-prototype/commit/7aef367e1ccc9ae52ed2be5f07305b96a98db93c). The Studio sync did not overwrite the automation documentation; its manually generated standalone was superseded by the tested CI artifact. Reviewer corrections and A-1 through A-7, plus review corrections R-1 (ActivityDetails 24-hour scope) and R-2 (selected Top apps scope in log drill-down), are implemented and verified. [GitHub Actions run #27](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52182758381) passed clean install, type checking, fresh production build, the complete Chromium suite, generated-file synchronization and Pages publication job. The tested artifact was committed by [`a45a4f1`](https://github.com/wenli767/rethink-ui-prototype/commit/a45a4f139256dedd7b66960ba307a7d2944eff0a). Main and `gh-pages/index.html` match exactly (blob `bf917921de1ab7d534e50bc5f573f88677c5e28a`). Do not rebuild or manually commit `rethink-standalone.html`; GitHub Actions owns it. Keep the five-tab design, offline simulation and internal version `1.5.0`. Remaining: P-1 handset verification and owner visual acceptance of icon fidelity, especially the unknown-app glyph. No formal release.
+
+## Home alignment and selective color · 2026-12-28
+
+Owner confirmed the neutral-first preview on handset, then approved these refinements. This section supersedes the neutral-first section below only where specified.
+
+- DNS status has a nonbreaking latency number/unit and 4dp horizontal inset at compact normal-text widths; retain normal type and no green status text. At 336–390dp the Sky resolver's 31ms status fits on one line; at 320dp the complete latency may wrap as a unit rather than splitting.
+- Give the decision control the former 4dp inter-group gap and keep its 36dp visible face / 48dp hit targets. The four range labels are visibly 44dp apart while their actual hit targets remain 48dp wide; the current time stays yellow and underlined. Larger width gains would require smaller hit targets or another row, so neither is used.
+- Center the category label itself directly above its count. A selected-only right chevron sits outside the label's layout box, leaving the label/count anchors unchanged when switching category or view. Keep content-aware tracks and the existing navigation.
+- Only the selected list decision gets matching blue/pink text and fill, and the four category counts use that decision's color. Graph has both colored decision labels and paired blue/pink counts, without decision fills. Category selection remains neutral, other dashboard counts and temporary actions remain neutral, proxy bars retain their four colors.
+- The current List/Graph icon and its underline use the same yellow as the selected time. The other icon remains muted, with no colored/gray background.
+
+Prior neutral-first commit [`3f6a252`](https://github.com/wenli767/rethink-ui-prototype/commit/3f6a252835b875d784b66819e1d0e3c359e1b94c) passed all three jobs in [run #33](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52260065437); main, gh-pages and independently fetched live preview matched HTML blob `45e610d0235e3e2da9242045937d07d725f4685c`. The owner screenshot confirmed that revision. Local type checking, production candidate build, full Chromium regression suite and focused 320–390dp measurements passed for the new refinement; its GitHub CI and actual handset review are pending. No handset images or device data committed.
 
 ## Neutral-first Home refinement · 2026-12-28
 

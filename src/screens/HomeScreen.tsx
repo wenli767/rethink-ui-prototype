@@ -198,7 +198,7 @@ export const HomeScreen: React.FC = () => {
       ? 'Timeout'
       : state.dns === 'unknown'
       ? 'Unknown'
-      : `Connected · ${resolverObj?.latencyMs ?? 0} ms`;
+      : <>Connected · <span className="home-dns-latency">{resolverObj?.latencyMs ?? 0} ms</span></>;
 
 
 

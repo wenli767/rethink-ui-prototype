@@ -339,7 +339,7 @@ export function HomeActivity() {
               aria-label={r.label}
               onClick={() => setRange(r)}
             >
-              {r.label}
+              <span>{r.label}</span>
             </button>
           ))}
         </div>

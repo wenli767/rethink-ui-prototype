@@ -1040,7 +1040,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     const compactSelectors = ['.home-dns', '.home-apps', '.home-rules', '.home-proxy', '.activity-modes', '.activity-range', '.activity-categories', '.activity-view-toggle'];
     assert.deepEqual(await geometry(compactSelectors), [
       [8,48,118,56], [134,48,248,56], [8,112,178,68], [194,112,188,68],
-      [8,188,178,48], [190,188,192,48], [8,244,298,48], [310,244,72,48],
+      [8,188,182,48], [190,188,192,48], [8,244,298,48], [310,244,72,48],
     ], 'Compact Home must match the approved card widths, heights and 8dp spacing (48dp header hit footprint)');
     assert.ok(headerBoxes.every(b => b.bottom <= 48.5), 'Header hit targets must not overlap the first card');
     assert.equal(await activeView().locator('.home-apps-label').evaluate(el => Math.round(el.getBoundingClientRect().height)), 20, 'Apps allowed must stay on one line at normal reference scale');
@@ -1083,6 +1083,12 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.equal(await btn('Graph view').locator('svg').count(), 2);
     assert.equal(await btn('Graph view').locator('svg').first().evaluate(el => el.getBoundingClientRect().width), 22);
     assert.equal(await activeView().locator('.activity-view-icon[data-current=true]').count(), 1);
+    assert.equal(await activeView().locator('.activity-view-icon[data-current=true]').evaluate(el => getComputedStyle(el).color), tokens.warn);
+    const timeSpacing = await activeView().locator('.activity-range button span').evaluateAll(nodes => nodes.slice(1).map((el,i) => {
+      const a=el.getBoundingClientRect(), b=nodes[i].getBoundingClientRect();
+      return (a.left+a.width/2)-(b.left+b.width/2);
+    }));
+    assert.ok(timeSpacing.every(d=>Math.abs(d-44)<1), 'Time labels should be 44dp apart inside 48dp targets');
     assert.equal(await category('Apps').locator('.activity-category-chevron').evaluate(el => getComputedStyle(el).visibility), 'visible');
     assert.equal(await category('Network').locator('.activity-category-chevron').evaluate(el => getComputedStyle(el).visibility), 'hidden');
     const categoryWidths = await activeView().locator('.activity-categories button').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().width));
@@ -1093,11 +1099,11 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.ok(await activeView().locator('.activity-action').first().evaluate(el => el.getBoundingClientRect().height >= 48 && el.querySelector('.activity-action-pill').getBoundingClientRect().height <= 36));
     assert.equal(await activeView().locator('.activity-action-pill').first().evaluate(el => getComputedStyle(el).color), tokens.primary);
     // Blocked list: only Blocked tinted, selected Apps pink tint, all 4 counts pink
-    assert.equal(await activeView().locator('.activity-modes .blocked .activity-mode-face').evaluate(el => getComputedStyle(el).backgroundColor), tokens.neutralSelection);
+    assert.equal(await activeView().locator('.activity-modes .blocked .activity-mode-face').evaluate(el => getComputedStyle(el).backgroundColor), tokens.pinkFill);
     assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.neutralSelection);
     const blockedCountColors = await activeView().locator('.activity-cat-count b').evaluateAll(els => els.map(el => getComputedStyle(el).color));
-    assert.ok(blockedCountColors.every(c => c === tokens.primary), `All blocked list counts must be neutral: ${blockedCountColors}`);
+    assert.ok(blockedCountColors.every(c => c === tokens.bad), `All blocked list counts must be pink: ${blockedCountColors}`);
     const listPanelRect = await activeView().locator('.activity-panel').evaluate(el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
     const categoryAnchors = () => activeView().locator('.activity-cat-label, .activity-cat-count').evaluateAll(nodes => nodes.map(el => {const r=el.getBoundingClientRect(); return [Math.round(r.x+r.width/2),Math.round(r.y),Math.round(r.height)];}));
     const listAnchors = await categoryAnchors();
@@ -1112,11 +1118,11 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.equal(await btn('24h').evaluate(el => getComputedStyle(el).color), tokens.warn);
     assert.match(await btn('24h').evaluate(el => getComputedStyle(el).textDecorationLine), /underline/);
     await tap('Allowed');
-    assert.equal(await activeView().locator('.activity-modes .allowed .activity-mode-face').evaluate(el => getComputedStyle(el).backgroundColor), tokens.neutralSelection);
+    assert.equal(await activeView().locator('.activity-modes .allowed .activity-mode-face').evaluate(el => getComputedStyle(el).backgroundColor), tokens.blueFill);
     assert.equal(await activeView().locator('.activity-modes .blocked').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.neutralSelection);
     const allowedCountColors = await activeView().locator('.activity-cat-count b').evaluateAll(els => els.map(el => getComputedStyle(el).color));
-    assert.ok(allowedCountColors.every(c => c === tokens.primary), `All allowed list counts must be neutral: ${allowedCountColors}`);
+    assert.ok(allowedCountColors.every(c => c === tokens.accent), `All allowed list counts must be blue: ${allowedCountColors}`);
     // Graph mode: both decision segments tinted & disabled, amber category fill, identical panel bounds, inline 'allowed / blocked'
     await tap('Graph view');
     assert.equal(await btn('24h').getAttribute('aria-pressed'), 'true');
@@ -1125,12 +1131,14 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.equal(await activeView().locator('.activity-modes button:disabled').count(), 2);
     assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).color), tokens.accent);
     assert.equal(await activeView().locator('.activity-modes .blocked').evaluate(el => getComputedStyle(el).color), tokens.bad);
-    assert.ok(await activeView().locator('.activity-cat-count b').evaluateAll(els=>els.every(el=>getComputedStyle(el).color===getComputedStyle(el.closest('.home-v15')).color)));
+    assert.ok((await activeView().locator('.activity-cat-count b.allowed').evaluateAll(els=>els.map(el=>getComputedStyle(el).color))).every(c=>c===tokens.accent));
+    assert.ok((await activeView().locator('.activity-cat-count b.blocked').evaluateAll(els=>els.map(el=>getComputedStyle(el).color))).every(c=>c===tokens.bad));
+    assert.equal(await activeView().locator('.activity-view-icon[data-current=true]').evaluate(el => getComputedStyle(el).color), tokens.warn);
     assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.neutralSelection);
     const graphPanelRect = await activeView().locator('.activity-panel').evaluate(el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
     assert.deepEqual(graphPanelRect, listPanelRect, 'List and Graph must share identical activity panel bounds');
     assert.deepEqual(await categoryAnchors(), listAnchors, 'Category labels and count baselines must remain stable when switching views');
-    assert.deepEqual(await geometry(compactSelectors), [[8,48,118,56],[134,48,248,56],[8,112,178,68],[194,112,188,68],[8,188,178,48],[190,188,192,48],[8,244,298,48],[310,244,72,48]], 'All groups must stay in place in graph view');
+    assert.deepEqual(await geometry(compactSelectors), [[8,48,118,56],[134,48,248,56],[8,112,178,68],[194,112,188,68],[8,188,182,48],[190,188,192,48],[8,244,298,48],[310,244,72,48]], 'All groups must stay in place in graph view');
     assert.equal(await activeView().locator('.activity-cat-sep').first().textContent(), ' / ');
     await tap('1w');
     await activeView().getByText(/Partial history/i).filter({ visible: true }).first().waitFor({ state: 'visible' });
@@ -1167,6 +1175,15 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.equal(await activeView().locator('.home-status-text').innerText(), 'PROTECTED · WIREGUARD');
     const monoProxyBars = await activeView().locator('.home-proxy-bar').evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
     assert.equal(new Set(monoProxyBars).size, 1, 'Proxy bars should be monochrome when RPN is inactive');
+    // Reproduce the actual handset's resolver, rather than only the default fixture.
+    await p.evaluate(() => {
+      const key = 'rethink_ui_proto_v1', data = JSON.parse(localStorage.getItem(key));
+      data.state.resolver = 'dns4';
+      localStorage.setItem(key, JSON.stringify(data));
+    });
+    await p.reload();
+    await tap('Home');
+    await expectText('Sky (Rethink)');
     for (const w of [390, 360, 345, 340, 336, 320]) {
       await p.setViewportSize({ width: w, height: 740 });
       const rowCheck = await activeView().evaluate((root) => {
@@ -1183,14 +1200,29 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       assert.deepEqual(rowCheck, { proxyBars: 1, row2: 1, row3: 1, row4: 1, row5: 1, cats: 1 }, `Expected single-row Home alignment at ${w}px: ${JSON.stringify(rowCheck)}`);
       const navOverflow = await p.locator('nav button', { hasText: 'Configure' }).locator('span').evaluate(el => el.scrollWidth > el.clientWidth + 1);
       assert.equal(navOverflow, false, `Configure bottom nav label truncated at ${w}px`);
+      const dnsStatus = await activeView().locator('.home-dns-status').evaluate(el => {
+        const latency=el.querySelector('.home-dns-latency');
+        const range=document.createRange(); range.selectNodeContents(latency);
+        const lineHeight=parseFloat(getComputedStyle(el).lineHeight);
+        return { lines:new Set(Array.from(range.getClientRects(),r=>Math.round(r.top))).size, text:latency.textContent, height:el.getBoundingClientRect().height, lineHeight };
+      });
+      assert.equal(dnsStatus.text, '31 ms');
+      assert.equal(dnsStatus.lines, 1, 'Latency number and unit must never split');
+      if (w>=336) assert.ok(dnsStatus.height<=dnsStatus.lineHeight+1, `DNS status should fit on one line at ${w}px: ${JSON.stringify(dnsStatus)}`);
       const normalPanel = await geometry(['.activity-row-top','.activity-row-bottom','.activity-panel']);
+      const aligned = await activeView().locator('.activity-categories button').evaluateAll(nodes => nodes.every(el => {
+        const lab=el.querySelector('.activity-cat-label').getBoundingClientRect(), count=el.querySelector('.activity-cat-count').getBoundingClientRect();
+        const arrow=el.querySelector('.activity-category-chevron').getBoundingClientRect(), box=el.getBoundingClientRect();
+        return Math.abs((lab.left+lab.width/2)-(count.left+count.width/2))<=.5 && lab.left>=box.left-.5 && arrow.right<=box.right+.5;
+      }));
+      assert.ok(aligned, `Category labels and counts must be centered with room for their chevrons at ${w}px`);
       const dimensions = await activeView().evaluate(root => {
         const fits = el => {
           const r=el.getBoundingClientRect(), par=el.parentElement.getBoundingClientRect();
           return r.left >= par.left-1 && r.right <= par.right+1 && el.scrollWidth <= el.clientWidth+1;
         };
         return {
-          labelsFit: Array.from(root.querySelectorAll('.home-apps-label,.home-proxy-label,.activity-cat-label,.home-dns-status')).every(fits),
+          labelsFit: Array.from(root.querySelectorAll('.home-apps-label,.home-proxy-label,.home-dns-status')).every(fits),
           touchTargets: Array.from(root.querySelectorAll('.activity-segments button,.home-rule-link')).every(el => {
             const r=el.getBoundingClientRect(); return r.width >= 47.5 && r.height >= 48;
           }),

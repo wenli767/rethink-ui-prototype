@@ -141,6 +141,8 @@
   overflow-wrap: break-word;
 }
 
+.home-dns-latency { white-space: nowrap; }
+
 .home-dns-status {
   color: var(--text-primary);
   margin-top: 2px;
@@ -424,7 +426,7 @@
 .activity-row-top {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0;
   flex: none;
 }
 
@@ -509,7 +511,7 @@
   min-width: 0;
 }
 
-/* Neutral selected decision; use series color only for graph legend. */
+/* Color only the active traffic decision; both series are identified in graph. */
 .activity-modes button { padding: 0; }
 .activity-mode-face {
   width: 100%;
@@ -519,8 +521,11 @@
   justify-content: center;
   border-radius: 10px;
 }
-.activity-modes button[aria-pressed='true'] { color: var(--text-primary); font-weight: 500; }
-.activity-modes button[aria-pressed='true'] .activity-mode-face { background: var(--surface-variant); }
+.activity-modes button[aria-pressed='true'] { font-weight: 500; }
+.activity-modes button.allowed[aria-pressed='true'] { color: var(--accent); }
+.activity-modes button.blocked[aria-pressed='true'] { color: var(--accent-bad); }
+.home-activity:not(.is-graph) .activity-modes button.allowed[aria-pressed='true'] .activity-mode-face { background: var(--chip-bg-highlight); }
+.home-activity:not(.is-graph) .activity-modes button.blocked[aria-pressed='true'] .activity-mode-face { background: var(--chip-negative-bg); }
 .activity-modes button:disabled { cursor: default; }
 .is-graph .activity-modes button.allowed { color: var(--accent); }
 .is-graph .activity-modes button.blocked { color: var(--accent-bad); }
@@ -564,15 +569,24 @@
   font-weight: 500;
 }
 
-/* List and graph counts use neutral primary text; graph lines/legend retain series colors. */
-.activity-categories .activity-cat-count b { color: var(--text-primary); }
+/* Match each count to its decision, while keeping the category surface neutral. */
+.home-activity.allowed:not(.is-graph) .activity-cat-count b,
+.activity-cat-count b.allowed { color: var(--accent); }
+.home-activity.blocked:not(.is-graph) .activity-cat-count b,
+.activity-cat-count b.blocked { color: var(--accent-bad); }
 .activity-categories button[aria-pressed='true'] { background: var(--surface-variant); }
-.activity-cat-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
+/* Center the label itself over the count. The small chevron sits outside the
+   label's layout box so selecting a category never shifts the text. */
+.activity-cat-label { display: inline-flex; align-items: center; position: relative; }
+.activity-category-chevron {
+  position: absolute;
+  left: calc(100% + 1px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 7px;
+  height: 12px;
+  visibility: hidden;
 }
-.activity-category-chevron { flex: none; visibility: hidden; }
 .activity-categories button[aria-pressed='true'] .activity-category-chevron { visibility: visible; }
 
 .activity-cat-pair {
@@ -607,7 +621,7 @@
   width: 26px;
   height: 34px;
 }
-.activity-view-icon[data-current='true'] { color: var(--text-primary); }
+.activity-view-icon[data-current='true'] { color: var(--accent-warning); }
 .activity-view-icon[data-current='true']::after {
   content: '';
   position: absolute;
@@ -918,6 +932,11 @@
   display: grid;
   grid-template-columns: minmax(96px, 1fr) 192px;
 }
+/* Keep all four 48dp targets, visually cluster their labels by 4dp per interval. */
+.home-v15:not([data-large-text]) .activity-range button:nth-child(1) span { transform: translateX(6px); }
+.home-v15:not([data-large-text]) .activity-range button:nth-child(2) span { transform: translateX(2px); }
+.home-v15:not([data-large-text]) .activity-range button:nth-child(3) span { transform: translateX(-2px); }
+.home-v15:not([data-large-text]) .activity-range button:nth-child(4) span { transform: translateX(-6px); }
 .home-v15:not([data-large-text]) .activity-row-bottom {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 72px;
@@ -1002,9 +1021,7 @@
 .home-v15 .home-dns { padding-inline: 8px; }
 .home-v15 .home-apps { padding-inline: 8px; }
 @media (max-width: 375px) {
+  .home-v15:not([data-large-text]) .home-dns { padding-inline: 4px; }
   .home-v15:not([data-large-text]) .home-apps { padding-inline: 6px; }
   .home-v15:not([data-large-text]) .home-proxy .home-card-heading { padding-left: 3px; }
-}
-@media (max-width: 335px) {
-  .home-v15:not([data-large-text]) .home-dns { padding-inline: 6px; }
 }
