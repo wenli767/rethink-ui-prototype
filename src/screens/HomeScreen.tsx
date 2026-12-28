@@ -308,7 +308,7 @@ export const HomeScreen: React.FC = () => {
   );
 
   return (
-    <div className="home-v15">
+    <div className="home-v15" data-large-text={(state.fontScale || 1) > 1.1 ? "true" : undefined}>
       <div className="home-body rethink-scroll">
         <header className="home-header">
           <span className="home-wordmark">RETHINK{state.alpha ? ' α' : ''}</span>

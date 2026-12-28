@@ -53,6 +53,9 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     const click = async value=>txt(value).click();
     const tap = async value=>btn(value).click();
     await scenario('capturedHome');
+    await demo();
+    assert.match(await p.getByLabel('Launch diagnostics').innerText(), /Launch: browser.*CSS px.*Text 100%/);
+    await back();
     const counts = ()=>p.locator('button:visible').filter({hasText:/ACTIVE.*IDLE.*FAILING.*STOPPED/i}).first().innerText();
     assert.match((await counts()).replace(/\s/g,''), /RPN·Proxies1ACTIVE1IDLE0FAILING0STOPPED/i);
     const category = name => p.getByRole('group',{name:'Activity category'}).getByRole('button',{name:new RegExp(`^${name}(,|$)`)});
@@ -1137,8 +1140,8 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.equal(await activeView().locator('.home-rpn-emphasis').count(), 0);
     const monoProxyBars = await activeView().locator('.home-proxy-bar').evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
     assert.equal(new Set(monoProxyBars).size, 1, 'Proxy bars should be monochrome when RPN is inactive');
-    for (const w of [390, 360]) {
-      await p.setViewportSize({ width: w, height: 780 });
+    for (const w of [390, 360, 345, 340, 336, 320]) {
+      await p.setViewportSize({ width: w, height: 740 });
       const rowCheck = await activeView().evaluate((root) => {
         const ySet = (sel) => new Set(Array.from(root.querySelectorAll(sel)).map(el => Math.round(el.getBoundingClientRect().top)));
         return {
@@ -1153,6 +1156,31 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       assert.deepEqual(rowCheck, { proxyBars: 1, row2: 1, row3: 1, row4: 1, row5: 1, cats: 1 }, `Expected single-row Home alignment at ${w}px: ${JSON.stringify(rowCheck)}`);
       const navOverflow = await p.locator('nav button', { hasText: 'Configure' }).locator('span').evaluate(el => el.scrollWidth > el.clientWidth + 1);
       assert.equal(navOverflow, false, `Configure bottom nav label truncated at ${w}px`);
+      const normalPanel = await geometry(['.activity-row-top','.activity-row-bottom','.activity-panel']);
+      const dimensions = await activeView().evaluate(root => {
+        const fits = el => {
+          const r=el.getBoundingClientRect(), par=el.parentElement.getBoundingClientRect();
+          return r.left >= par.left-1 && r.right <= par.right+1 && el.scrollWidth <= el.clientWidth+1;
+        };
+        return {
+          labelsFit: Array.from(root.querySelectorAll('.home-apps-label,.home-proxy-label,.activity-cat-label,.home-dns-status')).every(fits),
+          touchTargets: Array.from(root.querySelectorAll('.activity-segments button,.home-rule-link')).every(el => {
+            const r=el.getBoundingClientRect(); return r.width >= 47.5 && r.height >= 48;
+          }),
+          summaryHeight: root.querySelector('.home-row-summary').getBoundingClientRect().height,
+          proxyHeight: root.querySelector('.home-row-protection').getBoundingClientRect().height
+        };
+      });
+      assert.ok(dimensions.labelsFit && dimensions.touchTargets, `Handset labels/touch targets fail at ${w}: ${JSON.stringify(dimensions)}`);
+      assert.ok(dimensions.summaryHeight <= 60 && dimensions.proxyHeight <= 68.5, `Unexpected summary height at ${w}: ${JSON.stringify(dimensions)}`);
+      assert.equal(await p.locator('nav').evaluate(el => Math.round(el.getBoundingClientRect().height)), 64);
+      await tap('Graph view');
+      assert.deepEqual(await geometry(['.activity-row-top','.activity-row-bottom','.activity-panel']), normalPanel, `List and graph change geometry at ${w}`);
+      assert.ok(await activeView().locator('.activity-cat-pair').evaluateAll(nodes => nodes.every(el => {
+        const r=el.getBoundingClientRect(), par=el.closest('button').getBoundingClientRect();
+        return r.left >= par.left-1 && r.right <= par.right+1;
+      })), `Graph counts overflow at ${w}`);
+      await tap('List view');
     }
 
     // Stress-test long DNS name, synthetic 3-digit app counts, and 130% font scale

@@ -1,14 +1,24 @@
 import React from 'react';
-import { Icon } from './Icon';
 import type { RootTab } from '../types';
 
-const ITEMS: { id: RootTab; icon: string; label: string }[] = [
-  { id: 'home', icon: 'ic_home_black_24dp', label: 'Home' },
-  { id: 'stats', icon: 'ic_statistics', label: 'Stats' },
-  { id: 'rpn', icon: 'ic_rethink_plus_sparkle', label: 'RPN' },
-  { id: 'configure', icon: 'ic_settings', label: 'Configure' },
-  { id: 'about', icon: 'ic_about', label: 'About' },
+const ITEMS: { id: RootTab; label: string }[] = [
+  { id: 'home', label: 'Home' },
+  { id: 'stats', label: 'Stats' },
+  { id: 'rpn', label: 'RPN' },
+  { id: 'configure', label: 'Configure' },
+  { id: 'about', label: 'About' },
 ];
+
+// Outlined navigation glyphs from the owner-approved Home design.
+const NavGlyph = ({ tab }: { tab: RootTab }) => (
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
+    {tab === 'home' && <path d="M3 10.5 12 2.5l9 8V21h-6v-6H9v6H3z" />}
+    {tab === 'stats' && <path d="M3 20v-8m9 8V4m9 16V9" />}
+    {tab === 'rpn' && <path d="m12 1.5 3 7.5 7.5 3-7.5 3-3 7.5-3-7.5-7.5-3L9 9z" />}
+    {tab === 'configure' && <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="2.6" /></>}
+    {tab === 'about' && <><circle cx="12" cy="12" r="9" /><path d="M12 10.5v6M12 7.5h.01" /></>}
+  </svg>
+);
 
 export const BottomNav: React.FC<{
   selected: RootTab;
@@ -18,7 +28,7 @@ export const BottomNav: React.FC<{
     aria-label="Root navigation"
     className="flex items-stretch shrink-0 select-none"
     style={{
-      minHeight: 76,
+      minHeight: 64,
       height: 'auto',
       backgroundColor: 'var(--nav-bg)',
       paddingTop: 6,
@@ -34,27 +44,27 @@ export const BottomNav: React.FC<{
           type="button"
           onClick={() => onSelect(item.id)}
           aria-current={isSelected ? 'page' : undefined}
-          className="flex-1 flex flex-col items-center justify-center gap-1 cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-[-2px] rounded-lg"
+          className="flex-1 flex flex-col items-center justify-center gap-[3px] cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-[-2px] rounded-lg"
           style={{ minWidth: 0, minHeight: 48 }}
         >
           <div
             className="flex items-center justify-center transition-colors"
             style={{
-              width: 68,
-              height: 36,
-              borderRadius: 18,
+              width: 58,
+              height: 32,
+              borderRadius: 16,
               backgroundColor: isSelected ? 'var(--nav-indicator)' : 'transparent',
               color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
             }}
           >
-            <Icon name={item.icon} size={26} />
+            <NavGlyph tab={item.id} />
           </div>
           <span
             className="truncate max-w-full px-0.5"
             style={{
               fontSize: 12,
-              fontWeight: isSelected ? 700 : 500,
-              letterSpacing: '0.02em',
+              fontWeight: 400,
+              letterSpacing: '0',
               lineHeight: '14px',
               color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
             }}

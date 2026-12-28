@@ -900,3 +900,81 @@
     padding-inline: 12px;
   }
 }
+
+/* Normal-size handset layout: enforce the approved grouping, not flex-wrap
+   thresholds that depend on rem, scrollbar width or the device's viewport. */
+.home-v15:not([data-large-text]) .home-row-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 118fr) minmax(0, 248fr);
+}
+.home-v15:not([data-large-text]) .home-row-protection {
+  display: grid;
+  grid-template-columns: minmax(144px, 178fr) minmax(0, 188fr);
+}
+.home-v15:not([data-large-text]) :is(.home-dns, .home-apps, .home-rules, .home-proxy) { min-width: 0; }
+.home-v15:not([data-large-text]) .home-proxy-grid {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.home-v15:not([data-large-text]) .activity-row-top {
+  display: grid;
+  grid-template-columns: minmax(96px, 152fr) minmax(192px, 214fr);
+}
+.home-v15:not([data-large-text]) .activity-row-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+}
+.home-v15:not([data-large-text]) :is(.activity-modes,.activity-range,.activity-categories) { min-width: 0; }
+.home-v15:not([data-large-text]) .activity-categories {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.home-v15:not([data-large-text]) .activity-categories[data-wide-counts="true"] .activity-cat-pair {
+  font-size: 0.75rem;
+  gap: 0;
+}
+.home-v15:not([data-large-text]) .activity-categories[data-wide-counts="true"] .activity-cat-sep {
+  font-size: inherit;
+  white-space: nowrap;
+}
+.home-status-btn, .home-card-heading, .home-dns-name { font-weight: 500; }
+.home-rule-count { font-weight: 400; }
+.activity-categories button { gap: 4px; }
+.activity-categories button[aria-pressed='true'] .activity-cat-label { font-weight: 400 !important; }
+.activity-modes button[aria-pressed='true'], .activity-range button[aria-pressed='true'] { font-weight: 500; }
+.activity-modes button:not([aria-pressed='true']), .activity-range button:not([aria-pressed='true']) { font-weight: 400; }
+
+/* Keep compact phones readable without turning two control rows into three.
+   The large-text accessibility mode uses the existing reflow instead. */
+@media (max-width: 375px) {
+  .home-v15:not([data-large-text]) .home-row-summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+  .home-v15:not([data-large-text]) .home-dns-name { font-size: .875rem; }
+  .home-v15:not([data-large-text]) .home-dns-status { font-size: .6875rem; }
+  .home-v15:not([data-large-text]) .home-apps { grid-template-columns: minmax(68px, 74fr) minmax(0, 73fr) minmax(0, 69fr); column-gap: 3px; padding-inline: 4px; }
+  .home-v15:not([data-large-text]) .home-apps-label,
+  .home-v15:not([data-large-text]) .home-apps-stat span { font-size: .6875rem; }
+  .home-v15:not([data-large-text]) .home-apps-stat { gap: 0 2px; }
+  .home-v15:not([data-large-text]) .home-apps-stat b { font-size: .8125rem; }
+  .home-v15:not([data-large-text]) .home-proxy { padding-inline: 5px; }
+  .home-v15:not([data-large-text]) .home-proxy-grid { gap: 2px; }
+  .home-v15:not([data-large-text]) .home-proxy-grid:has(.home-proxy-slot:nth-child(4)) {
+    grid-template-columns: 1fr .7fr 1fr 1.3fr;
+  }
+  .home-v15:not([data-large-text]) .home-proxy-label,
+  .home-v15:not([data-large-text]) .home-rule-label { font-size: .6875rem; }
+  .home-v15:not([data-large-text]) .activity-cat-label { font-size: .8125rem; }
+  .home-v15:not([data-large-text]) .activity-cat-count,
+  .home-v15:not([data-large-text]) .activity-cat-sep { font-size: .875rem; }
+  .home-v15:not([data-large-text]) .activity-segments button { padding-inline: 1px; }
+  .home-v15:not([data-large-text]) .activity-modes button { font-size: .8125rem; }
+  .home-v15:not([data-large-text]) .activity-row { gap: 6px; }
+  .home-v15:not([data-large-text]) .activity-entry { gap: 8px; }
+  .home-v15:not([data-large-text]) .activity-entry small { font-size: .6875rem; }
+  .home-v15:not([data-large-text]) .activity-action { min-width: 96px; }
+}
+@media (max-width: 335px) {
+  .home-v15:not([data-large-text]) .activity-cat-label { font-size: .75rem; }
+  .home-v15:not([data-large-text]) .activity-modes button { font-size: .75rem; }
+}

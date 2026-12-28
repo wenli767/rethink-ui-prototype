@@ -18,6 +18,8 @@ export const DemoDrawer: React.FC = () => {
   } = useApp();
 
   if (!demoOpen) return null;
+  const displayMode = ['fullscreen', 'standalone', 'minimal-ui', 'browser'].find(mode =>
+    window.matchMedia(`(display-mode: ${mode})`).matches) || 'unknown';
 
   const setField = <K extends keyof typeof state>(key: K, value: (typeof state)[K]) => {
     updateState((prev) => ({ ...prev, [key]: value }));
@@ -72,6 +74,9 @@ export const DemoDrawer: React.FC = () => {
         </div>
 
         <div className="rethink-scroll p-4 space-y-5">
+          <div className="text-xs" aria-label="Launch diagnostics" style={{ color: 'var(--text-secondary)' }}>
+            Launch: {displayMode} · {window.innerWidth} × {window.innerHeight} CSS px · Text {Math.round((state.fontScale || 1) * 100)}%
+          </div>
           {/* Active scenario + quick lookup simulator */}
           <div className="space-y-2">
             <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
