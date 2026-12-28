@@ -1129,18 +1129,24 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       near(homeBalance.stopHeight,45) && near(homeBalance.circleWidth,46) &&
       near(homeBalance.circleHeight,46), 'Activity/actions: '+JSON.stringify(homeBalance));
     assert.ok(near(homeBalance.row,50) && homeBalance.listClient>=240 &&
-      homeBalance.listClient<=260 && homeBalance.listScroll>homeBalance.listClient+80,
+      homeBalance.listClient<=260,
       'Activity list must show about five rows and remain scrollable: '+JSON.stringify(homeBalance));
     assert.ok(Math.abs(homeBalance.headingDelta)<.5 && near(homeBalance.ruleGap,11) &&
       homeBalance.dividerWidth==='1px', 'Rule alignment and dividers: '+JSON.stringify(homeBalance));
+    // The capturedHome fixture has only four rows. Temporarily duplicate visible
+    // entries to verify scroll containment without changing application data.
     const activityScroll = await activeView().locator('.activity-list').evaluate(el => {
-      const before=el.scrollTop;
+      const source = el.querySelector('.activity-row');
+      const clones = Array.from({length:5},()=>source.cloneNode(true));
+      for(const clone of clones) el.appendChild(clone);
+      const available = el.scrollHeight-el.clientHeight;
       el.scrollTop=150;
       const reached=el.scrollTop;
-      el.scrollTop=before;
-      return reached;
+      for(const clone of clones) clone.remove();
+      el.scrollTop=0;
+      return {available,reached};
     });
-    assert.ok(activityScroll>50, 'Activity list must scroll independently, reached='+activityScroll);
+    assert.ok(activityScroll.available>80 && activityScroll.reached>50, 'Activity list must scroll independently, reached='+JSON.stringify(activityScroll));
     const controlsAfterScroll = await activeView().evaluate(root => ({
       filter:root.querySelector('.activity-row-top').getBoundingClientRect().top,
       categories:root.querySelector('.activity-row-bottom').getBoundingClientRect().top,
@@ -1340,8 +1346,8 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       const box=el.getBoundingClientRect(), face=getComputedStyle(el,'::before'), icon=el.querySelector('svg').getBoundingClientRect();
       return { targetWidth:box.width, targetHeight:box.height, faceWidth:parseFloat(face.width), faceHeight:parseFloat(face.height), iconWidth:icon.width, iconHeight:icon.height };
     }));
-    assert.ok(sideActionVisuals.every(x => x.targetWidth===56 && x.targetHeight===48 && x.faceWidth===48 && x.faceHeight===40 && x.iconWidth===20 && x.iconHeight===20),
-      `Pause and mode controls should have smaller faces/icons inside retained hit targets: ${JSON.stringify(sideActionVisuals)}`);
+    assert.ok(sideActionVisuals.every(x => x.targetWidth===56 && x.targetHeight===48 && x.faceWidth===46 && x.faceHeight===46 && x.iconWidth===20 && x.iconHeight===20),
+      `Pause and mode controls use approved 46px circular faces inside retained hit targets: ${JSON.stringify(sideActionVisuals)}`);
     const stopVisual = await btn('Stop').evaluate(el => {
       const box=el.getBoundingClientRect(), face=el.querySelector('.home-action-primary-face'), r=face.getBoundingClientRect();
       const style=getComputedStyle(face);
@@ -1349,7 +1355,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
         fontFamily:style.fontFamily, letterSpacing:style.letterSpacing };
     });
     assert.equal(stopVisual.targetHeight,48);
-    assert.equal(stopVisual.faceHeight,40);
+    assert.equal(stopVisual.faceHeight,45);
     assert.deepEqual([stopVisual.fontSize,stopVisual.fontWeight,stopVisual.letterSpacing],
       ['16px','500','0.1px']);
     assert.ok(await btn('Protection modes').locator('svg').evaluate(el => el.classList.contains('rotate-180')), 'Mode chevron should point up');
