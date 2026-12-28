@@ -570,7 +570,7 @@
 .activity-categories button::before {
   content: '';
   position: absolute;
-  inset: 6px 0;
+  inset: 8px 0;
   z-index: 0;
   border-radius: 10px;
   background: transparent;
@@ -592,7 +592,7 @@
   padding-inline: 2px;
   font-size: 0.875rem; /* 14sp */
   font-weight: 400;
-  line-height: 1.15;
+  line-height: 1.05;
   color: var(--text-primary);
   white-space: nowrap;
 }
@@ -601,9 +601,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 1.15em;
+  min-height: 1em;
   font-size: 1rem; /* 16sp */
-  line-height: 1.15;
+  line-height: 1.05;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1002,7 +1002,7 @@
 }
 .home-status-btn, .home-card-heading, .home-dns-name { font-weight: 500; }
 .home-rule-count { font-weight: 400; }
-.activity-categories button { gap: 1px; }
+.activity-categories button { gap: 0; }
 .activity-categories button[aria-pressed='true'] .activity-cat-label { font-weight: 400 !important; }
 .activity-modes button[aria-pressed='true'], .activity-range button[aria-pressed='true'] { font-weight: 500; }
 .activity-modes button:not([aria-pressed='true']), .activity-range button:not([aria-pressed='true']) { font-weight: 400; }
