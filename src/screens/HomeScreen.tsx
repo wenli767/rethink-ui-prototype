@@ -77,6 +77,16 @@ export const HomeScreen: React.FC = () => {
   );
 
   const proxyHealth = useMemo(() => computeProxyHealth(state), [state]);
+  const activeProxyTypes = useMemo(() => {
+    const types = new Set<string>();
+    if (state.rpnActive) types.add('RPN');
+    if (proxyHealth.wgEnabled.length) types.add('WireGuard');
+    for (const proxy of proxyHealth.otherEnabled) {
+      const type = proxy.type.toUpperCase();
+      types.add(type === 'ORBOT' ? 'Orbot' : type);
+    }
+    return [...types];
+  }, [state.rpnActive, proxyHealth.wgEnabled, proxyHealth.otherEnabled]);
   const appSummary = useMemo(() => computeAppSummary(state.apps), [state.apps]);
   const ruleCounts = useMemo(() => computeRuleCounts(state), [state.rules, state.globalPolicies]);
 
@@ -281,7 +291,7 @@ export const HomeScreen: React.FC = () => {
     </section>
   );
 
-  const proxyHeading = state.rpnActive ? 'RPN · Proxies' : proxyHealth.summaryLabel;
+  const proxyHeading = activeProxyTypes.join(' + ') || 'No active proxies';
 
   const proxyCard = (
     <button type="button" className="home-proxy" onClick={openHomeProxyRoute}>
@@ -314,22 +324,22 @@ export const HomeScreen: React.FC = () => {
     <div className="home-v15" data-large-text={(state.fontScale || 1) > 1.1 ? "true" : undefined}>
       <div className="home-body rethink-scroll">
         <header className="home-header">
-          <span className="home-wordmark">RETHINK{state.alpha ? ' α' : ''}</span>
-          <button
-            type="button"
-            className="home-status-btn"
-            title={protectionStatus.detail}
-            aria-label={protectionStatus.detail}
-            disabled={!state.canRethinkBlockItself}
-            onClick={() => {
-              const self = state.apps.find((app) => app.packageName === 'com.celzero.bravedns');
-              if (self) pushRoute({ name: 'appInfo', appId: self.id });
-            }}
-          >
-            <span className="home-status-text">
-              {protectionStatus.text}
-            </span>
-          </button>
+          <div className="home-header-brand">
+            <span className="home-wordmark">RETHINK{state.alpha ? ' α' : ''}</span>
+            <button
+              type="button"
+              className="home-status-btn"
+              title={protectionStatus.detail}
+              aria-label={protectionStatus.detail}
+              disabled={!state.canRethinkBlockItself}
+              onClick={() => {
+                const self = state.apps.find((app) => app.packageName === 'com.celzero.bravedns');
+                if (self) pushRoute({ name: 'appInfo', appId: self.id });
+              }}
+            >
+              <span className="home-status-text">{protectionStatus.text}</span>
+            </button>
+          </div>
           <span
             className="home-uptime select-none"
             onPointerDown={startUptimeHold}
