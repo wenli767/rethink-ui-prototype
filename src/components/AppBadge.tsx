@@ -5,6 +5,7 @@ export interface AppIconBadgeProps {
   appId?: number;
   size?: number;
   rounded?: 'squircle' | 'circle';
+  appearance?: 'solid' | 'outline';
   muted?: boolean;
   className?: string;
 }
@@ -14,6 +15,7 @@ export const AppIconBadge: React.FC<AppIconBadgeProps> = ({
   appId,
   size = 40,
   rounded = 'squircle',
+  appearance = 'solid',
   muted = false,
   className = '',
 }) => {
@@ -123,14 +125,28 @@ export const AppIconBadge: React.FC<AppIconBadgeProps> = ({
     );
   }
 
+  const outlined = appearance === 'outline';
+  // Home uses subdued tiles with larger, theme-aware glyphs. Other screens keep their original app badges.
+  const outlineTone = ({
+    '#2563eb': 'var(--accent)',
+    '#059669': 'var(--accent)',
+    '#0284c7': 'var(--accent-warning)',
+    '#ea580c': 'var(--accent-download)',
+    '#7c3aed': 'var(--accent-download)',
+    '#0891b2': 'var(--accent)',
+    '#4f46e5': 'var(--accent-download)',
+    '#d97706': 'var(--accent-warning)',
+    '#0d9488': 'var(--accent-info)',
+  } as Record<string, string>)[bg] ?? 'var(--text-secondary)';
   return (
     <span
-      className={`inline-flex items-center justify-center shrink-0 overflow-hidden shadow-sm transition-opacity ${className}`}
+      className={`inline-flex items-center justify-center shrink-0 overflow-hidden transition-opacity ${outlined ? 'home-outline-badge' : 'shadow-sm'} ${className}`}
       style={{
         width: size,
         height: size,
         borderRadius: radius,
-        backgroundColor: bg,
+        backgroundColor: outlined ? 'var(--surface-variant)' : bg,
+        color: outlined ? outlineTone : undefined,
         opacity: muted ? 0.45 : 1,
       }}
       aria-hidden="true"

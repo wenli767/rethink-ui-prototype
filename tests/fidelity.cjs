@@ -80,7 +80,7 @@ const { pathToFileURL } = require('node:url');
     await p.getByLabel('RPN mx').selectOption('failing');
     await back();
     assert.match((await counts()).replace(/\s/g,''), /1ACTIVE0IDLE1FAILING/i);
-    await click('RPN');
+    await tap('RPN');
     await p.getByRole('button',{name:/Mexico failing/i}).click();
     await expectText('failing');
     await back(); await back();
@@ -983,7 +983,7 @@ const { pathToFileURL } = require('node:url');
     await scenario('capturedHome');
     await tap('Home');
     // H-1: Bold green RPN emphasis only when active + >=48x48 non-overlapping header targets + centered status
-    const rpnHeaderSpan = activeView().locator('.home-status-btn span').filter({ hasText: 'RPN' }).first();
+    const rpnHeaderSpan = activeView().locator('.home-rpn-emphasis');
     const rpnStyle = await rpnHeaderSpan.evaluate(el => ({ color: getComputedStyle(el).color, weight: Number(getComputedStyle(el).fontWeight) }));
     const tokens = await p.evaluate(() => {
       const read = (prop, cssVar) => {
@@ -1022,6 +1022,25 @@ const { pathToFileURL } = require('node:url');
     assert.equal(await activeView().locator('.home-apps-label').evaluate(el => getComputedStyle(el).color), tokens.primary);
     assert.equal(await activeView().locator('.home-apps-blocked').evaluate(el => getComputedStyle(el).color), tokens.bad);
 
+    // Check the measured geometry of the actual approved 390dp render, not just CSS declarations.
+    const geometry = async selectors => activeView().evaluate((root, sels) => sels.map(sel => {
+      const r = root.querySelector(sel).getBoundingClientRect();
+      return [r.x, r.y, r.width, r.height].map(Math.round);
+    }), selectors);
+    const compactSelectors = ['.home-dns', '.home-apps', '.home-rules', '.home-proxy', '.activity-modes', '.activity-range', '.activity-categories', '.activity-view-toggle'];
+    assert.deepEqual(await geometry(compactSelectors), [
+      [8,48,118,56], [134,48,248,56], [8,112,178,68], [194,112,188,68],
+      [8,188,152,48], [168,188,214,48], [8,244,270,48], [286,244,96,48],
+    ], 'Compact Home must match the approved card widths, heights and 8dp spacing (48dp header hit footprint)');
+    assert.ok(headerBoxes.every(b => b.bottom <= 48.5), 'Header hit targets must not overlap the first card');
+    assert.equal(await activeView().locator('.home-apps-label').evaluate(el => Math.round(el.getBoundingClientRect().height)), 20, 'Apps allowed must stay on one line at normal reference scale');
+    assert.equal(await activeView().locator('.home-dns-status').evaluate(el => Math.round(el.getBoundingClientRect().height)), 14, 'DNS status must stay on one line at normal reference scale');
+    assert.equal(await activeView().locator('.home-outline-badge').first().evaluate(el => getComputedStyle(el).backgroundColor), await p.evaluate(() => { const el=document.createElement('span'); el.style.backgroundColor='var(--surface-variant)'; document.body.append(el); const c=getComputedStyle(el).backgroundColor; el.remove(); return c; }));
+    assert.ok(await ruleTouchTargets(), 'All three rule links must have at least 48dp-wide and -high hit targets');
+    async function ruleTouchTargets() {
+      return activeView().locator('.home-rule-link').evaluateAll(nodes => nodes.length === 3 && nodes.every(el => {const r=el.getBoundingClientRect(); return r.width >= 48 && r.height >= 48;}));
+    }
+
     // H-3: 'Universal rules' & 'RPN · Proxies' headings, dot-free proxy slots, all 3 simultaneous rule links
     await expectText('Universal rules');
     await expectText('RPN · Proxies');
@@ -1054,6 +1073,8 @@ const { pathToFileURL } = require('node:url');
     const blockedCountColors = await activeView().locator('.activity-cat-count b').evaluateAll(els => els.map(el => getComputedStyle(el).color));
     assert.ok(blockedCountColors.every(c => c === tokens.bad), `All blocked list counts must be pink: ${blockedCountColors}`);
     const listPanelRect = await activeView().locator('.activity-panel').evaluate(el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
+    const categoryAnchors = () => activeView().locator('.activity-cat-label, .activity-cat-count').evaluateAll(nodes => nodes.map(el => {const r=el.getBoundingClientRect(); return [Math.round(r.x+r.width/2),Math.round(r.y),Math.round(r.height)];}));
+    const listAnchors = await categoryAnchors();
     const row4H = await activeView().locator('.activity-row-top').evaluate(el => Math.round(el.getBoundingClientRect().height));
     const row5H = await activeView().locator('.activity-row-bottom').evaluate(el => Math.round(el.getBoundingClientRect().height));
     assert.equal(row4H, 48, `Row 4 should be 48px high at 390dp, got ${row4H}`);
@@ -1077,6 +1098,8 @@ const { pathToFileURL } = require('node:url');
     assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.amberFill);
     const graphPanelRect = await activeView().locator('.activity-panel').evaluate(el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
     assert.deepEqual(graphPanelRect, listPanelRect, 'List and Graph must share identical activity panel bounds');
+    assert.deepEqual(await categoryAnchors(), listAnchors, 'Category labels and count baselines must remain stable when switching views');
+    assert.deepEqual(await geometry(compactSelectors), [[8,48,118,56],[134,48,248,56],[8,112,178,68],[194,112,188,68],[8,188,152,48],[168,188,214,48],[8,244,270,48],[286,244,96,48]], 'All groups must stay in place in graph view');
     assert.equal(await activeView().locator('.activity-cat-sep').first().textContent(), ' / ');
     await tap('1w');
     await activeView().getByText(/Partial history/i).filter({ visible: true }).first().waitFor({ state: 'visible' });
@@ -1106,7 +1129,7 @@ const { pathToFileURL } = require('node:url');
 
     await scenario('running');
     await tap('Home');
-    assert.equal(await activeView().locator('.home-status-btn span').filter({ hasText: 'RPN' }).count(), 0);
+    assert.equal(await activeView().locator('.home-rpn-emphasis').count(), 0);
     const monoProxyBars = await activeView().locator('.home-proxy-bar').evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
     assert.equal(new Set(monoProxyBars).size, 1, 'Proxy bars should be monochrome when RPN is inactive');
     for (const w of [390, 360]) {
@@ -1144,6 +1167,11 @@ const { pathToFileURL } = require('node:url');
         policy: i < 10 ? 'blocked' : i < 20 ? 'isolated' : i < 30 ? 'bypass' : i < 40 ? 'excluded' : 'normal',
         isSystem: false,
       }));
+      const sample = data.state.history[0];
+      data.state.history = ['allowed','blocked'].flatMap(decision =>
+        ['connection','dns'].flatMap(kind => Array.from({length:130},(_,i)=>({
+          ...sample,id:`home-stress-${decision}-${kind}-${i}`, app:i+1, host:`stress-${i}.example`, kind, decision, minutesAgo:1,
+        }))));
       localStorage.setItem(key, JSON.stringify(data));
     });
     await p.reload();
@@ -1151,6 +1179,14 @@ const { pathToFileURL } = require('node:url');
     for (const width of [320, 360, 390]) {
       await p.setViewportSize({ width, height: 780 });
       assert.ok(await activeView().locator('.home-body:visible').first().evaluate(el => el.scrollWidth <= el.clientWidth), `Home overflowed under fontScale=1.3/stress at ${width}px`);
+      const listGeometry = await geometry(['.activity-row-top','.activity-row-bottom','.activity-panel']);
+      await tap('Graph view');
+      assert.deepEqual(await geometry(['.activity-row-top','.activity-row-bottom','.activity-panel']), listGeometry, 'Wide count layout must be reserved in both views');
+      assert.ok(await activeView().locator('.activity-categories button').evaluateAll(nodes => nodes.every(el => {
+        const r=el.getBoundingClientRect(), c=el.querySelector('.activity-cat-pair').getBoundingClientRect();
+        return c.left >= r.left-0.5 && c.right <= r.right+0.5;
+      })), `Paired 3-digit counts must fit inside their category at ${width}px`);
+      await tap('List view');
     }
     await p.setViewportSize({ width: 390, height: 780 });
     console.log('H-1..H-6 Home compact dashboard regression checks passed');

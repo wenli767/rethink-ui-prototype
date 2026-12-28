@@ -83,7 +83,7 @@ export const HomeScreen: React.FC = () => {
   const protectionStatus = useMemo(() => {
     if (state.service === 'paused') return { text: 'PAUSED', rpnSuffix: false, color: 'var(--accent-warning)' };
     if (!running) return { text: 'NOT PROTECTED', rpnSuffix: false, color: 'var(--text-primary)' };
-    if (state.rpnActive) return { text: 'PROTECTED WITH ', rpnSuffix: true, color: 'var(--text-primary)' };
+    if (state.rpnActive) return { text: 'PROTECTED WITH', rpnSuffix: true, color: 'var(--text-primary)' };
     if (state.mode === 'dns') return { text: 'DNS ONLY', rpnSuffix: false, color: 'var(--text-primary)' };
     if (state.mode === 'firewall') return { text: 'FIREWALL ONLY', rpnSuffix: false, color: 'var(--text-primary)' };
     return { text: 'PROTECTED', rpnSuffix: false, color: 'var(--text-primary)' };
@@ -175,7 +175,7 @@ export const HomeScreen: React.FC = () => {
             label: 'Stopped',
             count: proxyHealth.stopped,
             color: 'var(--text-secondary)',
-            barOpacity: 0.55,
+            barOpacity: coloredProxyHealth ? 1 : 0.55,
           },
         ]
       : []),
@@ -188,7 +188,7 @@ export const HomeScreen: React.FC = () => {
       ? 'Timeout'
       : state.dns === 'unknown'
       ? 'Unknown'
-      : `Connected · ${resolverObj?.latencyMs ?? 0}ms`;
+      : `Connected · ${resolverObj?.latencyMs ?? 0} ms`;
 
   const dnsStatusColor =
     state.connectivity === 'offline'
@@ -212,33 +212,38 @@ export const HomeScreen: React.FC = () => {
 
   const appsCard = (
     <button type="button" className="home-apps" onClick={() => pushRoute({ name: 'apps' })}>
-      <span className="home-apps-fraction home-apps-c1">
-        {firewallActive ? (
-          <>
-            <span className="home-apps-allowed">{appSummary.allowed}</span>
-            <span className="home-apps-total">/{appSummary.total}</span>
-          </>
-        ) : (
-          <span className="home-apps-total">Off</span>
-        )}
+      <span className="home-apps-col">
+        <span className="home-apps-fraction">
+          {firewallActive ? (
+            <>
+              <span className="home-apps-allowed">{appSummary.allowed}</span>
+              <span className="home-apps-total">/{appSummary.total}</span>
+            </>
+          ) : (
+            <span className="home-apps-total">Off</span>
+          )}
+        </span>
+        <span className="home-apps-label">Apps allowed</span>
       </span>
-      <span className="home-apps-stat home-apps-c2">
-        <b className={firewallActive ? 'home-apps-blocked' : 'home-apps-muted'}>{appSummary.blocked}</b>
-        <span>Blocked</span>
+      <span className="home-apps-col">
+        <span className="home-apps-stat">
+          <b className={firewallActive ? 'home-apps-blocked' : 'home-apps-muted'}>{appSummary.blocked}</b>
+          <span>Blocked</span>
+        </span>
+        <span className="home-apps-stat">
+          <b className={firewallActive ? undefined : 'home-apps-muted'}>{appSummary.bypassed}</b>
+          <span>Bypassed</span>
+        </span>
       </span>
-      <span className="home-apps-stat home-apps-c3">
-        <b className={firewallActive ? undefined : 'home-apps-muted'}>{appSummary.isolated}</b>
-        <span>Isolated</span>
-      </span>
-
-      <span className="home-apps-label home-apps-c1">Apps allowed</span>
-      <span className="home-apps-stat home-apps-c2">
-        <b className={firewallActive ? undefined : 'home-apps-muted'}>{appSummary.bypassed}</b>
-        <span>Bypassed</span>
-      </span>
-      <span className="home-apps-stat home-apps-c3">
-        <b className={firewallActive ? undefined : 'home-apps-muted'}>{appSummary.excluded}</b>
-        <span>Excluded</span>
+      <span className="home-apps-col">
+        <span className="home-apps-stat">
+          <b className={firewallActive ? undefined : 'home-apps-muted'}>{appSummary.isolated}</b>
+          <span>Isolated</span>
+        </span>
+        <span className="home-apps-stat">
+          <b className={firewallActive ? undefined : 'home-apps-muted'}>{appSummary.excluded}</b>
+          <span>Excluded</span>
+        </span>
       </span>
     </button>
   );
@@ -317,10 +322,12 @@ export const HomeScreen: React.FC = () => {
               if (self) pushRoute({ name: 'appInfo', appId: self.id });
             }}
           >
-            {protectionStatus.text}
-            {protectionStatus.rpnSuffix && (
-              <span style={{ color: 'var(--accent-good)', fontWeight: 700 }}>RPN</span>
-            )}
+            <span className="home-status-text">
+              {protectionStatus.text}
+              {protectionStatus.rpnSuffix && (
+                <> <span className="home-rpn-emphasis">RPN</span></>
+              )}
+            </span>
           </button>
           <span
             className="home-uptime select-none"
@@ -396,7 +403,9 @@ export const HomeScreen: React.FC = () => {
             onClick={pauseVpn}
             className="home-action-icon"
           >
-            <Icon name="ic_pause" size={22} />
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" aria-hidden="true">
+              <path d="M8 4v16M16 4v16" />
+            </svg>
           </button>
 
           <button
@@ -423,7 +432,9 @@ export const HomeScreen: React.FC = () => {
             onClick={() => openOverlay({ type: 'homeModeSheet' })}
             className="home-action-icon"
           >
-            <Icon name="ic_arrow_down" size={22} className="rotate-180" />
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="rotate-180" aria-hidden="true">
+              <path d="m2 8 10 10L22 8" />
+            </svg>
           </button>
         </div>
       </div>

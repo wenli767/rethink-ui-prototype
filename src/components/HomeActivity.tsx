@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from 'react';
 import type { HistoryEvent } from '../types';
 import { useApp } from '../store/useAppState';
 import { AppIconBadge } from './AppBadge';
-import { Icon } from './Icon';
 
 const categories = ['Apps', 'Domain', 'Network', 'DNS'] as const;
 type Category = (typeof categories)[number];
@@ -119,7 +118,7 @@ function ActivityGraph({
                 stroke="currentColor"
                 strokeWidth={2.5}
                 strokeDasharray={isBlocked ? '6 4' : undefined}
-                strokeLinecap="round"
+                strokeLinecap={isBlocked ? "butt" : "round"}
                 strokeLinejoin="round"
                 vectorEffect="non-scaling-stroke"
                 fill="none"
@@ -187,7 +186,7 @@ function ActivityRow({ entries, category }: { entries: HistoryEvent[]; category:
         onClick={inspect}
         title={isApp ? appName : `Latest event for ${name}`}
       >
-        <AppIconBadge name={appName} appId={app} size={36} />
+        <AppIconBadge name={appName} appId={app} size={36} appearance="outline" />
         <span>
           <strong>{name}</strong>
           <small>
@@ -348,7 +347,9 @@ export function HomeActivity() {
 
       {/* Row 5: Categories (left) + explicit List/Graph toggle (right) */}
       <div className="activity-row-bottom">
-        <div role="group" aria-label="Activity category" className="activity-segments activity-categories">
+        <div role="group" aria-label="Activity category" className="activity-segments activity-categories"
+          data-wide-counts={categories.some((_, i) =>
+            String(allowedLists[i].size).length + String(blockedLists[i].size).length >= 6) ? 'true' : undefined}>
           {categories.map((c, i) => {
             const allowedCount = allowedLists[i].size;
             const blockedCount = blockedLists[i].size;
@@ -393,7 +394,10 @@ export function HomeActivity() {
             aria-pressed={!graph}
             onClick={() => setGraph(false)}
           >
-            <Icon name="ic_view_list" size={26} />
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M9 5h16M9 14h16M9 23h16" />
+              <circle cx="3" cy="5" r=".55" /><circle cx="3" cy="14" r=".55" /><circle cx="3" cy="23" r=".55" />
+            </svg>
           </button>
           <button
             type="button"
@@ -403,8 +407,8 @@ export function HomeActivity() {
             onClick={() => setGraph(true)}
           >
             <svg
-              width="26"
-              height="26"
+              width="28"
+              height="28"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -413,8 +417,8 @@ export function HomeActivity() {
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <path d="M4 4v16h16" />
-              <polyline points="7 15 11 10 14 13 19 7" />
+              <path d="M3 2v20h20" />
+              <polyline points="6 16 11 8 16 12 23 3" />
             </svg>
           </button>
         </div>
