@@ -1,10 +1,14 @@
 # Rethink UI · current handoff
 
-**Next — Reviewer verifies the typography and Home layout update when GitHub Actions completes.**
+**Next — Owner reviews the published preview on a handset and confirms visual acceptance of the shared typography and Home layout.**
 
-## Shared typography and Home layout · 2026-12-28 · Pending verification
+## Shared typography and Home layout · 2026-12-28 · CI and reviewer verified · Owner review pending
 
 The approved 340 px Home layout is implemented in source. The Universal rules and proxy headings share the same top inset and type role. The Apps fraction uses heading size, and the compact app row centers both lines within its icon. Home restores the original navigation glyphs, the unified Activity card, neutral selection fills, matching RPN accents, and the approved spacing and actions. The [charter](CHARTER.md#typography) documents the app-wide hierarchy, and [shared styles](src/index.css) provide the type roles for Home, navigation, and the other screens.
+
+**Reviewer verification:** Source revision [8189c48](https://github.com/wenli767/rethink-ui-prototype/commit/8189c487bb609f1c7c3516a20637cc30b5ce8555) passed [GitHub Actions run #52](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52378402658); all three jobs (`verify`, `sync-standalone`, and `deploy-pages`) succeeded. The run completed clean dependency installation, lint/type checking, a fresh standalone build, and the full Chromium regression suite. The exact tested standalone was committed to main by [`c58663d`](https://github.com/wenli767/rethink-ui-prototype/commit/c58663d927ec82f337e44113502b221ff4fd8a8b). Main `rethink-standalone.html` and `gh-pages/index.html` share Git blob SHA `c83f967b83bbc34e50628aaa797b2e635f52952c`. An independent live fetch of the [GitHub Pages preview](https://wenli767.github.io/rethink-ui-prototype/) returned HTTP 200 and included the current typography and Home layout rules. The Chromium assertions cover the 14px/500 Apps fraction and protection headings, 13px/400 activity names, 11px/400 metadata, the two-line text block within its 28px icon, compact layout geometry, and relevant navigation/return paths.
+
+**Remaining acceptance:** No physical handset review was performed in this pass. Owner visual acceptance remains pending. Pages is a preview, not a formal release.
 
 ## Home typography reconciliation · 2026-12-28 · Implemented and CI verified · Owner review pending
 
