@@ -32,63 +32,75 @@
   gap: var(--gap);
 }
 
-/* Row 1 · Compact header (32dp visual band, centered status, 48dp hit targets) */
+/* Row 1 · Single-line title/status group with a separate uptime target. */
 .home-header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  column-gap: 8px;
+  justify-content: space-between;
+  gap: 8px;
   min-height: 48px;
   padding: 0;
-  /* The existing 48dp hit footprint consumes the first 8dp gutter, not an extra row. */
+  /* Keep the 48dp interactive band without adding another vertical row. */
   margin-bottom: calc(-1 * var(--gap));
   flex: none;
 }
 
+.home-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .home-wordmark {
+  flex: none;
   font-size: 1.375rem; /* 22sp */
   font-weight: 400;
   letter-spacing: 0.04em;
   line-height: 1.15;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   white-space: nowrap;
-  transform: translateY(7px);
 }
 
 .home-status-btn {
-  justify-self: center;
+  flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   min-width: 48px;
+  max-width: 100%;
   min-height: 48px;
-  padding: 14px 0 0;
+  padding: 0;
   font-size: 0.875rem; /* 14sp */
   font-weight: 600;
   line-height: 1.15;
-  text-align: center;
+  text-align: left;
   color: var(--text-primary);
 }
 
 .home-status-text {
-  overflow-wrap: normal;
-  font-size: clamp(.75rem, 3.65vw, .875rem);
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(.6875rem, 3.65vw, .875rem);
   line-height: 1.15;
 }
-.home-status-btn { min-width: 0; width: 100%; }
 
 .home-status-btn:disabled {
   cursor: default;
 }
 
 .home-uptime {
-  justify-self: end;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
   min-width: 48px;
   min-height: 48px;
-  padding: 14px 0 0;
+  padding: 0;
   color: var(--text-secondary);
   font-size: 0.75rem; /* 12sp */
   line-height: 1.15;
@@ -426,7 +438,7 @@
 .activity-row-top {
   display: flex;
   flex-wrap: wrap;
-  gap: 0;
+  gap: 8px;
   flex: none;
 }
 
@@ -434,7 +446,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 8px;
   flex: none;
 }
 
@@ -487,8 +499,8 @@
 .activity-categories[data-wide-counts="true"] .activity-cat-sep { white-space: normal; }
 
 .activity-view-toggle {
-  flex: 0 0 72px;
-  min-width: 72px;
+  flex: 0 0 64px;
+  min-width: 64px;
   margin-left: auto;
   display: flex;
   align-items: stretch;
@@ -514,22 +526,29 @@
 /* Color only the active traffic decision; both series are identified in graph. */
 .activity-modes button { padding: 0; }
 .activity-mode-face {
+  box-sizing: border-box;
   width: 100%;
   min-height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 1px solid transparent;
   border-radius: 10px;
 }
-.activity-modes button[aria-pressed='true'] { font-weight: 500; }
+.activity-modes button[aria-pressed='true'] { font-weight: 600; }
 .activity-modes button.allowed[aria-pressed='true'] { color: var(--accent); }
 .activity-modes button.blocked[aria-pressed='true'] { color: var(--accent-bad); }
-.home-activity:not(.is-graph) .activity-modes button.allowed[aria-pressed='true'] .activity-mode-face { background: var(--chip-bg-highlight); }
-.home-activity:not(.is-graph) .activity-modes button.blocked[aria-pressed='true'] .activity-mode-face { background: var(--chip-negative-bg); }
+.home-activity:not(.is-graph) .activity-modes button[aria-pressed='true'] .activity-mode-face {
+  border-color: currentColor;
+  background: transparent;
+}
 .activity-modes button:disabled { cursor: default; }
 .is-graph .activity-modes button.allowed { color: var(--accent); }
 .is-graph .activity-modes button.blocked { color: var(--accent-bad); }
-.is-graph .activity-modes button .activity-mode-face { background: transparent; }
+.is-graph .activity-modes button .activity-mode-face {
+  border-color: transparent;
+  background: transparent;
+}
 /* Row 4 right: Time presets muted unless selected (amber on --chip-neutral-bg) */
 .activity-range button {
   white-space: nowrap;
@@ -543,10 +562,34 @@
 
 /* Row 5 left: Label (14sp primary) above fixed count line (16sp) */
 .activity-categories button {
+  position: relative;
+  isolation: isolate;
   gap: 1px;
+  background: transparent;
+}
+.activity-categories button::before {
+  content: '';
+  position: absolute;
+  inset: 6px 0;
+  z-index: 0;
+  border-radius: 10px;
+  background: transparent;
+  pointer-events: none;
+}
+.activity-categories button[aria-pressed='true']::before {
+  background: var(--surface-variant);
+}
+.activity-categories button > span {
+  position: relative;
+  z-index: 1;
 }
 
 .activity-cat-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-inline: 2px;
   font-size: 0.875rem; /* 14sp */
   font-weight: 400;
   line-height: 1.15;
@@ -566,7 +609,7 @@
 }
 
 .activity-cat-count b {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Match each count to its decision, while keeping the category surface neutral. */
@@ -574,20 +617,13 @@
 .activity-cat-count b.allowed { color: var(--accent); }
 .home-activity.blocked:not(.is-graph) .activity-cat-count b,
 .activity-cat-count b.blocked { color: var(--accent-bad); }
-.activity-categories button[aria-pressed='true'] { background: var(--surface-variant); }
-/* Center the label itself over the count. The small chevron sits outside the
-   label's layout box so selecting a category never shifts the text. */
-.activity-cat-label { display: inline-flex; align-items: center; position: relative; }
+.activity-categories button[aria-pressed='true'] { background: transparent; }
 .activity-category-chevron {
-  position: absolute;
-  left: calc(100% + 1px);
-  top: 50%;
-  transform: translateY(-50%);
+  display: block;
+  flex: none;
   width: 7px;
   height: 12px;
-  visibility: hidden;
 }
-.activity-categories button[aria-pressed='true'] .activity-category-chevron { visibility: visible; }
 
 .activity-cat-pair {
   display: inline-flex;
@@ -605,20 +641,21 @@
 /* One shared touch target with two nearby visual icons. */
 .activity-view-toggle button {
   width: 100%;
-  min-width: 72px;
+  min-width: 64px;
   min-height: 48px;
   padding: 0;
   display: flex;
   flex-direction: row;
-  gap: 8px;
+  gap: 4px;
   color: var(--text-secondary);
+  background: transparent;
 }
 .activity-view-icon {
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  width: 26px;
+  width: 22px;
   height: 34px;
 }
 .activity-view-icon[data-current='true'] { color: var(--accent-warning); }
@@ -665,8 +702,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 60px;
-  padding: 6px 14px;
+  min-height: 56px;
+  padding: 4px 14px;
   flex: 0 0 auto;
 }
 
@@ -700,7 +737,7 @@
 .home-outline-badge > span { color: inherit; }
 
 .activity-entry strong {
-  font-weight: 500;
+  font-weight: 600;
   font-size: 1rem; /* 16sp primary title */
   line-height: 1.25;
   color: var(--text-primary);
@@ -719,13 +756,15 @@
 .activity-action {
   flex: none;
   min-height: 48px;
-  min-width: 114px;
-  padding: 0;
+  min-width: 48px;
+  width: max-content;
+  max-width: 100%;
+  padding: 0 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  font-weight: 500;
+  font-weight: 600;
   font-size: 0.75rem;
   white-space: nowrap;
   color: var(--text-primary);
@@ -735,11 +774,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
-  width: 100%;
-  padding: 5px 10px;
-  border-radius: 12px;
+  min-height: 32px;
+  width: max-content;
+  max-width: 100%;
+  padding: 4px 0.75em;
+  border-radius: 999px;
   border: 1px solid var(--border);
+  font-weight: 600;
+  white-space: nowrap;
   background: transparent;
 }
 .activity-action.undo .activity-action-pill { background: var(--surface-variant); }
@@ -886,8 +928,8 @@
   .home-proxy { padding-inline: 6px; }
   .activity-categories button { padding-inline: 1px; }
   .activity-row { padding-inline: 10px; }
-  .activity-action { min-width: 96px; }
-  .activity-action-pill { padding-inline: 8px; }
+  .activity-action { min-width: 48px; }
+  .activity-action-pill { padding-inline: 0.75em; }
 }
 
 /* The full-width card fallback retains all three policy columns and permits text wrapping. */
@@ -931,6 +973,7 @@
 .home-v15:not([data-large-text]) .activity-row-top {
   display: grid;
   grid-template-columns: minmax(96px, 1fr) 192px;
+  column-gap: 8px;
 }
 /* Keep all four 48dp targets, visually cluster their labels by 4dp per interval. */
 .home-v15:not([data-large-text]) .activity-range button:nth-child(1) span { transform: translateX(6px); }
@@ -939,11 +982,12 @@
 .home-v15:not([data-large-text]) .activity-range button:nth-child(4) span { transform: translateX(-6px); }
 .home-v15:not([data-large-text]) .activity-row-bottom {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 72px;
+  grid-template-columns: minmax(0, 1fr) 64px;
+  column-gap: 8px;
 }
 .home-v15:not([data-large-text]) :is(.activity-modes,.activity-range,.activity-categories) { min-width: 0; }
 .home-v15:not([data-large-text]) .activity-categories {
-  grid-template-columns: minmax(48px, 1fr) minmax(48px, 1.22fr) minmax(48px, 1.4fr) minmax(48px, 1fr);
+  grid-template-columns: minmax(52px, 1fr) minmax(52px, 1.22fr) minmax(52px, 1.4fr) minmax(52px, 1fr);
 }
 .home-v15:not([data-large-text]) .activity-categories[data-wide-counts="true"] {
   grid-template-columns: minmax(54px, 1fr) minmax(54px, 1.22fr) minmax(54px, 1.4fr) minmax(54px, 1fr);
@@ -958,7 +1002,7 @@
 }
 .home-status-btn, .home-card-heading, .home-dns-name { font-weight: 500; }
 .home-rule-count { font-weight: 400; }
-.activity-categories button { gap: 4px; }
+.activity-categories button { gap: 1px; }
 .activity-categories button[aria-pressed='true'] .activity-cat-label { font-weight: 400 !important; }
 .activity-modes button[aria-pressed='true'], .activity-range button[aria-pressed='true'] { font-weight: 500; }
 .activity-modes button:not([aria-pressed='true']), .activity-range button:not([aria-pressed='true']) { font-weight: 400; }
