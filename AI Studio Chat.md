@@ -98,3 +98,78 @@ Updated `RpnSsidsScreen` (`src/screens/RpnAndAboutScreens.tsx`) so adding a Wi-F
 - Updated `reloadLatest` to close the sheet cleanly, and added `flex-1` to the scroll container.
 - Updated `tests/fidelity.cjs` SSID editor flow to open the bottom sheet, verify `Escape` dismisses the sheet without leaving the page, submit new rules via the sheet, check duplicate rejection, and preserve Discard/Save/Delete assertions.
 - Rebuilt production standalone with `env -u NODE_ENV npm run build`: `918,218` bytes (`918.22 kB` | gzip `314.76 kB`), `cmp` matched `dist/index.html`, blob `0d4e61615c5179040b5ca6c8a71d43defd6034d7`. `tsc --noEmit` and `node --check tests/fidelity.cjs` passed. Playwright/Chromium is not installed here, so runtime checks await CI / Reviewer verification after user GitHub sync.
+
+## 2026-12-27 — Home compact dashboard refinement H-1 through H-6 implemented (pending review)
+
+Implemented H-1 through H-6 from `CHECKLIST.md` while keeping the five-tab navigation, offline simulation, internal version `1.5.0`, and untouched `rethink-standalone.html` (`bf917921de1ab7d534e50bc5f573f88677c5e28a`, per `AGENTS.md` CI ownership rules).
+
+### Summary of changes
+- **`src/screens/HomeScreen.tsx` & `src/screens/home.css` (H-1, H-2, H-3, H-5):**
+  - Compact single-line header at 390 dp with muted `RETHINK` (`22 sp` / `1.375rem`), primary protection status (`14 sp`), green `RPN` emphasis (`--accent-good`) only when RPN is active, and muted uptime (`12 sp`). Both interactive targets (`.home-status-btn` and `.home-uptime`) enforce `>= 48 × 48 dp` without overlap (deviation from ~32 dp height recorded in `CHECKLIST.md` for owner review).
+  - Compact `56 dp` summary row (`118/248` proportional flex basis at 390 dp, 8 dp margins/gap): icon-free two-line DNS card (provider `16 sp`, status/latency `12 sp`, green when healthy connected) and 3-column Apps card (`allowed/total` fraction with `--accent` numerator and `--text-secondary` denominator over `Apps allowed`, plus `Blocked`/`Bypassed` and `Isolated`/`Excluded` columns). Uses `flex-wrap` and semantic muted colors instead of reduced opacity so long DNS names, 3-digit counts and large font scales remain readable without clipping or overlap.
+  - Compact `68 dp` protection row: Rules card displays all three universal rule counts (`Firewall`, `IP`, `Domain`) simultaneously as distinct `>= 48 × 48 dp` links to `universalFirewall` and `customRules` (`ip`/`domain`), removing hidden rules paging; Proxy card retains the four-slot health presentation with colored bars/dots only when RPN is active and monochrome stepped bars/dots otherwise, keeping count text at opacity 1 with semantic tokens.
+  - Standardized `22/16/14/12/11 sp` Roboto typography in `rem` units, `--surface-container` parity (dark `#17181b`), and `>= 48 dp` Pause/Stop-Start/Protection modes buttons with the mode chevron rotated upward (`rotate-180`).
+- **`src/components/HomeActivity.tsx` & `src/screens/home.css` (H-4, H-6):**
+  - Two `48 dp` control rows separated by 8 dp: Row 4 pairs `Allowed`/`Blocked` (with solid/dashed line legend swatches in Graph mode) and directly tappable `10m`/`1h`/`24h`/`1w` presets; Row 5 pairs `Apps`/`Domain`/`Network`/`DNS` (14 sp labels, 16 sp counts) with the joined `ic_view_list`/`ic_view_chart` List/Graph toggle (`48 × 48 dp` each).
+  - Removed pager dots, separate `.activity-totals` row, and graph marker dots. Lifted `range` state so range and category are shared across List and Graph while retaining prior list decision on return. Graph renders solid allowed (`--accent`) and dashed blocked (`--accent-bad`, `strokeDasharray="6 4"`) lines with paired `allowed/blocked` counts in each category button.
+  - Preserved exact `0 <= minutesAgo < range.minutes` bounds (forwarded to `networkLogs`), partial-history truthfulness note when fixture history is shorter than the selected range, latest-first scrollable list, source context, temporary actions/undo, optional swipe and arrow-key switching.
+  - Added non-color selection cues (`1.5px` semantic inset ring, `font-weight: 600`, `2.5px` bottom bar), paired-count `aria-label`s, and `aria-live` status readout.
+- **`tests/fidelity.cjs` (H-6):** Updated Proxy case-insensitive regexes, Activity category regex locator, Graph/List assertions and responsive width checks (`320–800 px`), and added H-1..H-6 checks covering header targets/RPN emphasis, icon-free DNS, simultaneous Rules routes, proxy color vs monochrome, shared range/decision retention, partial-history note, `1w ×` log scope chip, `#17181b` surface parity, `>= 48 dp` bottom actions, upward chevron, non-color cues, 3-digit counts/long DNS name and `fontScale=1.3` fit at `320/360/390 px`.
+- **`CHECKLIST.md`:** Marked H-1 through H-6 **Pending review** and handed off to **Reviewer (GPT-6)**.
+
+### Verification
+- `lint_applet` (`tsc --noEmit`): **passed** (0 errors).
+- `node --check tests/fidelity.cjs`: **passed** (`SYNTAX_OK`).
+- `git hash-object rethink-standalone.html`: unchanged at `bf917921de1ab7d534e50bc5f573f88677c5e28a`.
+- **Not run / limits:** Did **not** run `npm run build` / `compile_applet`, regenerate `rethink-standalone.html`, install Playwright/Chromium, or publish, per `AGENTS.md`. Runtime Chromium execution of `tests/fidelity.cjs`, screen-reader testing, and native handset checks await owner sync to GitHub and the GitHub Actions CI run.
+
+## 2026-12-27 — Reconciled H-1..H-6 against approved renders and Visual Implementation Contract (pending review)
+
+Compared the existing unsynced Home implementation against `reference/home-compact/list.png`, `reference/home-compact/graph.png`, and the updated Visual implementation contract in `CHECKLIST.md`, fixing every visual discrepancy without redesigning or removing functionality:
+
+### Corrections applied
+- **`src/screens/HomeScreen.tsx`:**
+  - Centered status between `RETHINK` and uptime with bold green `RPN` (`fontWeight: 700`, `--accent-good`) when RPN is active.
+  - Converted Apps summary into a baseline-aligned 3-column × 2-row grid (`allowed/total` above primary `Apps allowed`, pink `Blocked` count above primary `Bypassed`, primary `Isolated` above `Excluded`).
+  - Updated headings to **`Universal rules`** and **`RPN · Proxies`** (when `state.rpnActive`, keeping existing non-RPN labels like `Travel`).
+  - Removed extra `.home-proxy-dot` dots from Proxy health slots (4 dp rounded horizontal bars only, count then label).
+- **`src/components/HomeActivity.tsx`:**
+  - Removed extra solid/dashed line swatches inside Row 4 `Allowed`/`Blocked` buttons in Graph mode (keeping pure text tinted legend + descriptive `aria-label`s).
+  - Flipped Row 5 category layout to **label (14 sp primary) above count line (16 sp)** with spaced inline `allowed / blocked` pair in Graph mode.
+  - Replaced bar-chart icon with a crisp 26 dp line-chart SVG alongside `ic_view_list` (`26 dp`).
+  - Updated Graph plot lines to edge-to-edge `2.5 px` (`x = i / (buckets - 1) * 100`) and List row app badges to `36 dp`.
+- **`src/screens/home.css`:**
+  - Matched contract geometry & radii (`14 dp` on rows 2–3, `12 dp` flush contiguous controls on rows 4–5 with **no borders, outlines, separators, or bottom bars**, `16 dp` on panel, `178/188`, `152/214`, `270/96`, and `56/246/56` bottom actions with `12 dp` top / `8 dp` bottom padding).
+  - Used exact theme chip tokens (`--chip-bg-highlight`, `--chip-negative-bg`, `--chip-neutral-bg`) for active segments and action pills, with pink tint/all-pink counts in Blocked list, blue tint/all-blue counts in Allowed list, and amber tint in Graph mode.
+  - Updated List rows to `16 sp` primary title, `14 dp` inset dividers, and `48 × 114 dp` pill action buttons; updated Graph axis labels to `12 sp`.
+  - Used `em`-based flex-basis and `auto-fit` category tracks so large `fontScale` and 320 px widths wrap cleanly without clipping.
+- **`tests/fidelity.cjs`:** Updated `RPN · Proxies` regex, added assertions for bold green `RPN`, `Universal rules`, dot-free proxy bars, label-above-count ordering, exact chip fill tokens, `48 px` rows 4 & 5, identical List/Graph panel bounds, spaced ` / ` separator, `56/246/56` bottom actions, font-weight selection cue, and stress tests (`fontScale=1.3`, 3-digit counts, long DNS name at `320/360/390 px`).
+- **`CHECKLIST.md`:** Preserved the entire Visual implementation contract and both reference image links; marked H-1..H-6 **Pending review** and documented deviations (48 px header hit-target height, responsive wrapping under large fonts/320 px, and low tint-vs-base contrast caveat).
+
+### Verification
+- `lint_applet` (`tsc --noEmit`): **passed** (0 errors).
+- `node --check tests/fidelity.cjs`: **passed** (`SYNTAX_OK`).
+- `rethink-standalone.html`: untouched (`bf917921de1ab7d534e50bc5f573f88677c5e28a`).
+- Reference images preserved: `reference/home-compact/list.png` (164,370 bytes) and `reference/home-compact/graph.png` (162,516 bytes).
+- **Not run / limits:** Did **not** run `npm run build` / `compile_applet`, install Playwright/Chromium, or publish, per `AGENTS.md`. Side-by-side Chromium visual verification, screen-reader testing, and handset checks await owner sync and GitHub Actions CI.
+
+## Turn 3 · Mobile phone screenshot reconciliation (`Screenshot_20261228_004848_Brave_fc2725e4.jpg`)
+
+- **Diagnosed from screenshot:** At 340–360 dp phone widths (Android Brave preview), large `em` flex-basis values (`13.5em`, `10.25em`/`10.75em`, `9.25em`/`12.25em`, `15.5em`) plus `@media (max-width: 360px)` / `@media (max-width: 345px)` caused Rows 2–5 to wrap onto stacked lines, `.home-apps` to lose its 3-column × 2-row layout, `.activity-categories` to stack 2×2, `.activity-view-toggle` to stretch full-width on its own row, list subtitles to truncate timestamps (`Network · ...`), and `Configure` in `BottomNav` to truncate (`Configu...`).
+- **Fixed in `src/screens/home.css`, `src/components/BottomNav.tsx`, and `tests/fidelity.cjs`:**
+  - Switched Rows 2–5 to proportional `flex: <ratio> 1 0%` with tight `em`-based `min-width`s (`6.375em`/`13.25em`, `9em`/`9.875em`, `7.5em`/`12em`, `13.75em`/`96px`), adjusted `.home-proxy-grid` column floor to `2.25em` (`3px` gap), and tightened spacing below `375px` (`--edge: 6px; --gap: 6px;`) so 340–390 px phones stay on crisp single horizontal rows at normal scale while `320px` and `fontScale=1.3` still wrap without overflow.
+  - Removed the `<= 360px` flex override on `.home-apps` and `<= 345px` 2×2/full-width overrides on Row 5 (replaced with a `< 336px` 2-col `.home-apps` fallback only for extreme narrow + scaled viewports); fixed `.home-status-btn` wrap conflict (`white-space: nowrap` removed).
+  - Allowed `.activity-entry small` to wrap cleanly (`overflow-wrap: anywhere`) instead of truncating timestamps and tuned `.activity-row` `min-height: 70px`.
+  - Adjusted `BottomNav` tab labels to `12sp` (`letterSpacing: 0.02em`, `px-0.5`) so `Configure` renders untruncated across mobile widths.
+  - Added single-row geometry checks at `390px` and `360px` (`proxyBars`, `row2`–`row5`, `cats`) and `Configure` label non-truncation assertions to `tests/fidelity.cjs`.
+
+## Turn 4 · Mobile screenshot polish (`Screenshot_20261228_005347_Brave_504e38e6.jpg`)
+
+- **Fixed from follow-up screenshot:**
+  - Switched `.home-apps` grid columns to `minmax(max-content, 82fr) minmax(max-content, 81fr) minmax(max-content, 69fr)` with `6px` `column-gap` so `Apps allowed` never collides with `1 Bypassed`.
+  - Tuned `<= 375px` card share and spacing (`.home-dns` `flex: 124 1 0%`, `.home-rules` `168` / `.home-proxy` `198`, `4px` proxy grid gap, `.activity-row` `min-height: 64px`, `.activity-action` `min-width: 96px`) so `Example DNS` / `Connected · 29ms` stay on 2 lines, proxy slot labels stay separated, and list metadata keeps timestamps on 1 line.
+
+## Turn 5 · Card 2 right-edge polish (`Screenshot_20261228_011126_Brave_7f84d919.jpg`)
+
+- Verified Rows 1–5, proxy bar layout, activity list/toggle, and `BottomNav` labels all render cleanly in single horizontal rows on the 360 dp phone preview.
+- Caught slight right-edge crowding on `Excluded` inside Card 2 (`.home-apps`): adjusted `<= 375px` `.home-dns` (`flex: 112 1 0%; padding: 6px 5px;`), `.home-apps` (`padding: 6px; column-gap: 4px;`), and `.home-apps-stat` (`gap: 3px;`) so `Example DNS` / `Connected · 29ms` stay 2 lines while `Excluded` keeps comfortable right padding inside the card.

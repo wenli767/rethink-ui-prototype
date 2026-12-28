@@ -50,11 +50,11 @@ export const BottomNav: React.FC<{
             <Icon name={item.icon} size={26} />
           </div>
           <span
-            className="truncate max-w-full px-1"
+            className="truncate max-w-full px-0.5"
             style={{
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: isSelected ? 700 : 500,
-              letterSpacing: '0.0417em',
+              letterSpacing: '0.02em',
               lineHeight: '14px',
               color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
             }}

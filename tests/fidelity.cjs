@@ -49,8 +49,8 @@ const { pathToFileURL } = require('node:url');
     const tap = async value=>btn(value).click();
     await scenario('capturedHome');
     const counts = ()=>p.locator('button:visible').filter({hasText:/ACTIVE.*IDLE.*FAILING.*STOPPED/i}).first().innerText();
-    assert.match((await counts()).replace(/\s/g,''), /RPN1ACTIVE1IDLE0FAILING0STOPPED/);
-    const category = name => p.getByRole('group',{name:'Activity category'}).getByRole('button',{name,exact:true});
+    assert.match((await counts()).replace(/\s/g,''), /RPN·Proxies1ACTIVE1IDLE0FAILING0STOPPED/i);
+    const category = name => p.getByRole('group',{name:'Activity category'}).getByRole('button',{name:new RegExp(`^${name}(,|$)`)});
     const rows = activeView().locator('.activity-row:visible');
     const toggle = async name => category(name).click();
     await settle('home-blocked');
@@ -79,13 +79,13 @@ const { pathToFileURL } = require('node:url');
     await demo();
     await p.getByLabel('RPN mx').selectOption('failing');
     await back();
-    assert.match((await counts()).replace(/\s/g,''), /1ACTIVE0IDLE1FAILING/);
+    assert.match((await counts()).replace(/\s/g,''), /1ACTIVE0IDLE1FAILING/i);
     await click('RPN');
     await p.getByRole('button',{name:/Mexico failing/i}).click();
     await expectText('failing');
     await back(); await back();
     await scenario('capturedHome');
-    assert.match((await counts()).replace(/\s/g,''), /1ACTIVE1IDLE/);
+    assert.match((await counts()).replace(/\s/g,''), /1ACTIVE1IDLE/i);
     await scenario('paused');
     await p.clock.fastForward(901000);
     await expectText('PROTECTED');
@@ -528,21 +528,24 @@ const { pathToFileURL } = require('node:url');
       assert.ok(Object.values((await state())[timers]).every(t=>!t || t <= 1));
     }
     await tap('Graph view');
-    assert.equal(await activeView().locator('.activity-categories b:visible').count(),0);
+    assert.equal(await activeView().locator('.activity-pager').count(), 0);
+    assert.equal(await activeView().locator('.activity-totals').count(), 0);
+    assert.equal(await activeView().locator('.plot-marker').count(), 0);
     for (const [range, minutes] of [['10m',10],['24h',1440],['1w',10080],['1h',60]]) {
       await tap(range);
       assert.equal(await btn(range).getAttribute('aria-pressed'),'true');
       const history = (await state()).history;
-      const totals = ['allowed','blocked'].map(d=>new Set(history.filter(h=>h.decision===d && h.minutesAgo<minutes).map(h=>h.app)).size);
-      assert.deepEqual((await activeView().locator('.activity-totals strong:visible').allInnerTexts()).map(Number),totals);
-      assert.equal(await activeView().locator('.activity-graph:visible .plot-area polyline').count(),2);
+      const totals = ['allowed','blocked'].map(d=>new Set(history.filter(h=>h.decision===d && h.minutesAgo>=0 && h.minutesAgo<minutes).map(h=>h.app)).size);
+      const pairTexts = await category('Apps').locator('.activity-cat-pair b').allInnerTexts();
+      assert.deepEqual(pairTexts.map(Number), totals);
+      const lines = activeView().locator('.activity-graph:visible .plot-area polyline');
+      assert.equal(await lines.count(), 2);
+      assert.equal(await lines.nth(0).getAttribute('stroke-dasharray'), null);
+      assert.ok(await lines.nth(1).getAttribute('stroke-dasharray'));
     }
     for (const width of [320,360,390,430,630,800]) {
       await p.setViewportSize({width,height:780});
-      const centers = await activeView().locator('.activity-modes button:visible, .activity-totals strong:visible').evaluateAll(nodes=>
-        nodes.map(node=>{const r=node.getBoundingClientRect();return r.x+r.width/2}));
-      assert.deepEqual(centers.slice(0,2),centers.slice(2));
-      assert.ok(await activeView().locator('.home-body:visible').first().evaluate(el=>el.scrollWidth===el.clientWidth));
+      assert.ok(await activeView().locator('.home-body:visible').first().evaluate(el=>el.scrollWidth<=el.clientWidth), `Home overflowed at ${width}px`);
     }
     await p.setViewportSize({width:390,height:780});
     const swipe = async (from, to) => {
@@ -975,6 +978,182 @@ const { pathToFileURL } = require('node:url');
     assert.equal(await activeView().getByText('203.0.113.104', { exact: true }).filter({ visible: true }).count(), 0);
     assert.equal(await activeView().getByText('203.0.113.250', { exact: true }).filter({ visible: true }).count(), 0);
     console.log('A-4 Stats scoped drill-down and A-7 RPN 24h cutoff alignment passed');
+
+    // H-1..H-6: Home compact dashboard refinement checks (aligned to list.png / graph.png contract)
+    await scenario('capturedHome');
+    await tap('Home');
+    // H-1: Bold green RPN emphasis only when active + >=48x48 non-overlapping header targets + centered status
+    const rpnHeaderSpan = activeView().locator('.home-status-btn span').filter({ hasText: 'RPN' }).first();
+    const rpnStyle = await rpnHeaderSpan.evaluate(el => ({ color: getComputedStyle(el).color, weight: Number(getComputedStyle(el).fontWeight) }));
+    const tokens = await p.evaluate(() => {
+      const read = (prop, cssVar) => {
+        const s = document.createElement('span');
+        s.style[prop] = `var(${cssVar})`;
+        document.body.appendChild(s);
+        const v = getComputedStyle(s)[prop];
+        s.remove();
+        return v;
+      };
+      return {
+        primary: read('color', '--text-primary'),
+        secondary: read('color', '--text-secondary'),
+        accent: read('color', '--accent'),
+        bad: read('color', '--accent-bad'),
+        good: read('color', '--accent-good'),
+        warn: read('color', '--accent-warning'),
+        surface: read('backgroundColor', '--surface-container'),
+        blueFill: read('backgroundColor', '--chip-bg-highlight'),
+        pinkFill: read('backgroundColor', '--chip-negative-bg'),
+        amberFill: read('backgroundColor', '--chip-neutral-bg'),
+      };
+    });
+    assert.equal(rpnStyle.color, tokens.good, 'RPN header emphasis should use --accent-good when active');
+    assert.equal(rpnStyle.weight, 700, 'RPN header emphasis should be bold');
+    const headerBoxes = await activeView().locator('.home-status-btn, .home-uptime').evaluateAll(nodes =>
+      nodes.map(n => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; })
+    );
+    assert.ok(headerBoxes.every(b => b.w >= 48 && b.h >= 48), `Header targets must be >=48x48: ${JSON.stringify(headerBoxes)}`);
+    assert.ok(headerBoxes[0].right <= headerBoxes[1].x + 0.5, `Header targets overlap: ${JSON.stringify(headerBoxes)}`);
+
+    // H-2: Icon-free DNS card, 14dp radii, accent numerator / muted denominator, primary 'Apps allowed', pink Blocked count
+    assert.equal(await activeView().locator('.home-dns svg').count(), 0, 'Compact DNS card must not include extra icon');
+    assert.equal(await activeView().locator('.home-apps-allowed').evaluate(el => getComputedStyle(el).color), tokens.accent);
+    assert.equal(await activeView().locator('.home-apps-total').first().evaluate(el => getComputedStyle(el).color), tokens.secondary);
+    assert.equal(await activeView().locator('.home-apps-label').evaluate(el => getComputedStyle(el).color), tokens.primary);
+    assert.equal(await activeView().locator('.home-apps-blocked').evaluate(el => getComputedStyle(el).color), tokens.bad);
+
+    // H-3: 'Universal rules' & 'RPN · Proxies' headings, dot-free proxy slots, all 3 simultaneous rule links
+    await expectText('Universal rules');
+    await expectText('RPN · Proxies');
+    assert.equal(await activeView().locator('.home-proxy-dot').count(), 0, 'Proxy slots must not render extra dots');
+    const ruleBtns = activeView().locator('.home-rule-link:visible');
+    assert.equal(await ruleBtns.count(), 3);
+    const proxyBarColors = await activeView().locator('.home-proxy-bar').evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
+    assert.ok(new Set(proxyBarColors).size >= 3, `Proxy bars should be colored when RPN is active: ${proxyBarColors}`);
+    await ruleBtns.nth(0).click();
+    await expectText('Universal firewall');
+    await back();
+    await ruleBtns.nth(1).click();
+    await expectText('Universal IP & Domain rules');
+    assert.equal(await activeView().getByRole('button', { name: 'IP & Port Rules', exact: true }).locator('span').count(), 1);
+    await back();
+    await ruleBtns.nth(2).click();
+    await expectText('Universal IP & Domain rules');
+    assert.equal(await activeView().getByRole('button', { name: 'Domain Rules', exact: true }).locator('span').count(), 1);
+    await back();
+
+    // H-4: Label-above-count ordering, exact blocked/allowed/graph tinting, identical panel bounds, shared range & decision retention, partial history note
+    await assertNoFallbackCircle(activeView(), 'Home compact dashboard');
+    assert.equal(await activeView().locator('.activity-line-swatch').count(), 0, 'Decision buttons must not render extra line swatches');
+    const firstCatOrder = await category('Apps').evaluate(el => Array.from(el.children).map(c => c.className));
+    assert.deepEqual(firstCatOrder, ['activity-cat-label', 'activity-cat-count'], 'Category label must sit above count line');
+    // Blocked list: only Blocked tinted, selected Apps pink tint, all 4 counts pink
+    assert.equal(await activeView().locator('.activity-modes .blocked').evaluate(el => getComputedStyle(el).backgroundColor), tokens.pinkFill);
+    assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+    assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.pinkFill);
+    const blockedCountColors = await activeView().locator('.activity-cat-count b').evaluateAll(els => els.map(el => getComputedStyle(el).color));
+    assert.ok(blockedCountColors.every(c => c === tokens.bad), `All blocked list counts must be pink: ${blockedCountColors}`);
+    const listPanelRect = await activeView().locator('.activity-panel').evaluate(el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
+    const row4H = await activeView().locator('.activity-row-top').evaluate(el => Math.round(el.getBoundingClientRect().height));
+    const row5H = await activeView().locator('.activity-row-bottom').evaluate(el => Math.round(el.getBoundingClientRect().height));
+    assert.equal(row4H, 48, `Row 4 should be 48px high at 390dp, got ${row4H}`);
+    assert.equal(row5H, 48, `Row 5 should be 48px high at 390dp, got ${row5H}`);
+    // Allowed list: only Allowed tinted, selected category blue tint, all 4 counts blue
+    await tap('24h');
+    assert.equal(await btn('24h').getAttribute('aria-pressed'), 'true');
+    assert.equal(await btn('24h').evaluate(el => getComputedStyle(el).backgroundColor), tokens.amberFill);
+    await tap('Allowed');
+    assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).backgroundColor), tokens.blueFill);
+    assert.equal(await activeView().locator('.activity-modes .blocked').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+    assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.blueFill);
+    const allowedCountColors = await activeView().locator('.activity-cat-count b').evaluateAll(els => els.map(el => getComputedStyle(el).color));
+    assert.ok(allowedCountColors.every(c => c === tokens.accent), `All allowed list counts must be blue: ${allowedCountColors}`);
+    // Graph mode: both decision segments tinted & disabled, amber category fill, identical panel bounds, inline 'allowed / blocked'
+    await tap('Graph view');
+    assert.equal(await btn('24h').getAttribute('aria-pressed'), 'true');
+    assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).backgroundColor), tokens.blueFill);
+    assert.equal(await activeView().locator('.activity-modes .blocked').evaluate(el => getComputedStyle(el).backgroundColor), tokens.pinkFill);
+    assert.equal(await activeView().locator('.activity-modes button:disabled').count(), 2);
+    assert.equal(await category('Apps').evaluate(el => getComputedStyle(el).backgroundColor), tokens.amberFill);
+    const graphPanelRect = await activeView().locator('.activity-panel').evaluate(el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
+    assert.deepEqual(graphPanelRect, listPanelRect, 'List and Graph must share identical activity panel bounds');
+    assert.equal(await activeView().locator('.activity-cat-sep').first().textContent(), ' / ');
+    await tap('1w');
+    await activeView().getByText(/Partial history/i).filter({ visible: true }).first().waitFor({ state: 'visible' });
+    await tap('List view');
+    assert.equal(await btn('1w').getAttribute('aria-pressed'), 'true');
+    assert.equal(await btn('Allowed').getAttribute('aria-pressed'), 'true');
+    await toggle('DNS');
+    await toggle('DNS');
+    await expectText('1w ×');
+    await back();
+
+    // H-5: Dark #17181b surface consistency, 56/246/56 bottom actions (48dp high), upward mode chevron
+    const cardBgs = await activeView().locator('.home-dns, .home-apps, .home-rules, .home-proxy, .activity-panel').evaluateAll(els =>
+      els.map(el => getComputedStyle(el).backgroundColor)
+    );
+    assert.ok(cardBgs.every(bg => bg === tokens.surface), `Expected dark #17181b surface-container on Home cards: ${cardBgs}`);
+    const actionBoxes = await activeView().locator('.home-actions button').evaluateAll(els => els.map(el => ({ w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height) })));
+    assert.ok(actionBoxes.every(b => b.h >= 48), `Bottom actions must be >=48dp high: ${JSON.stringify(actionBoxes)}`);
+    assert.equal(actionBoxes[0].w, 56);
+    assert.equal(actionBoxes[2].w, 56);
+    assert.ok(await btn('Protection modes').locator('svg').evaluate(el => el.classList.contains('rotate-180')), 'Mode chevron should point up');
+
+    // H-6: Selection weight cue (no unrequested borders), monochrome proxy when RPN inactive, font scaling & 3-digit/long DNS stress test
+    const activeWeight = await btn('Allowed').evaluate(el => Number(getComputedStyle(el).fontWeight));
+    const inactiveWeight = await btn('Blocked').evaluate(el => Number(getComputedStyle(el).fontWeight));
+    assert.ok(activeWeight > inactiveWeight, 'Selected decision should be heavier than unselected decision');
+
+    await scenario('running');
+    await tap('Home');
+    assert.equal(await activeView().locator('.home-status-btn span').filter({ hasText: 'RPN' }).count(), 0);
+    const monoProxyBars = await activeView().locator('.home-proxy-bar').evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
+    assert.equal(new Set(monoProxyBars).size, 1, 'Proxy bars should be monochrome when RPN is inactive');
+    for (const w of [390, 360]) {
+      await p.setViewportSize({ width: w, height: 780 });
+      const rowCheck = await activeView().evaluate((root) => {
+        const ySet = (sel) => new Set(Array.from(root.querySelectorAll(sel)).map(el => Math.round(el.getBoundingClientRect().top)));
+        return {
+          proxyBars: ySet('.home-proxy-bar').size,
+          row2: ySet('.home-row-summary > *').size,
+          row3: ySet('.home-row-protection > *').size,
+          row4: ySet('.activity-row-top > *').size,
+          row5: ySet('.activity-row-bottom > *').size,
+          cats: ySet('.activity-categories button').size,
+        };
+      });
+      assert.deepEqual(rowCheck, { proxyBars: 1, row2: 1, row3: 1, row4: 1, row5: 1, cats: 1 }, `Expected single-row Home alignment at ${w}px: ${JSON.stringify(rowCheck)}`);
+      const navOverflow = await p.locator('nav button', { hasText: 'Configure' }).locator('span').evaluate(el => el.scrollWidth > el.clientWidth + 1);
+      assert.equal(navOverflow, false, `Configure bottom nav label truncated at ${w}px`);
+    }
+
+    // Stress-test long DNS name, synthetic 3-digit app counts, and 130% font scale
+    await p.evaluate(() => {
+      const key = 'rethink_ui_proto_v1';
+      const data = JSON.parse(localStorage.getItem(key));
+      data.state.fontScale = 1.3;
+      const resolver = data.state.resolvers.find(r => r.id === data.state.resolver) || data.state.resolvers[0];
+      if (resolver) resolver.name = 'Extended Private DoH Resolver';
+      data.state.apps = Array.from({ length: 140 }, (_, i) => ({
+        id: i + 1,
+        name: `App ${i + 1}`,
+        packageName: `org.example.stress${i + 1}`,
+        wifi: true,
+        mobile: true,
+        background: true,
+        policy: i < 10 ? 'blocked' : i < 20 ? 'isolated' : i < 30 ? 'bypass' : i < 40 ? 'excluded' : 'normal',
+        isSystem: false,
+      }));
+      localStorage.setItem(key, JSON.stringify(data));
+    });
+    await p.reload();
+    await tap('Home');
+    for (const width of [320, 360, 390]) {
+      await p.setViewportSize({ width, height: 780 });
+      assert.ok(await activeView().locator('.home-body:visible').first().evaluate(el => el.scrollWidth <= el.clientWidth), `Home overflowed under fontScale=1.3/stress at ${width}px`);
+    }
+    await p.setViewportSize({ width: 390, height: 780 });
+    console.log('H-1..H-6 Home compact dashboard regression checks passed');
 
     assert.deepEqual(issues,[]);
   } finally {

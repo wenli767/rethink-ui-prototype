@@ -33,9 +33,9 @@ const AnimatedStartBorder: React.FC<{ active: boolean }> = ({ active }) => {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 rounded-[28px]"
+      className="pointer-events-none absolute inset-0 rounded-full"
       style={{
-        padding: 2.5,
+        padding: 2,
         background: `conic-gradient(from ${angle}deg, transparent 0deg, ${color} 90deg, transparent 180deg, ${color} 270deg, transparent 360deg)`,
         WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
         WebkitMaskComposite: 'xor',
@@ -70,10 +70,7 @@ export const HomeScreen: React.FC = () => {
   const firewallActive = running && state.mode !== 'dns';
   const dnsActive = running && state.mode !== 'firewall';
 
-  const [rulesPage, setRulesPage] = useState(0);
   const holdTimerRef = useRef<number | null>(null);
-  const rulesSwipeStartX = useRef<number | null>(null);
-  const rulesSwiped = useRef(false);
   const resolverObj = useMemo(
     () => state.resolvers.find((r) => r.id === state.resolver) ?? state.resolvers[0],
     [state.resolvers, state.resolver]
@@ -82,13 +79,14 @@ export const HomeScreen: React.FC = () => {
   const proxyHealth = useMemo(() => computeProxyHealth(state), [state]);
   const appSummary = useMemo(() => computeAppSummary(state.apps), [state.apps]);
   const ruleCounts = useMemo(() => computeRuleCounts(state), [state.rules, state.globalPolicies]);
-  const protectionText = useMemo(() => {
-    if (state.service === 'paused') return 'PAUSED';
-    if (!running) return 'NOT PROTECTED';
-    if (state.rpnActive) return 'PROTECTED WITH RPN';
-    if (state.mode === 'dns') return 'DNS ONLY';
-    if (state.mode === 'firewall') return 'FIREWALL ONLY';
-    return 'PROTECTED';
+
+  const protectionStatus = useMemo(() => {
+    if (state.service === 'paused') return { text: 'PAUSED', rpnSuffix: false, color: 'var(--accent-warning)' };
+    if (!running) return { text: 'NOT PROTECTED', rpnSuffix: false, color: 'var(--text-primary)' };
+    if (state.rpnActive) return { text: 'PROTECTED WITH ', rpnSuffix: true, color: 'var(--text-primary)' };
+    if (state.mode === 'dns') return { text: 'DNS ONLY', rpnSuffix: false, color: 'var(--text-primary)' };
+    if (state.mode === 'firewall') return { text: 'FIREWALL ONLY', rpnSuffix: false, color: 'var(--text-primary)' };
+    return { text: 'PROTECTED', rpnSuffix: false, color: 'var(--text-primary)' };
   }, [running, state.service, state.mode, state.rpnActive]);
 
   const handleDnsCardClick = () => {
@@ -104,7 +102,10 @@ export const HomeScreen: React.FC = () => {
           {
             label: 'Go to Settings',
             variant: 'primary',
-            onClick: () => { closeTopOverlay(); showToast('Simulated Android Private DNS settings'); },
+            onClick: () => {
+              closeTopOverlay();
+              showToast('Simulated Android Private DNS settings');
+            },
           },
         ],
       });
@@ -125,242 +126,179 @@ export const HomeScreen: React.FC = () => {
     }
   };
 
-  // Exact rules pager pages per HomeScreenFragment.kt.txt
-  const rulePages = [
+  const ruleItems = [
     {
+      label: 'Firewall',
+      aria: `${firewallActive ? ruleCounts.universalCount : 0} universal firewall rules`,
       count: firewallActive ? ruleCounts.universalCount : 0,
-      label: 'universal firewall rules',
       onClick: () => pushRoute({ name: 'universalFirewall' }),
     },
     {
+      label: 'IP',
+      aria: `${firewallActive ? ruleCounts.ipCount : 0} universal IP rules`,
       count: firewallActive ? ruleCounts.ipCount : 0,
-      label: 'universal IP rules',
       onClick: () => pushRoute({ name: 'customRules', tab: 'ip', scope: 'APP_SPECIFIC_RULES', appId: null }),
     },
     {
+      label: 'Domain',
+      aria: `${firewallActive ? ruleCounts.domainCount : 0} universal domain rules`,
       count: firewallActive ? ruleCounts.domainCount : 0,
-      label: 'universal domain rules',
       onClick: () => pushRoute({ name: 'customRules', tab: 'domain', scope: 'APP_SPECIFIC_RULES', appId: null }),
     },
   ];
 
-  // Exact applyProxyHealthColorScheme(colored) from HomeScreenFragment.kt.txt lines 1449-1493
-  // Colored ONLY when RPN is active; monochrome stepped alpha otherwise!
+  // Colored health bars/dots ONLY when RPN is active; monochrome stepped opacity on bars/dots otherwise.
+  // Keep count text at opacity 1 using semantic tokens so contrast remains >= 4.5:1 across themes.
   const coloredProxyHealth = state.rpnActive;
   const proxyColumns = [
     {
-      label: 'ACTIVE',
+      label: 'Active',
       count: proxyHealth.active,
       color: coloredProxyHealth ? 'var(--accent)' : 'var(--text-secondary)',
-      opacity: 1,
+      barOpacity: 1,
     },
     {
-      label: 'IDLE',
+      label: 'Idle',
       count: proxyHealth.idle,
       color: coloredProxyHealth ? 'var(--accent-warning)' : 'var(--text-secondary)',
-      opacity: coloredProxyHealth ? 1 : 0.6,
+      barOpacity: coloredProxyHealth ? 1 : 0.6,
     },
     {
-      label: 'FAILING',
+      label: 'Failing',
       count: proxyHealth.failing,
       color: coloredProxyHealth ? 'var(--accent-bad)' : 'var(--text-secondary)',
-      opacity: coloredProxyHealth ? 1 : 0.35,
+      barOpacity: coloredProxyHealth ? 1 : 0.38,
     },
     ...(proxyHealth.isStoppedSlotVisible
       ? [
           {
-            label: 'STOPPED',
+            label: 'Stopped',
             count: proxyHealth.stopped,
             color: 'var(--text-secondary)',
-            opacity: 0.55,
+            barOpacity: 0.55,
           },
         ]
       : []),
   ];
 
-  const cardSurfaceStyle = (radius: number, noShadow = false): React.CSSProperties => ({
-    backgroundColor: 'var(--surface-container)',
-    borderRadius: radius,
-    boxShadow: noShadow ? 'none' : 'var(--card-shadow)',
-  });
+  const dnsStatusText =
+    state.connectivity === 'offline'
+      ? 'Offline'
+      : state.dns === 'timeout'
+      ? 'Timeout'
+      : state.dns === 'unknown'
+      ? 'Unknown'
+      : `Connected · ${resolverObj?.latencyMs ?? 0}ms`;
+
+  const dnsStatusColor =
+    state.connectivity === 'offline'
+      ? 'var(--accent-warning)'
+      : state.dns === 'timeout'
+      ? 'var(--accent-bad)'
+      : state.dns === 'unknown'
+      ? 'var(--text-secondary)'
+      : 'var(--accent-good)';
 
   const dnsCard = (
-    <button className="home-dns" onClick={handleDnsCardClick}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" />
-      </svg>
-      <span>
-        <strong>{dnsActive ? resolverObj?.name ?? 'DNS' : 'DNS · off'}</strong>
-        {dnsActive && <small style={{color: state.connectivity === 'offline' ? 'var(--accent-warning)' :
-          state.dns === 'timeout' ? 'var(--accent-bad)' : undefined}}>
-          {state.connectivity === 'offline' ? 'Offline' : state.dns === 'timeout' ? 'Timeout' :
-            state.dns === 'unknown' ? 'Unknown' : `Connected · ${resolverObj?.latencyMs ?? 0}ms`}
-        </small>}
-      </span>
-    </button>
-  );
-
-  // Rules Card with real horizontal swipe gesture — matches proxyCard height exactly
-  const rulesCard = (
-    <div
-      className="w-full h-full flex flex-col justify-between select-none touch-pan-y"
-      style={{
-        ...cardSurfaceStyle(20, true),
-        minHeight: 86,
-        padding: '12px 6px 4px',
-        opacity: firewallActive ? 1 : 0.45,
-      }}
-      onPointerDown={(e) => {
-        rulesSwipeStartX.current = e.clientX;
-        rulesSwiped.current = false;
-      }}
-      onPointerUp={(e) => {
-        if (rulesSwipeStartX.current === null) return;
-        const dx = e.clientX - rulesSwipeStartX.current;
-        rulesSwipeStartX.current = null;
-        if (Math.abs(dx) >= 32) {
-          rulesSwiped.current = true;
-          setRulesPage((p) => (dx < 0 ? (p + 1) % 3 : (p + 2) % 3));
-        }
-      }}
-      onPointerCancel={() => {
-        rulesSwipeStartX.current = null;
-      }}
-    >
-      <button
-        type="button"
-        onClick={() => {
-          if (rulesSwiped.current) {
-            rulesSwiped.current = false;
-            return;
-          }
-          rulePages[rulesPage].onClick();
-        }}
-        className="flex-1 flex items-center w-full text-left justify-center py-1 cursor-pointer active:opacity-80 min-w-0"
-      >
-        <span
-          className="font-mono-num font-bold shrink-0"
-          style={{ fontSize: 26, color: 'var(--text-primary)' }}
-        >
-          {rulePages[rulesPage].count}
+    <button type="button" className="home-dns" onClick={handleDnsCardClick}>
+      <span className="home-dns-name">{dnsActive ? resolverObj?.name ?? 'DNS' : 'DNS · off'}</span>
+      {dnsActive && (
+        <span className="home-dns-status" style={{ color: dnsStatusColor }}>
+          {dnsStatusText}
         </span>
-        <span
-          className="ml-2 leading-snug max-w-[92px]"
-          style={{ fontSize: 'clamp(11px,3vw,14px)', letterSpacing: '0.01em', color: 'var(--text-primary)' }}
-        >
-          {rulePages[rulesPage].label.charAt(0).toUpperCase() + rulePages[rulesPage].label.slice(1)}
-        </span>
-      </button>
-      <div className="flex items-center justify-center pt-1">
-        {rulePages.map((_, i) => (
-          <button
-            key={i}
-            type="button"
-            aria-label={`Rules page ${i + 1} of 3`}
-            onClick={() => setRulesPage(i)}
-            className="w-8 h-6 cursor-pointer flex items-center justify-center"
-          >
-            <span
-              className="rounded-full block"
-              style={{
-                width: 5,
-                height: 5,
-                backgroundColor: 'var(--text-secondary)',
-                opacity: rulesPage === i ? 1 : 0.35,
-              }}
-            />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-
-  // Proxy Card (HomeContent.kt.txt line 235 + applyProxyHealthColorScheme) — matches rulesCard height exactly
-  const proxyCard = (
-    <button
-      type="button"
-      onClick={openHomeProxyRoute}
-      className="w-full h-full text-left cursor-pointer active:opacity-90 flex flex-col justify-center"
-      style={{
-        ...cardSurfaceStyle(20),
-        minHeight: 86,
-        padding: '7px 9px',
-      }}
-    >
-      {proxyHealth.showInactive ? (
-        <div
-          className="w-full text-center font-medium"
-          style={{
-            fontSize: 15,
-            letterSpacing: '0.02em',
-            fontWeight: 500,
-            color: 'var(--text-primary)',
-            opacity: 0.5,
-          }}
-        >
-          Proxy Inactive
-        </div>
-      ) : (
-        <div className="w-full">
-          <div
-            className="truncate font-semibold px-1"
-            style={{ fontSize: 16.5, color: 'var(--text-primary)' }}
-          >
-            {proxyHealth.summaryLabel}
-          </div>
-          <div className="h-[5px]" />
-          <div className="flex items-start gap-[2px] w-full">
-            {proxyColumns.map((col) => (
-              <div key={col.label} className="flex-1 flex flex-col items-center min-w-0">
-                <div
-                  className="w-full h-[5px] rounded-[1px]"
-                  style={{ backgroundColor: col.color, opacity: col.opacity }}
-                />
-                <div className="flex items-center gap-[3px] mt-[4px]">
-                  <span
-                    className="w-[5.5px] h-[5.5px] rounded-full shrink-0"
-                    style={{ backgroundColor: col.color, opacity: col.opacity }}
-                  />
-                  <span
-                    className="font-mono-num font-medium"
-                    style={{ fontSize: 13, color: col.color, opacity: col.opacity }}
-                  >
-                    {col.count}
-                  </span>
-                </div>
-                <span
-                  className="whitespace-nowrap w-full text-center mt-[1px]"
-                  style={{
-                    fontSize: 'min(2.3vw, 10px)',
-                    letterSpacing: '0.02em',
-                    color: 'var(--text-secondary)',
-                    opacity: 0.9,
-                  }}
-                >
-                  {col.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
       )}
     </button>
   );
 
   const appsCard = (
-    <button className="home-apps" onClick={() => pushRoute({ name: 'apps' })}>
-      <span className="home-total">
-        {firewallActive ? <>{appSummary.allowed}<small>/{appSummary.total}</small></> : 'Off'}
-        <span>Apps</span>
+    <button type="button" className="home-apps" onClick={() => pushRoute({ name: 'apps' })}>
+      <span className="home-apps-fraction home-apps-c1">
+        {firewallActive ? (
+          <>
+            <span className="home-apps-allowed">{appSummary.allowed}</span>
+            <span className="home-apps-total">/{appSummary.total}</span>
+          </>
+        ) : (
+          <span className="home-apps-total">Off</span>
+        )}
       </span>
-      <span className="home-breakdown" style={{opacity: firewallActive ? 1 : 0.55}}>
-        <span><b>{appSummary.blocked}</b> blocked</span>
-        <span><b>{appSummary.isolated}</b> isolated</span>
-        <span><b>{appSummary.bypassed}</b> bypassed</span>
-        <span><b>{appSummary.excluded}</b> excluded</span>
+      <span className="home-apps-stat home-apps-c2">
+        <b className={firewallActive ? 'home-apps-blocked' : 'home-apps-muted'}>{appSummary.blocked}</b>
+        <span>Blocked</span>
       </span>
-      <span aria-hidden="true">›</span>
+      <span className="home-apps-stat home-apps-c3">
+        <b className={firewallActive ? undefined : 'home-apps-muted'}>{appSummary.isolated}</b>
+        <span>Isolated</span>
+      </span>
+
+      <span className="home-apps-label home-apps-c1">Apps allowed</span>
+      <span className="home-apps-stat home-apps-c2">
+        <b className={firewallActive ? undefined : 'home-apps-muted'}>{appSummary.bypassed}</b>
+        <span>Bypassed</span>
+      </span>
+      <span className="home-apps-stat home-apps-c3">
+        <b className={firewallActive ? undefined : 'home-apps-muted'}>{appSummary.excluded}</b>
+        <span>Excluded</span>
+      </span>
+    </button>
+  );
+
+  const rulesCard = (
+    <section className="home-rules" aria-label="Universal rules">
+      <div
+        className="home-card-heading"
+        style={{ color: firewallActive ? 'var(--text-primary)' : 'var(--text-secondary)' }}
+      >
+        Universal rules
+      </div>
+      <div className="home-rules-grid">
+        {ruleItems.map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            className="home-rule-link"
+            aria-label={item.aria}
+            onClick={item.onClick}
+          >
+            <span
+              className="home-rule-count"
+              style={{ color: firewallActive ? 'var(--text-primary)' : 'var(--text-secondary)' }}
+            >
+              {item.count}
+            </span>
+            <span className="home-rule-label">{item.label}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+
+  const proxyHeading = state.rpnActive ? 'RPN · Proxies' : proxyHealth.summaryLabel;
+
+  const proxyCard = (
+    <button type="button" className="home-proxy" onClick={openHomeProxyRoute}>
+      {proxyHealth.showInactive ? (
+        <span className="home-proxy-inactive">Proxy Inactive</span>
+      ) : (
+        <span className="home-proxy-inner">
+          <span className="home-card-heading truncate">{proxyHeading}</span>
+          <span className="home-proxy-grid">
+            {proxyColumns.map((col) => (
+              <span key={col.label} className="home-proxy-slot">
+                <span
+                  aria-hidden="true"
+                  className="home-proxy-bar"
+                  style={{ backgroundColor: col.color, opacity: col.barOpacity }}
+                />
+                <span className="home-proxy-count" style={{ color: col.color }}>
+                  {col.count}
+                </span>
+                <span className="home-proxy-label">{col.label}</span>
+              </span>
+            ))}
+          </span>
+        </span>
+      )}
     </button>
   );
 
@@ -368,94 +306,95 @@ export const HomeScreen: React.FC = () => {
     <div className="home-v15">
       <div className="home-body rethink-scroll">
         <header className="home-header">
-          <span>RETHINK{state.alpha ? ' α' : ''}</span>
-          <button style={{color: state.service === 'paused' ? 'var(--accent-warning)' : undefined}}
+          <span className="home-wordmark">RETHINK{state.alpha ? ' α' : ''}</span>
+          <button
+            type="button"
+            className="home-status-btn"
+            style={{ color: protectionStatus.color }}
             disabled={!state.canRethinkBlockItself}
             onClick={() => {
-              const self = state.apps.find(app => app.packageName === 'com.celzero.bravedns');
+              const self = state.apps.find((app) => app.packageName === 'com.celzero.bravedns');
               if (self) pushRoute({ name: 'appInfo', appId: self.id });
-            }}>{protectionText}</button>
-          <span className="font-mono-num select-none" onPointerDown={startUptimeHold}
-            onPointerUp={endUptimeHold} onPointerLeave={endUptimeHold} onPointerCancel={endUptimeHold}>
+            }}
+          >
+            {protectionStatus.text}
+            {protectionStatus.rpnSuffix && (
+              <span style={{ color: 'var(--accent-good)', fontWeight: 700 }}>RPN</span>
+            )}
+          </button>
+          <span
+            className="home-uptime select-none"
+            onPointerDown={startUptimeHold}
+            onPointerUp={endUptimeHold}
+            onPointerLeave={endUptimeHold}
+            onPointerCancel={endUptimeHold}
+          >
             {running ? formatUptime(state.uptimeSeconds) : state.service === 'paused' ? 'paused' : ''}
           </span>
         </header>
-        <div className="home-pair">{dnsCard}{appsCard}</div>
-        <div className="home-pair home-protection">{rulesCard}{proxyCard}</div>
+
+        <div className="home-row-summary">
+          {dnsCard}
+          {appsCard}
+        </div>
+
+        <div className="home-row-protection">
+          {rulesCard}
+          {proxyCard}
+        </div>
+
         {state.service === 'paused' && (
-          <div
-            className="mx-3 mt-1 mb-2 rounded-2xl px-4 py-3 flex items-center justify-between gap-3"
-            style={{
-              backgroundColor: 'var(--surface-container)',
-              border: '1px solid var(--border-subtle)',
-            }}
-          >
+          <div className="home-pause-banner">
             <div className="min-w-0">
-              <div className="text-[13px] font-semibold" style={{ color: 'var(--accent-warning)' }}>
-                Paused · <span className="font-mono-num">{formatCountdown(state.secondsRemaining ?? 900)}</span>
+              <div className="home-pause-title" style={{ color: 'var(--accent-warning)' }}>
+                Paused · <span className="tabular-nums">{formatCountdown(state.secondsRemaining ?? 900)}</span>
               </div>
-              <div className="text-[12px] truncate" style={{ color: 'var(--text-secondary)' }}>
-                Protection resumes automatically
-              </div>
+              <div className="home-pause-sub">Protection resumes automatically</div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => pushRoute({ name: 'pause' })}
-                className="px-3 py-2 rounded-full text-[12px] font-medium cursor-pointer active:opacity-80"
-                style={{
-                  backgroundColor: 'var(--surface-variant)',
-                  color: 'var(--text-primary)',
-                }}
-              >
+              <button type="button" onClick={() => pushRoute({ name: 'pause' })} className="home-pause-btn">
                 Reopen
               </button>
               <button
                 type="button"
                 onClick={resumeVpn}
-                className="px-3 py-2 rounded-full text-[12px] font-semibold cursor-pointer active:opacity-80"
-                style={{
-                  backgroundColor: 'var(--accent)',
-                  color: 'var(--text-on-primary)',
-                }}
+                className="home-pause-btn home-pause-btn-primary"
               >
                 Resume
               </button>
             </div>
           </div>
         )}
-        {running && state.logging ? <HomeActivity /> :
-          <button className="home-inactive" onClick={() => pushRoute({ name: 'firewallAssist' })}>
+
+        {running && state.logging ? (
+          <HomeActivity />
+        ) : (
+          <button
+            type="button"
+            className="home-inactive"
+            onClick={() => pushRoute({ name: 'firewallAssist' })}
+          >
             <Icon name="ic_firewall_bubble" size={22} />
-            {running ? 'Logging is disabled' : state.service === 'paused' ? 'Protection is paused' : 'Protection is inactive'} ›
-          </button>}
+            <span>
+              {running
+                ? 'Logging is disabled'
+                : state.service === 'paused'
+                ? 'Protection is paused'
+                : 'Protection is inactive'}{' '}
+              ›
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Bottom Action Controls */}
-      <div className="flex justify-center w-full shrink-0">
-        <div
-          className="flex items-center w-full"
-          style={{
-            maxWidth: 720,
-            paddingLeft: 14,
-            paddingRight: 14,
-            paddingBottom: 6,
-            paddingTop: 12,
-            gap: 14,
-            minHeight: 72,
-          }}
-        >
+      <div className="home-actions-wrap">
+        <div className="home-actions">
           <button
             type="button"
             aria-label="Pause"
             onClick={pauseVpn}
-            className="flex items-center justify-center rounded-[20px] shrink-0 cursor-pointer active:opacity-80"
-            style={{
-              width: 57,
-              height: 58,
-              backgroundColor: 'var(--surface-container)',
-              color: 'var(--text-primary)',
-            }}
+            className="home-action-icon"
           >
             <Icon name="ic_pause" size={22} />
           </button>
@@ -463,11 +402,8 @@ export const HomeScreen: React.FC = () => {
           <button
             type="button"
             onClick={startVpnFlow}
-            className="relative flex-1 flex items-center justify-center rounded-full uppercase font-mono-num font-semibold cursor-pointer active:opacity-90 overflow-hidden"
+            className="home-action-primary"
             style={{
-              minHeight: 58,
-              fontSize: 19,
-              letterSpacing: '0.12em',
               backgroundColor: running ? 'transparent' : 'var(--accent)',
               color: running ? 'var(--text-primary)' : 'var(--text-on-primary)',
               border: running
@@ -485,19 +421,12 @@ export const HomeScreen: React.FC = () => {
             type="button"
             aria-label="Protection modes"
             onClick={() => openOverlay({ type: 'homeModeSheet' })}
-            className="flex items-center justify-center rounded-[20px] shrink-0 cursor-pointer active:opacity-80"
-            style={{
-              width: 57,
-              height: 58,
-              backgroundColor: 'var(--surface-container)',
-              color: 'var(--text-primary)',
-            }}
+            className="home-action-icon"
           >
-            <Icon name="ic_arrow_down" size={22} />
+            <Icon name="ic_arrow_down" size={22} className="rotate-180" />
           </button>
         </div>
       </div>
     </div>
   );
 };
-
