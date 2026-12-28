@@ -14,7 +14,9 @@ Rethink has sophisticated DNS, firewall, app and routing controls. The design hy
 3. Why did a specific app, domain or connection get that decision?
 4. Can I inspect or temporarily change the appropriate rule without losing my place?
 
-This is a usability proposal, **not a claim of objectively## Before-and-after: faithful recreation versus redesigned proposal
+This is a usability proposal, **not a claim of objectively improved performance or task times**. A browser simulation cannot validate VPN/firewall behavior, Android lifecycle, purchases, permissions or production accessibility.
+
+## Before-and-after: faithful recreation versus redesigned proposal
 
 The **before** images come from the [V9 preserved screenshot archive](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v9/verification/captures), which documented the faithful reproduction of the original Android interface before redesign. The **after** images are fresh 390 × 780 Chromium screenshots of [the current tested standalone HTML](rethink-standalone.html), saved at [proposal/captures/](proposal/captures/). The images depict the *web prototype at two stages*; neither column is an Android screenshot.
 
