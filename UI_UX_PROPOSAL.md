@@ -73,6 +73,38 @@ The screenshots linked here are genuine, already archived in this repository. **
 
 **Why:** Better visual grouping without changing familiar product identity. **Tradeoff:** Dense screens can become less readable with large fonts unless rows reflow.
 
+## Reported UX problems in the original Android app
+
+These are **owner-observed problems in the original Rethink Android UI**, not merely aesthetic preferences or issues reproduced by this browser prototype. They are presented as **reports requiring reproduction**, since the installed Android build/channel, device configuration and screenshots of the failures have not been verified here.
+
+### Bug A — Wi-Fi SSID identifier editor hides essential actions (blocking)
+
+| | Report |
+| --- | --- |
+| **Entry point** | RPN location/configuration → Wi-Fi SSID identifier / condition editor |
+| **Steps to check** | Open the SSID identifier editor; enter an SSID; choose the relevant match/condition; try to find and activate **Add**, then **Save**. Repeat with the on-screen keyboard open and closed, scrolling through the dialog on a compact handset. |
+| **Observed** | The buttons needed to add an SSID were hidden, leaving the user unable to add any identifier. |
+| **Expected** | Add and Save remain discoverable, enabled when appropriate, reachable and visible above the keyboard or via an obvious scroll path. Adding a valid SSID places it in the configured list; saving persists it. |
+| **Impact** | **Task-blocking:** an existing configuration capability is inaccessible through the visible interface. |
+| **Acceptance check** | With the keyboard raised, font scaling enabled and a short viewport, the user can enter a new SSID, press Add, see it appear, and save/reopen the configured list using visible controls and Android Back. |
+
+The pinned source defines distinct Add, Cancel and Save actions in [`RpnSsidContent.kt`](reference/android/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidContent.kt.txt), with input/validation in [`RpnSsidState.kt`](reference/android/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidState.kt.txt). This confirms the intended actions exist in the inspected snapshot, **not** that their controls are reachable on the reported device. The precise clipping/visibility cause is unconfirmed.
+
+### Bug B — RPN bottom-navigation destination opens settings instead of RPN Home
+
+| | Report |
+| --- | --- |
+| **Entry point** | Bottom navigation → **RPN** |
+| **Steps to check** | From Home, Stats or Configure, tap the RPN tab. Repeat after opening an RPN configuration/settings page, switching away and tapping RPN again. Compare eligible/entitled and other account states in the relevant build/channel. |
+| **Observed** | Tapping the RPN bottom tab repeatedly opened the RPN settings screen rather than the main RPN page/dashboard. |
+| **Expected** | A primary RPN tab should reliably land on its main dashboard/location selection screen; settings remain accessible by an explicit settings control. Return navigation should not require a workaround through another tab. |
+| **Impact** | **Navigation failure:** the primary tab's apparent destination and the actual destination disagree, obstructing routine RPN tasks. |
+| **Acceptance check** | Tapping RPN from any ordinary screen leads to the primary RPN destination or a clearly labeled account/availability gate, not an unexpected settings child page. Back and tab switching preserve a predictable return path. |
+
+The inspected pinned [`HomeScreenActivity.kt`](reference/android/app/src/main/java/com/celzero/bravedns/ui/HomeScreenActivity.kt.txt) contains entitlement-dependent bottom-tab routing, including a path to `rethinkPlusDashboardFragment`. That code does **not** reproduce or explain the owner-observed settings destination on its own. Verify the original installed version, navigation graph and runtime state before attributing a cause.
+
+**Upstream prioritization:** These are more concrete, user-blocking issues than an optional visual redesign. They should be independently reproducible and, if confirmed, addressed as separate focused bug fixes. The prototype illustrates the intended UX direction; it does not itself demonstrate that these Android bugs are fixed.
+
 ## Suggested upstream approach
 
 This prototype is a **discussion artifact, not a request to replace all Rethink screens at once**. Please consider **one narrow first step**, such as presenting recent blocked-app decisions with a direct explanation/drill-down from Home, while keeping existing settings/log destinations available. If maintainers prefer starting with navigation predictability or typography, those can be evaluated separately.
