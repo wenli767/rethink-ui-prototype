@@ -52,7 +52,7 @@
   line-height: 1.15;
   color: var(--text-secondary);
   white-space: nowrap;
-  transform: translateY(-4px);
+  transform: translateY(7px);
 }
 
 .home-status-btn {
@@ -62,7 +62,7 @@
   justify-content: center;
   min-width: 48px;
   min-height: 48px;
-  padding: 0 2px 8px;
+  padding: 14px 0 0;
   font-size: 0.875rem; /* 14sp */
   font-weight: 600;
   line-height: 1.15;
@@ -70,8 +70,12 @@
   color: var(--text-primary);
 }
 
-.home-status-text { overflow-wrap: anywhere; }
-.home-rpn-emphasis { color: var(--accent-good); font-weight: 700; }
+.home-status-text {
+  overflow-wrap: normal;
+  font-size: clamp(.75rem, 3.65vw, .875rem);
+  line-height: 1.15;
+}
+.home-status-btn { min-width: 0; width: 100%; }
 
 .home-status-btn:disabled {
   cursor: default;
@@ -84,7 +88,7 @@
   justify-content: flex-end;
   min-width: 48px;
   min-height: 48px;
-  padding: 0 0 8px;
+  padding: 14px 0 0;
   color: var(--text-secondary);
   font-size: 0.75rem; /* 12sp */
   line-height: 1.15;
@@ -138,6 +142,7 @@
 }
 
 .home-dns-status {
+  color: var(--text-primary);
   margin-top: 2px;
   font-size: 0.75rem; /* 12sp */
   line-height: 1.2;
@@ -657,8 +662,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: clamp(76px, 25%, 86px);
-  padding: 10px 14px;
+  min-height: 60px;
+  padding: 6px 14px;
   flex: 0 0 auto;
 }
 
@@ -712,27 +717,29 @@
   flex: none;
   min-height: 48px;
   min-width: 114px;
-  padding: 0 12px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
-  font-weight: 400;
-  font-size: 0.75rem; /* 12sp */
+  font-weight: 600;
+  font-size: 0.75rem;
   white-space: nowrap;
-}
-
-.activity-action.allowed {
-  background: var(--chip-bg-highlight);
-  color: var(--accent);
-}
-
-.activity-action.blocked {
-  background: var(--chip-negative-bg);
-  color: var(--accent-bad);
-}
-
-.activity-action.undo {
   color: var(--text-primary);
-  background: var(--surface-variant);
+  background: transparent;
 }
+.activity-action-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  width: 100%;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+.activity-action.allowed .activity-action-pill { background: var(--chip-bg-highlight); }
+.activity-action.blocked .activity-action-pill { background: var(--chip-negative-bg); }
+.activity-action.undo .activity-action-pill { background: var(--surface-variant); }
 
 .activity-detail {
   width: 48px;
@@ -876,7 +883,8 @@
   .home-proxy { padding-inline: 6px; }
   .activity-categories button { padding-inline: 1px; }
   .activity-row { padding-inline: 10px; }
-  .activity-action { min-width: 96px; padding-inline: 8px; }
+  .activity-action { min-width: 96px; }
+  .activity-action-pill { padding-inline: 8px; }
 }
 
 /* The full-width card fallback retains all three policy columns and permits text wrapping. */
@@ -977,4 +985,35 @@
 @media (max-width: 335px) {
   .home-v15:not([data-large-text]) .activity-cat-label { font-size: .75rem; }
   .home-v15:not([data-large-text]) .activity-modes button { font-size: .75rem; }
+}
+
+/* Owner handset refinement: lower visual emphasis without removing tap targets. */
+.activity-modes button:not([aria-pressed="true"]) { color: var(--text-secondary); }
+.activity-range, .activity-view-toggle { background: transparent; }
+.activity-range button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--accent-warning);
+  text-decoration: underline 2px;
+  text-underline-offset: 5px;
+}
+.activity-view-toggle button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--accent-warning);
+}
+.activity-view-toggle button[aria-pressed="true"]::after {
+  content: '';
+  position: absolute;
+  bottom: 7px;
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+/* Compact the visual title-to-card gap while retaining the 48dp hit band. */
+.home-v15[data-large-text] .home-status-text { font-size: .875rem; }
+.home-v15[data-large-text] .home-wordmark { transform: none; }
+.home-v15[data-large-text] .home-status-btn,
+.home-v15[data-large-text] .home-uptime { padding-top: 0; }
+@media (max-width: 375px) {
+  .home-v15:not([data-large-text]) .home-header { column-gap: 4px; }
 }

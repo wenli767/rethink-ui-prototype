@@ -1,8 +1,22 @@
 # Rethink UI · current handoff
 
-**Next — Owner Android acceptance after CI publication:** verify Home in both modes at actual handset width, and verify OS bars. Owner reported the same immersive view after reinstalling from Brave. Source correction passed CI and the public preview now matches the exact tested artifact; owner handset and Android OS-bar review pending.
+**Next — Owner acceptance of seven annotated Home refinements after CI publication:** system bars and paired rows are now visible on the owner’s handset. Verify the new Home appearance in both modes at actual handset width; CI and publication pending.
 
 **Previous verified milestone — Owner acceptance still pending.** AI Studio’s synced implementation is recorded in [`7aef367`](https://github.com/wenli767/rethink-ui-prototype/commit/7aef367e1ccc9ae52ed2be5f07305b96a98db93c). The Studio sync did not overwrite the automation documentation; its manually generated standalone was superseded by the tested CI artifact. Reviewer corrections and A-1 through A-7, plus review corrections R-1 (ActivityDetails 24-hour scope) and R-2 (selected Top apps scope in log drill-down), are implemented and verified. [GitHub Actions run #27](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52182758381) passed clean install, type checking, fresh production build, the complete Chromium suite, generated-file synchronization and Pages publication job. The tested artifact was committed by [`a45a4f1`](https://github.com/wenli767/rethink-ui-prototype/commit/a45a4f139256dedd7b66960ba307a7d2944eff0a). Main and `gh-pages/index.html` match exactly (blob `bf917921de1ab7d534e50bc5f573f88677c5e28a`). Do not rebuild or manually commit `rethink-standalone.html`; GitHub Actions owns it. Keep the five-tab design, offline simulation and internal version `1.5.0`. Remaining: P-1 handset verification and owner visual acceptance of icon fidelity, especially the unknown-app glyph. No formal release.
+
+## Owner-marked Home refinements · 2026-12-28
+
+The latest owner handset screenshot confirms Android’s actual notification and navigation bars are visible, and the two-column cards and two activity-control rows are no longer wrapping. The owner marked seven changes (top to bottom, left to right); these supersede earlier visual targets where they conflict:
+
+1. Status derives from enabled proxy types rather than only RPN; white/primary-theme text throughout. Compact `PROTECTED · WIREGUARD` nomenclature (RPN, SOCKS5, HTTP, Orbot as applicable); no proxy shows `PROTECTED`, DNS-only and stopped/paused remain distinct. Mixed enabled types use compact abbreviations with full types in accessible title/name. Proxy liveness remains in the proxy card.
+2. Reduce the visible title-to-card whitespace; align header content nearer the bottom of its existing 48dp non-overlapping touch band. Keep the real hit region rather than shrinking it.
+3. DNS connection/latency/status is primary-theme text, no green emphasis; retain actual text for state.
+4. Unselected Allowed/Blocked uses muted secondary text; selection preserves blue/pink fills and color; graph still shows both series.
+5. Time choices are text-only, with the current range amber and underlined. No chunky time-button backgrounds; each still has its original 48dp touch area.
+6. List/Graph icons are 22dp on transparent backgrounds, with amber active glyph and small underline; retain explicit toggle and two 48dp hit regions.
+7. List rows target 60dp (expand if needed for longer content), with 34dp colored action pills inside 48dp button touch areas, stronger primary-colored semibold action text. Keep event metadata, scrolling, temporary-action behavior and chart bounds.
+
+Local type checking, fresh candidate build and full Chromium suite passed, including proxy type status fit at 320/340/390px, 34dp visual pills with 48dp targets, muted unselected decision, transparent underlined range selection, transparent 22dp view icons, shared list/graph geometry and prior narrow/high-text-size checks. Implementation is intentionally confined to Home plus focused regression tests. No new navigation or system-bar changes. Owner screenshot is evidence, not a committed asset.
 
 ## Home comparison reopened · 2026-12-28
 
@@ -31,7 +45,7 @@ The sample DNS provider, counts, app identities and graph values are illustrativ
 
 **Verified publication:** [`777524f`](https://github.com/wenli767/rethink-ui-prototype/commit/777524fa0964997d2e56e56c718b36ce42f38ffa) updates the manifest and dynamic viewport/safe area sizing. [Run #30](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52252812118) passed verification, synchronization and Pages publication. Fetched the actual live manifest after propagation and confirmed `display: standalone` with no fullscreen override. Real Android bars have not yet been checked on a handset.
 
-- [ ] **P-2 · Installed Android presentation:** request standalone rather than fullscreen in the web manifest; preserve real Android status and system navigation bars, no simulated bars or browser address bar when launched from installed icon. Fit the dynamic viewport and respect top/bottom safe areas without consuming them twice. Confirm source regression test, published manifest and actual Android launch (older installed version may require reinstall). Verify app five-tab navigation remains immediately above the system navigation area and content remains usable when system bars reduce available height.
+- [x] **P-2 · Installed Android presentation (owner screenshot confirms visible system bars):** request standalone rather than fullscreen in the web manifest; preserve real Android status and system navigation bars, no simulated bars or browser address bar when launched from installed icon. Fit the dynamic viewport and respect top/bottom safe areas without consuming them twice. Confirm source regression test, published manifest and actual Android launch (older installed version may require reinstall). Verify app five-tab navigation remains immediately above the system navigation area and content remains usable when system bars reduce available height.
 - [ ] **H-7 · Home appearance corrections:** compare both views against the canonical reference after system bars are restored; resolve the visual differences above without reworking unrelated screens or compromising accessibility. Capture actual handset screenshots for final owner review.
 
 ## Home compact dashboard refinement · 2026-12-28 · CI verified · Owner acceptance pending

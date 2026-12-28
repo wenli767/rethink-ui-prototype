@@ -201,7 +201,7 @@ function ActivityRow({ entries, category }: { entries: HistoryEvent[]; category:
           onClick={toggle}
           title={`${action} · ${appName}`}
         >
-          {action}
+          <span className="activity-action-pill">{action}</span>
         </button>
       ) : (
         <button
@@ -394,7 +394,7 @@ export function HomeActivity() {
             aria-pressed={!graph}
             onClick={() => setGraph(false)}
           >
-            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M9 5h16M9 14h16M9 23h16" />
               <circle cx="3" cy="5" r=".55" /><circle cx="3" cy="14" r=".55" /><circle cx="3" cy="23" r=".55" />
             </svg>

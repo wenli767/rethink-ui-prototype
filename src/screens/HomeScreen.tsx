@@ -80,14 +80,24 @@ export const HomeScreen: React.FC = () => {
   const appSummary = useMemo(() => computeAppSummary(state.apps), [state.apps]);
   const ruleCounts = useMemo(() => computeRuleCounts(state), [state.rules, state.globalPolicies]);
 
+  // Use enabled proxy types, not the subscription or arbitrary profile names.
+  // Failed/idle connection health remains visible in the proxy summary below.
   const protectionStatus = useMemo(() => {
-    if (state.service === 'paused') return { text: 'PAUSED', rpnSuffix: false, color: 'var(--accent-warning)' };
-    if (!running) return { text: 'NOT PROTECTED', rpnSuffix: false, color: 'var(--text-primary)' };
-    if (state.rpnActive) return { text: 'PROTECTED WITH', rpnSuffix: true, color: 'var(--text-primary)' };
-    if (state.mode === 'dns') return { text: 'DNS ONLY', rpnSuffix: false, color: 'var(--text-primary)' };
-    if (state.mode === 'firewall') return { text: 'FIREWALL ONLY', rpnSuffix: false, color: 'var(--text-primary)' };
-    return { text: 'PROTECTED', rpnSuffix: false, color: 'var(--text-primary)' };
-  }, [running, state.service, state.mode, state.rpnActive]);
+    if (state.service === 'paused') return { text: 'PAUSED', detail: 'Paused' };
+    if (!running) return { text: 'NOT PROTECTED', detail: 'Not protected' };
+    if (state.mode === 'dns') return { text: 'DNS ONLY', detail: 'DNS only' };
+    const types = [
+      ...(state.rpnActive ? ['RPN'] : []),
+      ...(proxyHealth.wgEnabled.length ? ['WIREGUARD'] : []),
+      ...new Set(proxyHealth.otherEnabled.map(p => p.type.toUpperCase())),
+    ];
+    const base = state.mode === 'firewall' ? 'FIREWALL' : 'PROTECTED';
+    if (!types.length) return { text: state.mode === 'firewall' ? 'FIREWALL ONLY' : 'PROTECTED', detail: base };
+    const suffix = types.length === 1 ? types[0] : types.length === 2
+      ? types.map(type => type === 'WIREGUARD' ? 'WG' : type).join(' + ')
+      : 'PROXIES';
+    return { text: `${base} · ${suffix}`, detail: `${base} WITH ${types.join(', ')}` };
+  }, [running, state.service, state.mode, state.rpnActive, proxyHealth]);
 
   const handleDnsCardClick = () => {
     if (state.privateDnsActive) {
@@ -190,20 +200,13 @@ export const HomeScreen: React.FC = () => {
       ? 'Unknown'
       : `Connected · ${resolverObj?.latencyMs ?? 0} ms`;
 
-  const dnsStatusColor =
-    state.connectivity === 'offline'
-      ? 'var(--accent-warning)'
-      : state.dns === 'timeout'
-      ? 'var(--accent-bad)'
-      : state.dns === 'unknown'
-      ? 'var(--text-secondary)'
-      : 'var(--accent-good)';
+
 
   const dnsCard = (
     <button type="button" className="home-dns" onClick={handleDnsCardClick}>
       <span className="home-dns-name">{dnsActive ? resolverObj?.name ?? 'DNS' : 'DNS · off'}</span>
       {dnsActive && (
-        <span className="home-dns-status" style={{ color: dnsStatusColor }}>
+        <span className="home-dns-status">
           {dnsStatusText}
         </span>
       )}
@@ -315,7 +318,8 @@ export const HomeScreen: React.FC = () => {
           <button
             type="button"
             className="home-status-btn"
-            style={{ color: protectionStatus.color }}
+            title={protectionStatus.detail}
+            aria-label={protectionStatus.detail}
             disabled={!state.canRethinkBlockItself}
             onClick={() => {
               const self = state.apps.find((app) => app.packageName === 'com.celzero.bravedns');
@@ -324,9 +328,6 @@ export const HomeScreen: React.FC = () => {
           >
             <span className="home-status-text">
               {protectionStatus.text}
-              {protectionStatus.rpnSuffix && (
-                <> <span className="home-rpn-emphasis">RPN</span></>
-              )}
             </span>
           </button>
           <span

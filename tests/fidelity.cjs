@@ -82,7 +82,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     await p.clock.runFor(1000);
     assert.equal((await state()).secondsRemaining,held-1);
     await tap('Resume protection');
-    await expectText('PROTECTED WITH RPN');
+    await expectText('PROTECTED · RPN');
     assert.equal((await state()).hasTunnel,true);
     await demo();
     await p.getByLabel('RPN mx').selectOption('failing');
@@ -96,7 +96,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.match((await counts()).replace(/\s/g,''), /1ACTIVE1IDLE/i);
     await scenario('paused');
     await p.clock.fastForward(901000);
-    await expectText('PROTECTED');
+    await expectText(/^PROTECTED(?: · .+)?$/);
     await scenario('noTunnel');
     await tap('Pause');
     await expectText('Cannot pause: Rethink not active');
@@ -121,11 +121,11 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     await expectText('NOT PROTECTED');
     await p.clock.runFor(400);
     await tap('START');
-    await expectText('PROTECTED');
+    await expectText(/^PROTECTED(?: · .+)?$/);
     await scenario('lockdown');
     await tap('STOP');
     await tap('Cancel');
-    await expectText('PROTECTED');
+    await expectText(/^PROTECTED(?: · .+)?$/);
     await scenario('vpnConflict');
     await tap('START');
     await expectText('Disable Always-on VPN');
@@ -142,13 +142,13 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     await p.clock.runFor(400);
     await tap('START');
     await tap('Allow');
-    await expectText('PROTECTED');
+    await expectText(/^PROTECTED(?: · .+)?$/);
     await tap('Configure');
     await back();
-    await expectText('PROTECTED');
+    await expectText(/^PROTECTED(?: · .+)?$/);
     await back();
     await tap('Reopen Rethink');
-    await expectText('PROTECTED');
+    await expectText(/^PROTECTED(?: · .+)?$/);
     console.log('Home, Pause, navigation, RPN and permission checks passed');
     await scenario('alternateHome');
     await settle('home-allowed-alt');
@@ -240,7 +240,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     await swipeBack();
     await btn('RPN account').waitFor();
     await swipeBack();
-    await expectText('PROTECTED WITH RPN');
+    await expectText('PROTECTED · RPN');
     await tap('RPN');
     await p.locator('nav [aria-current="page"]').getByText('RPN').waitFor();
     await tap('RPN account');await settle('rpn-account');
@@ -502,7 +502,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     await back(); await sw('Check for app updates').click();
     assert.ok((await state()).preferences.checkUpdates);
     await click('Backup & Restore'); await click('Restore'); await tap('Restore');
-    await expectText('PROTECTED WITH RPN'); assert.ok(!(await state()).preferences.checkUpdates);
+    await expectText('PROTECTED · RPN'); assert.ok(!(await state()).preferences.checkUpdates);
     await scenario('running'); await tap('Stats'); await tap('Close All'); await tap('Cancel');
     await tap('Close All'); await tap('Proceed');
     assert.equal((await state()).history.some(h=>h.active),false);
@@ -758,7 +758,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     await p.getByRole('button', { name: /United States|Mexico/i }).first().click();
     await assertBackArrowPath('RPN -> server detail');
     await assertBackPinnedAndReturn('RPN -> server detail', () => activeView().getByRole('button', { name: 'RPN account', exact: true }).waitFor({ state: 'visible' }));
-    await assertBackPinnedAndReturn('Home -> RPN', () => expectText('PROTECTED WITH RPN'));
+    await assertBackPinnedAndReturn('Home -> RPN', () => expectText('PROTECTED · RPN'));
 
     // Verify the DNS page's own pinned Back before opening its Rethink endpoints child.
     await tap('Configure');
@@ -991,7 +991,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     await scenario('capturedHome');
     await tap('Home');
     // H-1: Bold green RPN emphasis only when active + >=48x48 non-overlapping header targets + centered status
-    const rpnHeaderSpan = activeView().locator('.home-rpn-emphasis');
+    const rpnHeaderSpan = activeView().locator('.home-status-text');
     const rpnStyle = await rpnHeaderSpan.evaluate(el => ({ color: getComputedStyle(el).color, weight: Number(getComputedStyle(el).fontWeight) }));
     const tokens = await p.evaluate(() => {
       const read = (prop, cssVar) => {
@@ -1015,8 +1015,9 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
         amberFill: read('backgroundColor', '--chip-neutral-bg'),
       };
     });
-    assert.equal(rpnStyle.color, tokens.good, 'RPN header emphasis should use --accent-good when active');
-    assert.equal(rpnStyle.weight, 700, 'RPN header emphasis should be bold');
+    assert.equal(rpnStyle.color, tokens.primary, 'Protection header uses theme primary text only');
+    assert.equal(await rpnHeaderSpan.innerText(), 'PROTECTED · RPN');
+    assert.equal(await activeView().locator('.home-dns-status').evaluate(el => getComputedStyle(el).color), tokens.primary);
     const headerBoxes = await activeView().locator('.home-status-btn, .home-uptime').evaluateAll(nodes =>
       nodes.map(n => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; })
     );
@@ -1074,6 +1075,13 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.equal(await activeView().locator('.activity-line-swatch').count(), 0, 'Decision buttons must not render extra line swatches');
     const firstCatOrder = await category('Apps').evaluate(el => Array.from(el.children).map(c => c.className));
     assert.deepEqual(firstCatOrder, ['activity-cat-label', 'activity-cat-count'], 'Category label must sit above count line');
+    // Owner handset refinements: active decision stays accented; inactive decision uses muted text.
+    assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).color), tokens.secondary);
+    assert.equal(await activeView().locator('.activity-view-toggle').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+    assert.equal(await btn('List view').locator('svg').evaluate(el => el.getBoundingClientRect().width), 22);
+    assert.ok(await activeView().locator('.activity-row').first().evaluate(el => el.getBoundingClientRect().height <= 62));
+    assert.ok(await activeView().locator('.activity-action').first().evaluate(el => el.getBoundingClientRect().height >= 48 && el.querySelector('.activity-action-pill').getBoundingClientRect().height <= 36));
+    assert.equal(await activeView().locator('.activity-action-pill').first().evaluate(el => getComputedStyle(el).color), tokens.primary);
     // Blocked list: only Blocked tinted, selected Apps pink tint, all 4 counts pink
     assert.equal(await activeView().locator('.activity-modes .blocked').evaluate(el => getComputedStyle(el).backgroundColor), tokens.pinkFill);
     assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
@@ -1090,7 +1098,9 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     // Allowed list: only Allowed tinted, selected category blue tint, all 4 counts blue
     await tap('24h');
     assert.equal(await btn('24h').getAttribute('aria-pressed'), 'true');
-    assert.equal(await btn('24h').evaluate(el => getComputedStyle(el).backgroundColor), tokens.amberFill);
+    assert.equal(await btn('24h').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+    assert.equal(await btn('24h').evaluate(el => getComputedStyle(el).color), tokens.warn);
+    assert.match(await btn('24h').evaluate(el => getComputedStyle(el).textDecorationLine), /underline/);
     await tap('Allowed');
     assert.equal(await activeView().locator('.activity-modes .allowed').evaluate(el => getComputedStyle(el).backgroundColor), tokens.blueFill);
     assert.equal(await activeView().locator('.activity-modes .blocked').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
@@ -1137,7 +1147,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
 
     await scenario('running');
     await tap('Home');
-    assert.equal(await activeView().locator('.home-rpn-emphasis').count(), 0);
+    assert.equal(await activeView().locator('.home-status-text').innerText(), 'PROTECTED · WIREGUARD');
     const monoProxyBars = await activeView().locator('.home-proxy-bar').evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
     assert.equal(new Set(monoProxyBars).size, 1, 'Proxy bars should be monochrome when RPN is inactive');
     for (const w of [390, 360, 345, 340, 336, 320]) {
@@ -1182,6 +1192,33 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       })), `Graph counts overflow at ${w}`);
       await tap('List view');
     }
+
+    // Header reflects actual enabled proxy types (not merely a paid subscription).
+    for (const spec of ['WIREGUARD','SOCKS5','HTTP','ORBOT','RPN','MIXED']) {
+      await p.evaluate(type => {
+        const key='rethink_ui_proto_v1', data=JSON.parse(localStorage.getItem(key));
+        data.state.rpnActive = type === 'RPN' || type === 'MIXED';
+        data.state.mode='combined';
+        data.state.service='running';
+        data.state.profiles = [{id:'testwg',name:'Arbitrarily long profile name',enabled:type==='WIREGUARD'||type==='MIXED',assignedApps:[],peer:'example.invalid',lockdown:false}];
+        data.state.proxies=['SOCKS5','HTTP','Orbot'].map(t=>({id:t,type:t,enabled:t.toUpperCase()===type,assignedApps:[]}));
+        localStorage.setItem(key,JSON.stringify(data));
+      },spec);
+      await p.reload();
+      await tap('Home');
+      const expected=spec==='MIXED'?'PROTECTED · RPN + WG':`PROTECTED · ${spec}`;
+      assert.equal(await activeView().locator('.home-status-text').innerText(),expected);
+      for (const width of [320,340,390]) {
+        await p.setViewportSize({width,height:680});
+        assert.ok(await activeView().locator('.home-status-text').evaluate(el=>{
+          const r=el.getBoundingClientRect(), p=el.parentElement.getBoundingClientRect();
+          const h=parseFloat(getComputedStyle(el).lineHeight);
+          return r.width<=p.width+1 && r.height<=h+1 && el.scrollWidth<=el.clientWidth+1;
+        }), `Status must fit one line for ${spec} at ${width}px`);
+      }
+    }
+    await scenario('running');
+    await tap('Home');
 
     // Stress-test long DNS name, synthetic 3-digit app counts, and 130% font scale
     await p.evaluate(() => {
