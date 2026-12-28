@@ -15,9 +15,29 @@ Use this interactive simulation to improve Rethink for two audiences. The [indep
 
 Use Roboto Variable and shared roles from [src/index.css](src/index.css). Use 18/26 Medium for page titles, 14/20 Medium for section headings, 13/15 Regular for dense row names, and 12/16 for supporting text (Regular) or compact actions and navigation labels (Medium). Use 11/16 Regular for dense captions. Apply typography by role, with rem sizing so it scales with the user's text setting.
 
-On Home, keep the RETHINK wordmark at 22/28 Regular and the Apps allowance fraction at the same 14 px size as its neighboring card headings. Activity app names and category counts are Regular. Keep each app's name and details centered as a block within its icon height at normal scale, and let the row expand when larger text or wrapping needs room. The main Start/Stop action uses 16/24 Medium.
+On the **currently published** Home, the RETHINK wordmark is 22/28 Regular; the approved *next* Home target below increases it to 24 px Regular at the 390 × 780 reference viewport. Keep the Apps allowance fraction at the same 14 px size as its neighboring card headings. Activity app names and category counts are Regular. Keep each app's name and details centered as a block within its icon height at normal scale, and let the row expand when larger text or wrapping needs room. The main Start/Stop action uses 16/24 Medium.
 
 Use a neutral rounded fill for selected Activity controls. Allowed and Blocked stay 14 px across states, changing from Regular to Medium on selection. The selected text and the category counts use the same blue and pink tokens as the RPN Active and Failing indicators. Keep the five original bottom-navigation glyphs.
+
+## Owner-approved Home balance · 2026-12-28 · implementation pending
+
+The owner approved the **final revised deterministic HTML layout study** (including the adjusted Universal rules card), *not* the earlier AI-generated render. This is the next implementation target, **not** a claim that the tested standalone or GitHub Pages preview already matches it. Reference state: 390 × 780 CSS px, English, dark theme, RPN active, blocked app list. Retain the five original bottom-nav glyphs, app row typography, palette, functionality, graph/list toggle and navigation behavior.
+
+**Visual design contract (reference measurements, not unconditional fixed heights):**
+
+| Part | Approved study target at 390 × 780 | Change compared with current published Home |
+| --- | --- | --- |
+| Single-line title/status/uptime | Header 54 px; RETHINK **24 px** Regular; protection text **14 px** Medium/Semibold; uptime **12 px** muted | Enlarge only the three header texts while keeping them within one row when space permits |
+| DNS + Apps row | **86 px** | Shorter cards; preserve DNS provider/status and the 6/10 Apps breakdown, no new columns or labels |
+| Universal rules + proxy row | **102 px** | Shorter cards with the same heading size and four proxy health indicators |
+| Universal rules internal alignment | Heading to metric row: **11 px** nominal gap; **3 px** metric-row top inset; subtle vertical separators between Firewall, IP and Domain counts | Move counts closer to heading; no large blank gap; preserve equal spacing of three metrics |
+| Activity panel | **354 px** overall study height; scrollable app list with about **five visible 51 px rows**, filters and category/time controls remaining fixed | Reduce visible density; scrolling must expose every event, with no lost functionality |
+| Pause / Stop / expand action row | **70 px** row; **46 px** circular targets and **45 px** high Stop pill | Slightly larger than the previous study without enlarging the bottom navigation |
+| Layout gaps | **17 px** study spacing between main blocks | Maintain balance without expanding the Activity panel or forcing larger type elsewhere |
+
+The height, gap and font numbers are **reference measurements from the approved static HTML mockup**, not hard-coded constraints for every device. On narrow screens, larger fonts, translated text, or safe-area insets, allow content to wrap/expand/scroll rather than clip or shrink below usable targets. Keep the existing shared typography hierarchy elsewhere in the app, the original Home app icons, color/state semantics and accessibility. The visible activity panel should scroll *internally* while its filters remain usable.
+
+**Implementation/acceptance:** Apply the layout to source styles/components, add focused Chromium assertions for 390 × 780 and checks at 320 px and enlarged text (no header overlap, clipped metrics, inaccessible list rows or obscured Stop controls), then let GitHub Actions build/test/publish the canonical standalone. Only after Reviewer verification and an owner handset check may the RFC's newer image replace the pinned screenshot of the older tested design. The proposed layout itself does not change native Android behavior or automatically validate the UX claims.
 
 ## Navigation direction
 
