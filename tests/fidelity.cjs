@@ -3,6 +3,11 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 
+// Installed Android preview must retain OS-controlled system bars, not request immersive fullscreen.
+const manifest = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../public/manifest.webmanifest'), 'utf8'));
+assert.equal(manifest.display, 'standalone');
+assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override standalone with fullscreen');
+
 (async () => {
   const origin = pathToFileURL(require('node:path').resolve('rethink-standalone.html')).href;
   let browser;

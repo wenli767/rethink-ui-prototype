@@ -326,7 +326,7 @@ const AppShell: React.FC = () => {
   return (
     <div
       className="w-full h-screen flex flex-col overflow-hidden relative"
-      style={{ backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
+      style={{ height: '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
     >
       <main key={scenarioEpoch} className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {visitedTabs.map((tab) => {
