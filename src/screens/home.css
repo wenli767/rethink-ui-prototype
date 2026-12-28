@@ -7,7 +7,6 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  font-variant-numeric: tabular-nums;
 }
 
 .home-v15 button:enabled {
@@ -66,8 +65,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.875rem; /* 14sp */
-  font-weight: 600;
+  font-size: 0.75rem; /* 12sp */
+  font-weight: 500; /* Android sans-serif-medium */
   line-height: 1.15;
   text-align: center;
   color: var(--text-primary);
@@ -81,7 +80,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: center;
-  font-size: clamp(.625rem, 3.4vw, .875rem);
+  font-size: 0.75rem; /* 12sp */
+  font-weight: 500;
+  letter-spacing: 0.04em;
   line-height: 1.15;
 }
 
@@ -98,10 +99,12 @@
   min-height: 48px;
   padding: 0;
   color: var(--text-secondary);
-  font-size: 0.75rem; /* 12sp */
+  opacity: 0.7;
+  font-family: monospace;
+  font-size: 0.625rem; /* 10sp */
+  font-weight: 400;
   line-height: 1.15;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Shared surface cards */
@@ -142,9 +145,9 @@
 }
 
 .home-dns-name {
-  font-size: 1rem; /* 16sp */
-  font-weight: 600;
-  line-height: 1.25;
+  font-size: 0.875rem; /* 14sp */
+  font-weight: 500; /* Android sans-serif-medium */
+  line-height: 1.2;
   color: var(--text-primary);
   overflow-wrap: break-word;
 }
@@ -154,7 +157,8 @@
 .home-dns-status {
   color: var(--text-secondary);
   margin-top: 2px;
-  font-size: 0.75rem; /* 12sp */
+  font-size: 0.625rem; /* 10sp */
+  font-weight: 400;
   line-height: 1.2;
   overflow-wrap: break-word;
 }
@@ -180,28 +184,38 @@
 }
 
 .home-apps-fraction {
-  font-size: 1rem; /* 16sp */
+  font-family: monospace;
+  font-size: 1.375rem; /* 22sp */
   font-weight: 400;
-  line-height: 1.25rem;
-  min-height: 1.25rem;
-  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  min-height: 1.1em;
+  font-variant-numeric: normal;
   overflow-wrap: anywhere;
 }
 
 .home-apps-allowed {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--text-primary);
 }
 
 .home-apps-total {
+  font-family: monospace;
+  font-size: 0.875rem; /* 14sp */
+  font-weight: 400;
   color: var(--text-secondary);
+  opacity: 0.8;
 }
 
 .home-apps-label {
   font-size: 0.75rem; /* 12sp */
-  line-height: 1.25rem;
-  color: var(--text-primary);
-  overflow-wrap: normal;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--text-secondary);
+  opacity: 0.8;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .home-apps-stat {
@@ -209,28 +223,33 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0 3px;
-  line-height: 1.25rem;
-  min-height: 1.25rem;
+  font-size: 0.625rem; /* 10sp */
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  min-height: 1.2em;
   min-width: 0;
+  color: var(--text-secondary);
+  opacity: 0.8;
+  text-transform: uppercase;
+  font-variant-numeric: normal;
 }
 
 .home-apps-stat b {
-  font-size: 0.875rem; /* 14sp */
-  font-weight: 500;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--text-secondary);
+  font-variant-numeric: normal;
 }
 
-.home-apps-stat b.home-apps-blocked {
-  color: var(--text-primary);
-}
-
+.home-apps-stat b.home-apps-blocked,
 .home-apps-stat b.home-apps-muted {
   color: var(--text-secondary);
 }
 
 .home-apps-stat span {
-  font-size: 0.75rem; /* 12sp */
+  font-size: inherit;
+  font-weight: 400;
   color: var(--text-secondary);
 }
 
@@ -245,7 +264,7 @@
 .home-card-heading {
   display: block;
   font-size: 0.875rem; /* 14sp */
-  font-weight: 600;
+  font-weight: 500; /* Android sans-serif-medium */
   line-height: 1.2;
   color: var(--text-primary);
 }
@@ -292,15 +311,18 @@
 }
 
 .home-rule-count {
+  font-family: monospace;
   font-size: 1rem; /* 16sp */
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1.15;
   color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: normal;
 }
 
 .home-rule-label {
   font-size: 0.75rem; /* 12sp */
+  font-weight: 400;
+  letter-spacing: 0.02em;
   line-height: 1.15;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -324,9 +346,11 @@
 .home-proxy-inactive {
   width: 100%;
   text-align: center;
-  font-size: 0.875rem; /* 14sp */
-  font-weight: 500;
-  color: var(--text-secondary);
+  font-size: 0.75rem; /* 12sp */
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+  opacity: 0.5;
 }
 
 .home-proxy-inner {
@@ -358,17 +382,22 @@
 
 .home-proxy-count {
   margin-top: 4px;
-  font-size: 0.875rem; /* 14sp */
-  font-weight: 500;
+  font-family: monospace;
+  font-size: 0.75rem; /* 12sp */
+  font-weight: 400;
   line-height: 1.15;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: normal;
 }
 
 .home-proxy-label {
   margin-top: 2px;
-  font-size: 0.6875rem; /* 11sp compact proxy label */
+  font-size: 0.5rem; /* 8sp */
+  font-weight: 400;
+  letter-spacing: 0.05em;
   line-height: 1.15;
   color: var(--text-secondary);
+  opacity: 0.85;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -744,8 +773,8 @@
   grid-row: 1;
   align-self: center;
   min-width: 0;
-  font-weight: 600;
-  font-size: 0.9375rem; /* 15sp primary title */
+  font-weight: 700; /* Matches Android StatisticsRow title */
+  font-size: 0.875rem; /* 14sp */
   line-height: 1.1;
   color: var(--text-primary);
   white-space: nowrap;
@@ -775,8 +804,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  font-weight: 600;
-  font-size: 0.75rem;
+  font-weight: 500;
+  font-size: 0.75rem; /* 12sp */
   white-space: nowrap;
   color: var(--text-primary);
   background: transparent;
@@ -791,7 +820,7 @@
   padding: 4px 0.75em;
   border-radius: 999px;
   border: 1px solid var(--border);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   background: transparent;
 }
@@ -830,6 +859,7 @@
   min-height: 140px;
   color: var(--text-secondary);
   font-size: 0.75rem; /* 12sp muted axis labels */
+  font-variant-numeric: tabular-nums;
   display: flex;
   flex-direction: column;
 }
@@ -961,10 +991,11 @@
   justify-content: center;
   border-radius: 999px;
   overflow: hidden;
+  font-family: monospace;
   text-transform: uppercase;
-  font-size: 0.875rem; /* 14sp */
-  font-weight: 500;
-  letter-spacing: 0.1em;
+  font-size: 1rem; /* 16sp */
+  font-weight: 700;
+  letter-spacing: 0.15em;
 }
 
 /* Compact internal spacing at narrower phone widths, keeping the shared 8dp outer rhythm. */
@@ -1051,7 +1082,7 @@
   white-space: nowrap;
 }
 .home-status-btn, .home-card-heading, .home-dns-name { font-weight: 500; }
-.home-rule-count { font-weight: 400; }
+.home-rule-count { font-weight: 700; }
 .activity-categories button { gap: 0; }
 .activity-categories button[aria-pressed='true'] .activity-cat-label { font-weight: 400 !important; }
 .activity-modes button[aria-pressed='true'], .activity-range button[aria-pressed='true'] { font-weight: 500; }
@@ -1064,19 +1095,20 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
   .home-v15:not([data-large-text]) .home-dns-name { font-size: .875rem; }
-  .home-v15:not([data-large-text]) .home-dns-status { font-size: .6875rem; }
+  .home-v15:not([data-large-text]) .home-dns-status { font-size: .625rem; }
   .home-v15:not([data-large-text]) .home-apps { grid-template-columns: minmax(68px, 74fr) minmax(0, 73fr) minmax(0, 69fr); column-gap: 3px; padding-inline: 4px; }
-  .home-v15:not([data-large-text]) .home-apps-label,
-  .home-v15:not([data-large-text]) .home-apps-stat span { font-size: .6875rem; }
+  .home-v15:not([data-large-text]) .home-apps-label { font-size: .75rem; }
+  .home-v15:not([data-large-text]) .home-apps-stat,
+  .home-v15:not([data-large-text]) .home-apps-stat b,
+  .home-v15:not([data-large-text]) .home-apps-stat span { font-size: .625rem; }
   .home-v15:not([data-large-text]) .home-apps-stat { gap: 0 2px; }
-  .home-v15:not([data-large-text]) .home-apps-stat b { font-size: .8125rem; }
   .home-v15:not([data-large-text]) .home-proxy { padding-inline: 5px; }
   .home-v15:not([data-large-text]) .home-proxy-grid { gap: 2px; }
   .home-v15:not([data-large-text]) .home-proxy-grid:has(.home-proxy-slot:nth-child(4)) {
     grid-template-columns: 1fr .7fr 1fr 1.3fr;
   }
-  .home-v15:not([data-large-text]) .home-proxy-label,
-  .home-v15:not([data-large-text]) .home-rule-label { font-size: .6875rem; }
+  .home-v15:not([data-large-text]) .home-proxy-label { font-size: .5rem; }
+  .home-v15:not([data-large-text]) .home-rule-label { font-size: .75rem; }
   .home-v15:not([data-large-text]) .activity-cat-label { font-size: .8125rem; }
   .home-v15:not([data-large-text]) .activity-cat-count,
   .home-v15:not([data-large-text]) .activity-cat-sep { font-size: .875rem; }
