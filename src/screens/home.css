@@ -1471,6 +1471,10 @@
 .home-action-primary-face {
   height: 45px;
 }
+/* Preserve the entire protection label on 320px screens. */
+@media (max-width: 335px) {
+  .home-v15:not([data-large-text]) .home-status-text { font-size: .625rem; }
+}
 /* Larger displays can use the available height instead of an artificial
    354px ceiling. At high text scale the original flexible layout reflows. */
 @media (min-width: 540px) {
