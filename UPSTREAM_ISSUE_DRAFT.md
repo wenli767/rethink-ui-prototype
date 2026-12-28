@@ -9,6 +9,16 @@ I've made an optional, interactive UI concept for Rethink Android. It keeps the 
 - **Detailed proposal, tradeoffs and archived screenshots:** https://github.com/wenli767/rethink-ui-prototype/blob/main/UI_UX_PROPOSAL.md
 - **Single-file HTML:** https://github.com/wenli767/rethink-ui-prototype/blob/main/rethink-standalone.html
 
+## Two usability bugs observed in the original Android app
+
+These are problems I encountered in the **existing Android UI**, not issues caused by the web prototype. Device/build details and independent reproduction are still needed.
+
+**1. Wi-Fi SSID identifier editor: Add/Save actions hidden (task-blocking).** Open the RPN Wi-Fi SSID identifier editor, enter an SSID and attempt to add it. The necessary buttons were hidden, so no SSID could be added. Expected: Add and Save must be visible/reachable even when the keyboard is showing or the screen is short, and adding an SSID should show it in the list. The inspected Android source declares these actions, but their visibility on the affected device has not been verified.
+
+**2. RPN bottom tab: opens settings instead of the RPN main screen.** From another tab, tap RPN. In the reported original app this repeatedly went to RPN settings instead of the main RPN dashboard/location screen. Expected: the RPN primary tab takes users to the primary destination; settings must be a deliberate secondary action. The inspected Android source has entitlement-dependent routing, so account state/build differences need checking before diagnosing the cause.
+
+These two issues merit separate, focused bug reports or fixes if maintainers can reproduce them; they need not wait for a broader redesign. Detailed reproduction steps, acceptance criteria and relevant source links are in the [proposal](https://github.com/wenli767/rethink-ui-prototype/blob/main/UI_UX_PROPOSAL.md).
+
 ## Problem and proposed first step
 When investigating blocked traffic, the path between protection status, recent activity, the specific app/request, and its rule can be hard to trace without changing screens. I propose discussing **a single incremental improvement first**: a clearer recent blocked-app entry on Home that opens its reason/detail screen, while preserving the existing Stats, logs and configuration routes.
 
