@@ -1,41 +1,39 @@
-# Suggested upstream issue (copy into celzero/rethink-app)
+# Copyable upstream design-feedback issue (not submitted)
 
-**Title:** UI/UX proposal: discuss a clearer Home activity-to-decision workflow (interactive prototype)
+**Suggested title:** RFC: clearer Home blocked-activity investigation and navigation (interactive UX proposal)
 
-## Summary
-I've made an optional, interactive UI concept for Rethink Android. It keeps the existing five main destinations and Rethink's visual language while exploring a more compact Home status overview, recent Allowed/Blocked activity, direct decision drill-down, and clearer return navigation.
+## Purpose
 
-- **Try the interactive prototype:** https://wenli767.github.io/rethink-ui-prototype/
-- **Detailed proposal, tradeoffs and archived screenshots:** https://github.com/wenli767/rethink-ui-prototype/blob/main/UI_UX_PROPOSAL.md
-- **Single-file HTML:** https://github.com/wenli767/rethink-ui-prototype/blob/main/rethink-standalone.html
+I'd appreciate maintainer feedback on a UI/UX RFC before attempting native Android changes. The first proposed, **independently reviewable** improvement is a clear path from a recently blocked app/request to the **individual event's reason and applicable rule**, without losing the selected time range or filters.
 
-## Two usability bugs observed in the original Android app
+**Links**
+- [Full UX Design RFC — annotated before/after prototype screenshots, navigation tree, user flows, tradeoffs and acceptance criteria](https://github.com/wenli767/rethink-ui-prototype/blob/main/UI_UX_PROPOSAL.md)
+- [Live interactive prototype (fictional data)](https://wenli767.github.io/rethink-ui-prototype/)
+- [Tested standalone HTML](https://github.com/wenli767/rethink-ui-prototype/blob/main/rethink-standalone.html)
+- [Preserved faithful recreation baseline](https://github.com/wenli767/rethink-ui-prototype/releases/tag/v0.1.0)
 
-These are problems I encountered in the **existing Android UI**, not issues caused by the web prototype. Device/build details and independent reproduction are still needed.
+## Current problem and proposed first slice
 
-**1. Wi-Fi SSID identifier editor: Add/Save actions hidden (task-blocking).** Open the RPN Wi-Fi SSID identifier editor, enter an SSID and attempt to add it. The necessary buttons were hidden, so no SSID could be added. Expected: Add and Save must be visible/reachable even when the keyboard is showing or the screen is short, and adding an SSID should show it in the list. The inspected Android source declares these actions, but their visibility on the affected device has not been verified.
+Rethink provides rich logs, firewall and proxy settings, but understanding and acting on a *specific* blocked request may require moving between screens. The proposal places recent activity near the Home protection status and makes a single blocked event, its source and rule easier to reach.
 
-**2. RPN bottom tab: opens settings instead of the RPN main screen.** From another tab, tap RPN. In the reported original app this repeatedly went to RPN settings instead of the main RPN dashboard/location screen. Expected: the RPN primary tab takes users to the primary destination; settings must be a deliberate secondary action. The inspected Android source has entitlement-dependent routing, so account state/build differences need checking before diagnosing the cause.
+**Important prototype limitation:** the current proposed Home groups **Apps** activity by app, and tapping that row opens general app details; this does **not yet** expose the exact blocked event's reason. Network/DNS event rows have a distinct event-detail route. The RFC specifies the **desired native event-level path** and identifies the unresolved interaction choice.
 
-These two issues merit separate, focused bug reports or fixes if maintainers can reproduce them; they need not wait for a broader redesign. Detailed reproduction steps, acceptance criteria and relevant source links are in the [proposal](https://github.com/wenli767/rethink-ui-prototype/blob/main/UI_UX_PROPOSAL.md).
-
-## Problem and proposed first step
-When investigating blocked traffic, the path between protection status, recent activity, the specific app/request, and its rule can be hard to trace without changing screens. I propose discussing **a single incremental improvement first**: a clearer recent blocked-app entry on Home that opens its reason/detail screen, while preserving the existing Stats, logs and configuration routes.
-
-The broader prototype also explores:
-- Compact, readable DNS/proxy/firewall status.
-- Joined Allowed/Blocked, Apps/Domain/Network/DNS, time and graph/list controls.
-- Persistent five-tab navigation on ordinary pages; visible Back on child pages; dismissible sheets for short choices.
-- Consistent Roboto typography, original iconography and responsive scaling.
-
-These are **proposals**, not a request to replace Rethink's whole UI. I'm happy to split any useful part into a smaller issue or native PR, based on maintainers' preferences.
+A useful first implementation could focus only on a recent-block-to-decision-detail path, retaining full logs, Stats and existing settings. Other design ideas (a compact dashboard, list/graph choices and standardized Back/sheet behavior) are **optional separate steps**, not a demand for a full redesign.
 
 ## Evidence and limitations
-The proposal compares screenshots of the **faithful V9 web recreation (before)** against the **current redesigned standalone (after)**, with rationale and tradeoffs for each change. Original Android captures are linked only as historical provenance. The live link is the interactive version of the proposed design. The web prototype uses fictional data and does not operate Android VPN, DNS, firewall, subscriptions or permissions. Chromium UI checks passed, but comparative usability measurements, handset accessibility testing and native feasibility remain open.
 
-## Questions for maintainers
-1. Is a Home recent-activity-to-reason drill-down worth pursuing, or is an existing issue already tracking this?
-2. Which constraints or existing UI plans should guide it?
-3. Would you prefer a focused design/behavior specification before an Android implementation?
+The RFC compares screenshots of a faithful web recreation with screenshots of the proposed web design, pinned to their historical revisions. It includes navigation and SSID user-flow diagrams. The standalone simulates offline data; it has no real VPN/firewall, device access, payment or permission behavior. Chromium regression checks have passed, but **no controlled usability comparison or Android device validation** establishes a user benefit.
 
-Thank you for considering it.
+## Questions
+
+1. Is the blocked-activity-to-specific-reason journey useful to pursue, or already covered by an issue/PR?
+2. Should a grouped app tap show a list of its requests, or should a separate event control handle that drill-down?
+3. What native log availability, rule-scope, lifecycle, entitlement or accessibility constraints should govern a focused implementation?
+
+## Related reports (separate issues, not part of this RFC's first patch)
+
+Two **owner-reported but not independently reproduced** UX bugs are documented as *separate draft reports*, to avoid merging unrelated triage into this design discussion:
+- [RPN SSID Add/Save actions hidden](https://github.com/wenli767/rethink-ui-prototype/blob/main/proposal/UPSTREAM_BUG_SSID_DRAFT.md)
+- [RPN bottom tab opens settings instead of dashboard](https://github.com/wenli767/rethink-ui-prototype/blob/main/proposal/UPSTREAM_BUG_RPN_DRAFT.md)
+
+**Status:** Draft only. No issue, pull request or maintainer contact has been initiated.
