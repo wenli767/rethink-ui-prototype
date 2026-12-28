@@ -2,6 +2,10 @@
 
 **Next — Owner reviews the published preview on a handset and confirms visual acceptance of the shared typography and Home layout.**
 
+## UX RFC and upstream triage drafts · 2026-12-28 · Documentation verified · Not posted
+
+The [UX Design RFC](UI_UX_PROPOSAL.md) now distinguishes the V9 faithful recreation from the current proposal, includes pinned screenshots, a primary navigation tree, four task flows, current-vs-proposed interaction contracts, data/accessibility/edge-state requirements, alternatives, evaluation measures and independently actionable implementation slices. The [design-feedback issue draft](UPSTREAM_ISSUE_DRAFT.md) now addresses one candidate improvement; separate **reported/unreproduced native Android** bug drafts cover [hidden SSID actions](proposal/UPSTREAM_BUG_SSID_DRAFT.md) and [RPN tab routing](proposal/UPSTREAM_BUG_RPN_DRAFT.md). The [v1.6 plan](Rethink_UI_v1.6_Navigation_Plan.md) is explicitly labeled as historical where its progress status became stale. All documentation writes were fetched back from GitHub. No native code, live HTML or upstream issue was changed. **Remaining:** Owner review of the RFC and optional native/device evidence before any maintainer outreach; existing handset visual acceptance remains pending.
+
 ## Shared typography and Home layout · 2026-12-28 · CI and reviewer verified · Owner review pending
 
 The approved 340 px Home layout is implemented in source. The Universal rules and proxy headings share the same top inset and type role. The Apps fraction uses heading size, and the compact app row centers both lines within its icon. Home restores the original navigation glyphs, the unified Activity card, neutral selection fills, matching RPN accents, and the approved spacing and actions. The [charter](CHARTER.md#typography) documents the app-wide hierarchy, and [shared styles](src/index.css) provide the type roles for Home, navigation, and the other screens.
