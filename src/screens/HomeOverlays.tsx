@@ -1,3 +1,4 @@
+import { TemporaryAction } from '../components/TemporaryAction';
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../store/useAppState';
 import { AppTopBar, BottomSheet } from '../components/Controls';
@@ -192,11 +193,6 @@ export const FirewallAssistScreen: React.FC<{ initialTab?: 'apps' | 'domains' }>
       .sort((a,b) => a.minutesAgo - b.minutesAgo),
     [state.history, elapsed]
   );
-  const temporary = (app: number) => (state.temporaryAllows?.[app] ?? 0) > now;
-  const toggleAllow = (app: number) => {
-    const expires = temporary(app) ? 0 : Date.now() + 15 * 60000;
-    updateState(prev => ({ ...prev, temporaryAllows: { ...prev.temporaryAllows, [app]: expires }, temporaryBlocks: { ...prev.temporaryBlocks, [app]: 0 } }));
-  };
   const trust = (app: number | null, host: string) => {
     const key = JSON.stringify([app, host]);
     const matches = (rule: RuleRecord) => rule.app === app && rule.scope === 'domain' && rule.match === host;
@@ -354,7 +350,7 @@ export const FirewallAssistScreen: React.FC<{ initialTab?: 'apps' | 'domains' }>
     <div className="flex flex-col h-full min-h-0" style={{ backgroundColor: 'var(--bg)' }}>
       <AppTopBar
         title="Recently Blocked"
-        subtitle={`${blockedApps.length} apps · ${allBlockedDomains.length} domains`}
+        subtitle={`15 min · ${blockedApps.length} apps · ${allBlockedDomains.length} domains`}
         onBack={handleBack}
         actions={
           <button
@@ -467,17 +463,7 @@ export const FirewallAssistScreen: React.FC<{ initialTab?: 'apps' | 'domains' }>
                         {item.count} blocked · {formatBlockSource(item.hasDns, item.hasFirewall, item.reason)} · {formatRelTime(item.minutesAgo)}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleAllow(item.appId)}
-                      className="px-3.5 py-2 rounded-full text-[length:var(--type-detail-size)] font-medium cursor-pointer shrink-0 active:opacity-80"
-                      style={{
-                        backgroundColor: 'var(--chip-positive-bg)',
-                        color: 'var(--chip-positive-text)',
-                      }}
-                    >
-                      {temporary(item.appId) ? 'Revoke' : 'Allow (15 min)'}
-                    </button>
+                    <TemporaryAction app={item.appId} allow />
                   </div>
                 ))
               )

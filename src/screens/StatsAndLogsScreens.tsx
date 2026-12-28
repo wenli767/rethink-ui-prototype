@@ -1,3 +1,5 @@
+import { TemporaryAction } from '../components/TemporaryAction';
+import { universalRules } from '../store/universalRules';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, useEntryId, useIsActiveEntry } from '../store/useAppState';
 import { formatBytes, resolveReasonLabel } from '../store/scenarios';
@@ -1516,7 +1518,26 @@ export const ConnTrackerScreen: React.FC<{ eventId: string }> = ({ eventId }) =>
   }
 
   const app = state.apps.find((a) => a.id === evt.app);
-  const reasonLabel = resolveReasonLabel(state, evt.reasonId, evt.reason);
+  const rule = state.rules.find(r => r.id === evt.reasonId);
+  const list = state.blocklists.find(b => b.id === evt.reasonId);
+  const policy = universalRules.find(([key]) => key === evt.universalRule);
+  const reasonLabel = list ? list.name + ' (DNS blocklist)' : policy ? policy[1] : evt.reason;
+  const source = list ? list.source + ' DNS blocklist · ' + list.name
+    : policy ? 'Universal firewall · ' + policy[1]
+    : rule ? (rule.app === null ? 'All apps' : state.apps.find(a => a.id === rule.app)?.name ?? 'Unknown app')
+      + ' · ' + rule.scope + ' ' + (rule.match ?? '') + ' · ' + rule.action
+    : evt.reason.startsWith('temporary ') ? 'Temporary app-wide decision'
+    : 'No linked rule available for this event';
+
+  function inspectSource() {
+    if (list) pushRoute({ name: 'blocklists', source: list.source });
+    else if (policy) pushRoute({ name: 'universalFirewall' });
+    else if (rule && (rule.scope === 'ip' || rule.scope === 'domain')) {
+      pushRoute({ name: 'customRules', tab: rule.scope, appId: rule.app,
+        scope: rule.app === null ? 'ALL_RULES' : 'APP_SPECIFIC_RULES' });
+    } else if (rule?.app != null) pushRoute({ name:'appInfo', appId: rule.app });
+    else pushRoute({ name:'firewall' });
+  }
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
@@ -1572,6 +1593,17 @@ export const ConnTrackerScreen: React.FC<{ eventId: string }> = ({ eventId }) =>
           </div>
         </div>
 
+        <div className="text-sm [overflow-wrap:anywhere]">
+          <p>Rule source · {source}</p>
+          {(list || rule || policy) && (
+            <button className="min-h-12 text-[var(--accent)]" onClick={inspectSource}>Review current settings</button>
+          )}
+        </div>
+        {app && <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>Temporary · all of {app.name}</span>
+          <TemporaryAction app={app.id} allow={evt.decision === 'blocked'} />
+        </div>}
+        <p className="text-sm">Persistent domain rules</p>
         <div className="space-y-2">
           <button
             type="button"

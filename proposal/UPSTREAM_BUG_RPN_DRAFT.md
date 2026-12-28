@@ -12,7 +12,7 @@
 
 **Reported actual result:** the primary RPN tab repeatedly opened an RPN settings page, rather than the main dashboard/location-selection screen.
 
-**Expected result:** the primary tab leads predictably to the RPN dashboard for eligible users. Other states show a clearly labeled offer, recovery or unavailable message. A settings child is entered only by explicit user action. Back and tab changes preserve sensible caller context.
+**Expected result:** the primary tab leads predictably to the RPN dashboard for eligible users. Other states show a clearly labeled offer, recovery or unavailable message. Returning to a previously opened child can be intentional. Record first entry, resume and active-tab reselection separately. Back and tab changes preserve sensible caller context.
 
 ## Impact
 The RPN tab does not consistently do what the navigation label promises, making the main RPN screen difficult to reach and users uncertain about where they are.
@@ -21,7 +21,7 @@ The RPN tab does not consistently do what the navigation label promises, making 
 The [pinned Home bottom-navigation handler](https://github.com/wenli767/rethink-ui-prototype/blob/main/reference/android/app/src/main/java/com/celzero/bravedns/ui/HomeScreenActivity.kt.txt) contains entitlement-dependent routing to RPN destinations, but does **not** establish the cause of the observed unexpected settings page. Check the **current** upstream navigation graph, route reuse and activity state for the specific installed build.
 
 ## Acceptance
-- Primary RPN tab opens the correct root or explicit availability/entitlement gate.
+- First entry opens the correct root or gate. Reselecting the active tab returns to root after protecting drafts.
 - RPN settings is a child reached through a deliberate control; visible Back and Android Back return correctly.
 - Switching tabs and coming back does not trap the user in settings or duplicate dashboard/checkout routes.
 - Valid, expired, unavailable and inactive scenarios are exercised independently.

@@ -1,6 +1,12 @@
 # Rethink UI · current handoff
 
-**Next — Owner reviews the latest [live Home preview](https://wenli767.github.io/rethink-ui-prototype/) on a handset for final visual acceptance of the balanced design. CI and reviewer/browser verification are complete; native Android adoption remains separate.**
+**Next — Reviewer checks the Activity changes against the published candidate, then the owner checks the handset.**
+
+## Activity investigation · 2026-12-28 · Pending CI and Pages verification
+
+Home and graph details retain the selected range. Apps and Domain lead to matching requests, recorded reasons and source settings where available. Temporary changes require confirmation and display expiry. Recently Blocked and full activity charts remain separate, time-labeled tools. RPN resumes a valid saved child and reselect returns to root. The [RFC](UI_UX_PROPOSAL.md) distinguishes the historical images from current interactions.
+
+Local Chromium checks covered both decisions, four ranges and all four categories, including the previously mismatched Maps and domain drill-downs. Native Android Back, keyboard behavior, rule attribution and handset visuals still need device evidence.
 
 ## Approved Home layout · 2026-12-28 · CI and reviewer verified · Owner handset review pending
 

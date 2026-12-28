@@ -174,22 +174,26 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.equal(await p.locator('[role=dialog]:visible button:disabled').count(),3); await back();
     await tap('Graph view');
     await activeView().locator('.activity-plot:visible').first().click();
+    await tap('All activity · 24h charts');
     await p.getByRole('img',{name:/Activity grid/}).click({position:{x:313,y:86}});
     await settle('home-interval');
     await activeView().locator('button[aria-expanded=false]:visible').first().click();
     await activeView().locator('button[aria-expanded=true]:visible').first().click(); await tap('1 hr'); await tap('24 hr'); await back();
     await back();
+    await back();
     await tap('List view');
     await toggle('Apps');
+    await tap('Recently Blocked · 15 min');
     await settle('blocked-apps');
     const initial = (await state()).rules;
     const assist = activeView();
-    await assist.getByText('Allow (15 min)',{exact:true}).filter({visible:true}).first().click(); await tap('Revoke');
+    await assist.getByText('Allow (15 min)',{exact:true}).filter({visible:true}).first().click(); await tap('Confirm allow'); await click('Revoke');
     assert.deepEqual((await state()).rules,initial);
     await p.getByRole('button',{name:/Domains \(/}).click(); await settle('blocked-domains');
     await activeView().getByPlaceholder('Filter domains or apps').filter({visible:true}).first().fill('tracker');
     await tap('Trust'); assert.equal((await state()).rules.length,initial.length+1);
     await tap('Undo'); assert.deepEqual((await state()).rules,initial);
+    await back();
     await back();
     await tap('Configure');
     await settle('configure');
@@ -506,15 +510,37 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     await scenario('running'); await tap('Stats'); await tap('Close All'); await tap('Cancel');
     await tap('Close All'); await tap('Proceed');
     assert.equal((await state()).history.some(h=>h.active),false);
-    await scenario('capturedHome'); await toggle('Apps');
-    await assist.getByText('Allow (15 min)',{exact:true}).filter({visible:true}).first().click(); await expectText('Revoke');
+    await scenario('capturedHome'); await toggle('Apps'); await tap('Recently Blocked · 15 min');
+    await assist.getByText('Allow (15 min)',{exact:true}).filter({visible:true}).first().click(); await tap('Confirm allow'); await expectText('Revoke');
     await p.clock.fastForward(901000); await p.clock.runFor(1100);
     assert.equal(await txt('Revoke').count(),0);
-    await back();
+    await back(); await back();
     await tap('Configure'); await click('Apps');
     await swipeBack();
     await expectText('Protection & Routing');
     console.log('Locale picker, automation, backup, restore, active stats, expiry and touch Back passed');
+    await scenario('running');
+    await tap('1w');
+    const week = (await state()).history.filter(e => e.minutesAgo >= 0 && e.minutesAgo < 10080 && e.decision === 'blocked');
+    for (const [name,key] of [['Apps','app'],['Domain','host']]) {
+      if (await category(name).getAttribute('aria-pressed') !== 'true') await toggle(name);
+      await toggle(name);
+      assert.equal(await rows.count(), new Set(week.map(e => e[key])).size);
+      const count = Number((await rows.first().locator('small').first().innerText()).split(' ')[0]);
+      await rows.first().locator('.activity-entry').click();
+      await expectText('Blocked · ' + count + ' requests');
+      const requests = activeView().locator('section[aria-label="blocked"] button');
+      assert.equal(await requests.count(), count);
+      await requests.first().click();
+      await expectText('Decision reason');
+      await back(); await back(); await back();
+      assert.equal(await btn('1w').getAttribute('aria-pressed'), 'true');
+    }
+    await tap('Graph view');
+    await activeView().locator('.activity-plot:visible').first().click();
+    await expectText('Last week');
+    await expectText('Blocked · ' + new Set(week.map(e => e.host)).size + ' domains');
+    await back();
     await scenario('running');
     for (const mode of ['blocked','allowed']) {
       await tap(mode === 'allowed' ? 'Allowed' : 'Blocked');
@@ -530,6 +556,10 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       await toggle('Apps');
       const action = rows.first().locator('.activity-action');
       await action.click();
+      await tap('Cancel');
+      await action.click();
+      await tap(mode === 'blocked' ? 'Confirm allow' : 'Confirm block');
+      assert.match(await action.innerText(), /Until \d+:\d+/);
       const timers = mode === 'blocked' ? 'temporaryAllows' : 'temporaryBlocks';
       assert.ok(Object.values((await state())[timers]).some(t=>t>0));
       await action.click();
@@ -585,11 +615,11 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       await back();
       return (await state()).history[0];
     };
-    await reader.click();
+    await reader.click(); await tap('Confirm allow');
     assert.equal((await simulate()).reason,'temporary allow');
     await reader.click();
     await tap('Allowed');
-    await reader.click();
+    await reader.click(); await tap('Confirm block');
     assert.equal((await simulate()).reason,'temporary block');
     await p.clock.fastForward(901000);
     assert.notEqual((await simulate()).reason,'temporary block');
@@ -664,6 +694,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     await p.reload();
     await tap('Graph view');
     await activeView().locator('.activity-plot:visible').first().click();
+    await tap('All activity · 24h charts');
     await tap('Blocked');
     const grid = p.getByRole('img',{name:/Activity grid/});
     const gridBox = await grid.boundingBox();
@@ -750,6 +781,13 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     await tap('RPN');
     assert.equal(await activeView().getByRole('button', { name: 'Back', exact: true }).count(), 0);
     await assertNoFallbackCircle(activeView(), 'RPN root tab');
+
+    await click('United States');
+    await tap('Home'); await tap('RPN');
+    await assertBackArrowPath('Resume parked RPN location');
+    await tap('RPN');
+    await btn('RPN account').waitFor();
+    assert.equal(await btn('Back').count(), 0);
 
     // Home -> RPN (nested) -> United States details
     await tap('Home');
@@ -843,6 +881,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     const expectedBlocked = activityHistory.filter(h => h.decision === 'blocked').length;
     await tap('Graph view');
     await activeView().locator('.activity-plot:visible').first().click();
+    await tap('All activity · 24h charts');
     const activityCounts = activeView().locator('.leading-none.font-medium.tabular-nums');
     assert.deepEqual((await activityCounts.allInnerTexts()).map(Number), [expectedAllowed, expectedBlocked]);
     const kbGrid = activeView().getByRole('img', { name: /Activity grid/ });

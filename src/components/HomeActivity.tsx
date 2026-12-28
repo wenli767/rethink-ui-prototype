@@ -1,3 +1,6 @@
+import { AppTopBar } from './Controls';
+import { TemporaryAction } from './TemporaryAction';
+import type { ScreenRoute } from '../types';
 import { useMemo, useRef, useState } from 'react';
 import type { HistoryEvent } from '../types';
 import { useApp } from '../store/useAppState';
@@ -98,9 +101,9 @@ function ActivityGraph({
     <button
       type="button"
       className="activity-plot"
-      onClick={() => pushRoute({ name: 'activityDetails' })}
-      title="Open 24-hour activity, top apps and traffic"
-      aria-label={`${category} over ${range.label}: ${data[0].total} allowed (solid line), ${data[1].total} blocked (dashed line)${partialNote ? `. ${partialNote}` : ''}. Open 24-hour charts`}
+      onClick={() => pushRoute({ name: 'activityScope', category, range: range.label })}
+      title="Compare activity in this range"
+      aria-label={`${category} over ${range.label}: ${data[0].total} allowed (solid line), ${data[1].total} blocked (dashed line)${partialNote ? `. ${partialNote}` : ''}. Compare this range`}
     >
       <span className="plot-area" aria-hidden="true">
         {ticks.map((n) => (
@@ -138,8 +141,8 @@ function ActivityGraph({
   );
 }
 
-function ActivityRow({ entries, category }: { entries: HistoryEvent[]; category: Category }) {
-  const { state, updateState, pushRoute } = useApp();
+function ActivityRow({ entries, category, range }: { entries: HistoryEvent[]; category: Category; range: RangeDef }) {
+  const { state, pushRoute } = useApp();
   const event = entries[0];
   const { app, host, decision, minutesAgo } = event;
   const appName = state.apps.find((a) => a.id === app)?.name ?? 'Unknown app';
@@ -152,30 +155,11 @@ function ActivityRow({ entries, category }: { entries: HistoryEvent[]; category:
     ? 'DNS'
     : 'Network';
   const context = isApp ? source : appCount > 1 ? `${appCount} apps` : appName;
-  const activeAllow = (state.temporaryAllows?.[app] ?? 0) > Date.now();
-  const activeBlock = (state.temporaryBlocks?.[app] ?? 0) > Date.now();
-  const active = activeAllow || activeBlock;
-  const allow = decision === 'blocked';
-  const action = active
-    ? activeAllow
-      ? 'Revoke allow'
-      : 'Undo block'
-    : allow
-    ? 'Allow (15 min)'
-    : 'Block (15 min)';
-
-  function toggle() {
-    const until = active ? 0 : Date.now() + 900000;
-    updateState((prev) => ({
-      ...prev,
-      temporaryAllows: { ...prev.temporaryAllows, [app]: allow ? until : 0 },
-      temporaryBlocks: { ...prev.temporaryBlocks, [app]: allow ? 0 : until },
-    }));
-  }
-
   function inspect() {
-    if (isApp) pushRoute({ name: 'appInfo', appId: app });
-    else pushRoute({ name: 'connTracker', eventId: event.id });
+    if (isApp || category === 'Domain') {
+      pushRoute({ name: 'activityScope', category, range: range.label, decision,
+        ...(isApp ? { appId: app } : { host }) });
+    } else pushRoute({ name: 'connTracker', eventId: event.id });
   }
 
   return (
@@ -184,7 +168,7 @@ function ActivityRow({ entries, category }: { entries: HistoryEvent[]; category:
         type="button"
         className="activity-entry"
         onClick={inspect}
-        title={isApp ? appName : `Latest event for ${name}`}
+        title={isApp ? appName : `Requests for ${name}`}
       >
         <AppIconBadge name={appName} appId={app} size={28} appearance="outline" />
         <span>
@@ -195,14 +179,7 @@ function ActivityRow({ entries, category }: { entries: HistoryEvent[]; category:
         </span>
       </button>
       {isApp ? (
-        <button
-          type="button"
-          className={`activity-action ${active ? 'undo' : allow ? 'allowed' : 'blocked'}`}
-          onClick={toggle}
-          title={`${action} · ${appName}`}
-        >
-          <span className="activity-action-pill">{action}</span>
-        </button>
+        <TemporaryAction app={app} allow={decision === 'blocked'} compact />
       ) : (
         <button
           type="button"
@@ -261,11 +238,9 @@ export function HomeActivity() {
 
   function selectCategory(next: Category) {
     if (next !== category) return setCategory(next);
-    if (graph) return pushRoute({ name: 'activityDetails' });
-    if (mode === 'blocked' && (category === 'Apps' || category === 'Domain')) {
-      pushRoute({ name: 'firewallAssist', initialTab: category === 'Apps' ? 'apps' : 'domains' });
-    } else if (category === 'Apps') {
-      pushRoute({ name: 'apps' });
+    if (graph) return pushRoute({ name: 'activityScope', category, range: range.label });
+    if (category === 'Apps' || category === 'Domain') {
+      pushRoute({ name: 'activityScope', category, range: range.label, decision: mode });
     } else {
       pushRoute({
         name: 'networkLogs',
@@ -458,7 +433,7 @@ export function HomeActivity() {
         {!graph && (
           <div key={`${category}-${mode}-${range.label}`} className="activity-list rethink-scroll">
             {Array.from(rows, ([key, entries]) => (
-              <ActivityRow key={key} entries={entries} category={category} />
+              <ActivityRow key={key} entries={entries} category={category} range={range} />
             ))}
             {!rows.size && <p role="status">{emptyMessage}</p>}
             {partialNote && rows.size > 0 && (
@@ -468,5 +443,56 @@ export function HomeActivity() {
         )}
       </div>
     </section>
+  );
+}
+
+type Scope = Extract<ScreenRoute, { name: 'activityScope' }>;
+
+export function ActivityScope({ route }: { route: Scope }) {
+  const { state, popRoute, pushRoute } = useApp();
+  const { category, decision, appId, host } = route;
+  const range = ranges.find(r => r.label === route.range)!;
+  const individual = appId !== undefined || host !== undefined;
+  const title = appId !== undefined ? state.apps.find(a => a.id === appId)?.name ?? 'Unknown app' : host ?? category;
+  const events = useMemo(() => state.history.filter(e =>
+    e.minutesAgo >= 0 && e.minutesAgo < range.minutes &&
+    (appId === undefined || e.app === appId) && (host === undefined || e.host === host)
+  ).sort((a,b) => a.minutesAgo - b.minutesAgo), [state.history, range, appId, host]);
+  const oldest = Math.max(0, ...state.history.map(e => e.minutesAgo));
+  const link = 'min-h-12 px-3 text-sm font-medium text-[var(--accent)]';
+  return (
+    <div className="flex flex-col h-full bg-[var(--bg)] text-[var(--text-primary)]">
+      <AppTopBar title={title} subtitle={{'10m':'Last 10 minutes','1h':'Last hour','24h':'Last 24 hours','1w':'Last week'}[range.label]} onBack={popRoute} />
+      <div className="rethink-scroll flex-1 min-h-0 px-3 pb-5">
+        {state.history.length > 0 && oldest < range.minutes &&
+          <p className="text-xs text-[var(--text-secondary)]">Partial history · covers {formatHistorySpan(oldest)}</p>}
+        {!decision && <button className={link} onClick={() => pushRoute({name:'activityDetails'})}>All activity · 24h charts</button>}
+        {appId !== undefined && <button className={link} onClick={() => pushRoute({name:'appInfo', appId})}>App settings</button>}
+        {decisions.filter(d => !decision || d === decision).map(d => {
+          const matching = events.filter(e => e.decision === d);
+          const groups = group(matching, category);
+          const count = individual ? matching.length : groups.size;
+          return (
+            <section key={d} className="my-3" aria-label={d}>
+              <h2 className="font-medium text-sm py-2">{d === 'allowed' ? 'Allowed' : 'Blocked'} · {count} {individual ? 'requests' : category === 'Domain' ? 'domains' : category === 'Apps' ? 'apps' : 'events'}</h2>
+              {individual ? matching.map(e => (
+                <button key={e.id} className="block text-left w-full py-3 min-h-12 border-b border-[var(--border)] [overflow-wrap:anywhere]"
+                  onClick={() => pushRoute({name:'connTracker', eventId:e.id})}>
+                  <span className="block text-sm">{e.host} · {e.ip}</span>
+                  <span className="block text-xs text-[var(--text-secondary)]">
+                    {state.apps.find(a => a.id === e.app)?.name ?? 'Unknown app'} · {e.kind === 'dns' ? 'DNS' : 'Network'} · {e.minutesAgo ? ago(e.minutesAgo) + ' ago' : 'Just now'}
+                  </span>
+                </button>
+              )) : Array.from(groups, ([key, entries]) =>
+                <ActivityRow key={key} entries={entries} category={category} range={range} />)}
+            </section>
+          );
+        })}
+        {!individual && decision === 'blocked' &&
+          <button className={link} onClick={() => pushRoute({name:'firewallAssist', initialTab:category === 'Apps' ? 'apps' : 'domains'})}>Recently Blocked · 15 min</button>}
+        {!individual && category === 'Apps' && decision === 'allowed' &&
+          <button className={link} onClick={() => pushRoute({name:'apps'})}>All installed apps</button>}
+      </div>
+    </div>
   );
 }

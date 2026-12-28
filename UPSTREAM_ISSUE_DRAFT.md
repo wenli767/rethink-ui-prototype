@@ -16,7 +16,7 @@ I'd appreciate maintainer feedback on a UI/UX RFC before attempting native Andro
 
 Rethink provides rich logs, firewall and proxy settings, but understanding and acting on a *specific* blocked request may require moving between screens. The proposal places recent activity near the Home protection status and makes a single blocked event, its source and rule easier to reach.
 
-**Important prototype limitation:** the current proposed Home groups **Apps** activity by app, and tapping that row opens general app details; this does **not yet** expose the exact blocked event's reason. Network/DNS event rows have a distinct event-detail route. The RFC specifies the **desired native event-level path** and identifies the unresolved interaction choice.
+**Try the simulation.** In the running scenario, choose 1w, open Maps, select a blocked request and inspect its reason. Where a source is linked, Review current settings opens the corresponding settings. The native event-to-rule mapping still needs verification.
 
 A useful first implementation could focus only on a recent-block-to-decision-detail path, retaining full logs, Stats and existing settings. Other design ideas (a compact dashboard, list/graph choices and standardized Back/sheet behavior) are **optional separate steps**, not a demand for a full redesign.
 

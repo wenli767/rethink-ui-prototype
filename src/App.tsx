@@ -1,3 +1,4 @@
+import { ActivityScope } from './components/HomeActivity';
 import React, { useEffect } from 'react';
 import icLauncherImg from './assets/ic_launcher.png';
 import { AppProvider, EntryIdContext, useApp } from './store/useAppState';
@@ -165,6 +166,8 @@ const AppShell: React.FC = () => {
         );
       case 'firewallAssist':
         return <FirewallAssistScreen initialTab={route.initialTab} />;
+      case 'activityScope':
+        return <ActivityScope route={route} />;
       case 'activityDetails':
         return <ActivityDetailsScreen />;
       case 'logInterval':

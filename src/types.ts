@@ -321,6 +321,8 @@ export type ScreenRoute =
   | { name: 'events' }
   | { name: 'firewallAssist'; initialTab?: 'apps' | 'domains' }
   | { name: 'activityDetails' }
+  | { name: 'activityScope'; category: 'Apps' | 'Domain' | 'Network' | 'DNS';
+      range: '10m' | '1h' | '24h' | '1w'; decision?: HistoryEvent['decision']; appId?: number; host?: string }
   | { name: 'logInterval'; intervalIndex: number; blocked: boolean; openedAt?: number }
   | { name: 'connTracker'; eventId: string }
   | { name: 'pause' }
