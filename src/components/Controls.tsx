@@ -31,15 +31,15 @@ export const AppTopBar: React.FC<{
     )}
     <div className="min-w-0 flex-1 px-1">
       <div
-        className="truncate font-medium"
-        style={{ fontSize: 18, color: 'var(--text-primary)' }}
+        className="type-page truncate"
+        style={{ color: 'var(--text-primary)' }}
       >
         {title}
       </div>
       {subtitle && (
         <div
-          className="truncate"
-          style={{ fontSize: 12, color: 'var(--text-secondary)' }}
+          className="type-detail truncate"
+          style={{ color: 'var(--text-secondary)' }}
         >
           {subtitle}
         </div>
@@ -83,12 +83,11 @@ export const SettingsCard: React.FC<{
 
 export const GroupLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div
-    className="font-medium"
+    className="type-section"
     style={{
       paddingLeft: 68,
       paddingTop: 22,
       paddingBottom: 14,
-      fontSize: 15,
       color: 'var(--accent)',
     }}
   >
@@ -194,8 +193,8 @@ export const SettingsRow: React.FC<{
       <div className={`min-w-0 flex-1 ${textContainerClassName ?? 'pr-1'}`}>
         <div className={`flex ${badgeTop ? 'items-start' : 'items-center'} gap-2.5`}>
           <span
-            className="font-semibold leading-snug min-w-0"
-            style={{ fontSize: 17, color: 'var(--text-primary)', ...titleStyle }}
+            className="type-section min-w-0"
+            style={{ color: 'var(--text-primary)', ...titleStyle }}
           >
             {title}
           </span>
@@ -216,8 +215,8 @@ export const SettingsRow: React.FC<{
         </div>
         {description && (
           <div
-            className="mt-1 leading-snug"
-            style={{ fontSize: 15, lineHeight: 1.42, color: 'var(--text-secondary)', ...descriptionStyle }}
+            className="type-detail mt-1"
+            style={{ color: 'var(--text-secondary)', ...descriptionStyle }}
           >
             {description}
           </div>
@@ -345,12 +344,12 @@ export const ModalDialog: React.FC<{
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="font-medium mb-2" style={{ fontSize: 18 }}>
+      <div className="type-page mb-2">
         {title}
       </div>
       <div
-        className="whitespace-pre-line mb-5 leading-relaxed"
-        style={{ fontSize: 14, color: 'var(--text-secondary)' }}
+        className="type-detail whitespace-pre-line mb-5"
+        style={{ color: 'var(--text-secondary)' }}
       >
         {message}
       </div>
@@ -360,7 +359,7 @@ export const ModalDialog: React.FC<{
             key={idx}
             type="button"
             onClick={a.onClick}
-            className="px-4 py-2 rounded-full text-sm font-medium cursor-pointer active:opacity-80"
+            className="px-4 py-2 rounded-full type-label cursor-pointer active:opacity-80"
             style={{
               backgroundColor:
                 a.variant === 'primary'
@@ -396,7 +395,7 @@ export const SegmentedChip: React.FC<{
       e.stopPropagation();
       onClick();
     }}
-    className="px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors"
+    className="px-2.5 py-1 rounded-full type-label cursor-pointer transition-colors"
     style={{
       backgroundColor: selected ? 'var(--chip-bg-highlight)' : 'transparent',
       color: selected ? 'var(--accent)' : 'var(--text-secondary)',

@@ -95,7 +95,7 @@ export const RethinkPlusScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot = fal
           />
         </SettingsCard>
 
-        <div className="text-[11px] text-center" style={{ color: 'var(--text-secondary)' }}>
+        <div className="text-[length:var(--type-caption-size)] text-center" style={{ color: 'var(--text-secondary)' }}>
           Need help?{' '}
           <button
             type="button"
@@ -189,7 +189,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
                 <CountryFlagBadge code={activeServer?.id ?? 'mx'} size={28} rounded="circle" />
               </span>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[13px] font-medium">
+                <div className="flex items-center gap-1.5 text-[length:var(--type-row-size)] font-medium">
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{
@@ -207,7 +207,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
                     · {state.rpnActive ? formatUptime(state.uptimeSeconds) : 'Ready'}
                   </span>
                 </div>
-                <div className="text-[11px] truncate mt-0.5" style={{ color: 'rgba(255,255,255,0.62)' }}>
+                <div className="text-[length:var(--type-caption-size)] truncate mt-0.5" style={{ color: 'rgba(255,255,255,0.62)' }}>
                   {activeServer?.name ?? 'Mexico'} · {activeServer?.city ?? 'Mexico City'}
                 </div>
               </div>
@@ -236,7 +236,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
 
           <div className="mt-3">
             <div
-              className="flex justify-between text-[11px] font-mono-num mb-2"
+              className="flex justify-between text-[length:var(--type-caption-size)] font-mono-num mb-2"
               style={{ color: 'rgba(255,255,255,0.58)' }}
             >
               <span>-24H</span>
@@ -270,7 +270,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
               <div className="text-xs font-semibold" style={{ color: 'var(--accent-bad)' }}>
                 Subscription expired
               </div>
-              <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+              <div className="text-[length:var(--type-caption-size)]" style={{ color: 'var(--text-secondary)' }}>
                 Renew to re-enable RPN locations
               </div>
             </div>
@@ -337,10 +337,10 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
             >
               <div className="flex items-center gap-1" style={{ color: 'var(--text-primary)' }}>
                 <Icon name={tile.icon} size={15} color="var(--text-secondary)" />
-                <span className="text-[12.5px] font-semibold font-mono-num">{tile.sub}</span>
+                <span className="text-[length:var(--type-detail-size)] font-semibold font-mono-num">{tile.sub}</span>
               </div>
               <span
-                className="text-[11px] font-normal mt-1 text-center leading-tight whitespace-nowrap"
+                className="text-[length:var(--type-caption-size)] font-normal mt-1 text-center leading-tight whitespace-nowrap"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 {tile.label}
@@ -377,7 +377,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
                   </div>
 
                   <div className="relative z-10 flex items-start justify-between gap-1.5">
-                    <span className="text-[16px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                    <span className="text-[length:var(--type-primary-action-size)] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
                       {location.name}
                     </span>
                     <span
@@ -406,7 +406,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
                       <Icon name={isFailing ? 'ic_cross' : 'ic_check'} size={9} />
                     </span>
                     <span
-                      className="text-[12px] capitalize font-medium"
+                      className="text-[length:var(--type-detail-size)] capitalize font-medium"
                       style={{
                         color: isLocationActive
                           ? '#4ade80'
@@ -417,14 +417,14 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
                     >
                       {location.status}
                     </span>
-                    <span className="text-[11px] font-mono-num truncate" style={{ color: 'var(--text-secondary)' }}>
+                    <span className="text-[length:var(--type-caption-size)] font-mono-num truncate" style={{ color: 'var(--text-secondary)' }}>
                       {location.id}.example
                     </span>
                   </div>
 
                   <div className="relative z-10 flex flex-col items-start gap-1.5 mt-2.5">
                     <span
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px]"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[length:var(--type-caption-size)]"
                       style={{
                         border: '1px solid var(--border)',
                         backgroundColor: 'rgba(0,0,0,0.22)',
@@ -434,7 +434,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
                       Apps · {locSettings?.catchAll ? 'All' : appCount} <span style={{ opacity: 0.7 }}>›</span>
                     </span>
                     <span
-                      className="inline-flex items-center px-2.5 py-1 rounded-full text-[11.5px]"
+                      className="inline-flex items-center px-2.5 py-1 rounded-full text-[length:var(--type-caption-size)]"
                       style={{
                         border: '1px solid var(--border)',
                         backgroundColor: 'rgba(0,0,0,0.22)',
@@ -471,7 +471,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
           >
             <Icon name="ic_add" size={18} />
           </span>
-          <span className="text-[13.5px] font-medium">Add location</span>
+          <span className="text-[length:var(--type-row-size)] font-medium">Add location</span>
         </button>
 
         {/* Pill search bar with filter circle */}
@@ -510,7 +510,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
         </div>
 
         <div className="px-1 pt-2 flex items-center justify-between">
-          <span className="text-[18px] font-bold" style={{ color: 'var(--text-primary)' }}>
+          <span className="text-[length:var(--type-page-size)] font-bold" style={{ color: 'var(--text-primary)' }}>
             {sortedServers.length} locations
           </span>
         </div>
@@ -518,7 +518,7 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
         {/* Alphabetical location rows */}
         {Object.entries(grouped).map(([letter, list]) => (
           <div key={letter} className="space-y-1.5">
-            <div className="px-1 pt-1 text-[13px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+            <div className="px-1 pt-1 text-[length:var(--type-row-size)] font-semibold" style={{ color: 'var(--text-secondary)' }}>
               {letter}
             </div>
             <div className="flex flex-col gap-2">
@@ -556,10 +556,10 @@ export const ServerSelectionScreen: React.FC<{ isRoot?: boolean }> = ({ isRoot =
                       onClick={() => pushRoute({ name: 'rpnConfigDetail', serverId: srv.id })}
                       className="flex-1 min-w-0 text-left cursor-pointer"
                     >
-                      <div className="text-[15.5px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                      <div className="text-[length:var(--type-title-size)] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
                         {srv.name}
                       </div>
-                      <div className="text-[12.5px] truncate mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                      <div className="text-[length:var(--type-detail-size)] truncate mt-0.5" style={{ color: 'var(--text-secondary)' }}>
                         {srv.city ?? 'Region'} · {srv.latencyMs ?? 40} ms
                       </div>
                     </button>
@@ -1070,8 +1070,8 @@ export const RpnConfigDetailScreen: React.FC<{ serverId: string }> = ({serverId}
     };
     return <div className="flex gap-4 items-center py-4">
       <button onClick={toggle} className="text-left flex-1">
-        <div className="text-[17px] font-semibold">{title}</div>
-        <div className="text-[15px] leading-[1.18] mt-1 text-[var(--text-secondary)]">{description}</div>
+        <div className="text-[length:var(--type-primary-action-size)] font-semibold">{title}</div>
+        <div className="text-[length:var(--type-title-size)] leading-[1.18] mt-1 text-[var(--text-secondary)]">{description}</div>
       </button>
       <SettingsSwitch checked={checked} ariaLabel={label} onChange={toggle}/>
     </div>;
@@ -1106,7 +1106,7 @@ export const RpnConfigDetailScreen: React.FC<{ serverId: string }> = ({serverId}
             </button>
             <div className="min-w-0">
               <div className="text-[24px] font-medium leading-tight text-white truncate">{srv.name}</div>
-              <div className="text-[12px] uppercase tracking-wider text-white/75 mt-0.5 truncate">
+              <div className="text-[length:var(--type-detail-size)] uppercase tracking-wider text-white/75 mt-0.5 truncate">
                 {srv.city ?? srv.id}
               </div>
             </div>
@@ -1130,11 +1130,11 @@ export const RpnConfigDetailScreen: React.FC<{ serverId: string }> = ({serverId}
             borderBottom: '1px solid rgba(74, 222, 128, 0.14)',
           }}
         >
-          <div className="text-[12px] font-mono-num text-white/80 truncate">
+          <div className="text-[length:var(--type-detail-size)] font-mono-num text-white/80 truncate">
             {srv.id}-wg.example:51820
           </div>
           <span
-            className="px-3 py-1 rounded-full text-[11px] font-mono-num text-white shrink-0"
+            className="px-3 py-1 rounded-full text-[length:var(--type-caption-size)] font-mono-num text-white shrink-0"
             style={{ backgroundColor: 'rgba(0,0,0,0.48)', border: '1px solid rgba(255,255,255,0.14)' }}
           >
             10 Gbps · 11%
@@ -1162,8 +1162,8 @@ export const RpnConfigDetailScreen: React.FC<{ serverId: string }> = ({serverId}
                 <span className="text-[var(--text-secondary)]">· 4 hr. ago</span>
               </span>
               <span className="font-mono-num text-xs text-[var(--text-primary)]">
-                {formatBytes(totalRx)} <span style={{ color: 'var(--accent-bad)', fontSize: 10 }}>▼</span>{' '}
-                {formatBytes(totalTx)} <span style={{ color: 'var(--accent-bad)', fontSize: 10 }}>▲</span>
+                {formatBytes(totalRx)} <span style={{ color: 'var(--accent-bad)', fontSize: 'var(--type-caption-size)' }}>▼</span>{' '}
+                {formatBytes(totalTx)} <span style={{ color: 'var(--accent-bad)', fontSize: 'var(--type-caption-size)' }}>▲</span>
               </span>
             </div>
             <div style={{ height: 1, backgroundColor: 'var(--divider)' }} />
@@ -1182,7 +1182,7 @@ export const RpnConfigDetailScreen: React.FC<{ serverId: string }> = ({serverId}
           </div>
 
           <section className="bg-[var(--surface-container)] p-4 rounded-[20px]">
-            <h2 className="text-[20px] font-medium">Actions</h2>
+            <h2 className="type-section">Actions</h2>
             <div className="pt-3 pb-1 flex flex-wrap gap-3">
               <button
                 type="button"
@@ -1204,7 +1204,7 @@ export const RpnConfigDetailScreen: React.FC<{ serverId: string }> = ({serverId}
           </section>
 
           <section className="bg-[var(--surface-container)] p-4 rounded-[20px]">
-            <h2 className="text-[20px] font-medium">Advanced</h2>
+            <h2 className="type-section">Advanced</h2>
             {serverId !== 'auto' &&
               row(
                 'relay',
@@ -1227,7 +1227,7 @@ export const RpnConfigDetailScreen: React.FC<{ serverId: string }> = ({serverId}
           </section>
 
           <section className="bg-[var(--surface-container)] p-4 rounded-[20px]">
-            <h2 className="text-[20px] font-medium">Automation</h2>
+            <h2 className="type-section">Automation</h2>
             {row('mobileOnly', 'Mobile only', 'Mobile only (experimental) 📱', 'Use this WireGuard VPN over mobile data.')}
             {row(
               'wifiOnly',
@@ -1363,13 +1363,13 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
         >
           <div className="flex items-center justify-between gap-2">
             <span
-              className="text-[12px] font-semibold tracking-[0.14em] uppercase"
+              className="text-[length:var(--type-detail-size)] font-semibold tracking-[0.14em] uppercase"
               style={{ color: 'rgba(255,255,255,0.72)' }}
             >
               CURRENT PLAN
             </span>
             <span
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[13.5px] font-semibold"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[length:var(--type-row-size)] font-semibold"
               style={{
                 backgroundColor: 'rgba(0,0,0,0.22)',
                 border: '1px solid rgba(255,255,255,0.22)',
@@ -1389,11 +1389,11 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
           </div>
 
           <div className="mt-3 space-y-1">
-            <div className="text-[13.5px]" style={{ color: 'rgba(255,255,255,0.82)' }}>
+            <div className="text-[length:var(--type-row-size)]" style={{ color: 'rgba(255,255,255,0.82)' }}>
               {isValid ? 'Purchased Dec 26, 2026' : 'Activate a simulated plan to test RPN.'}
             </div>
             {isValid && (
-              <div className="text-[12px] font-mono-num" style={{ color: 'rgba(255,255,255,0.6)' }}>
+              <div className="text-[length:var(--type-detail-size)] font-mono-num" style={{ color: 'rgba(255,255,255,0.6)' }}>
                 ref · example-01
               </div>
             )}
@@ -1416,10 +1416,10 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
                   <Icon name="ic_rethink_plus_sparkle" size={19} color="#4ade80" />
                 </span>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[16px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  <div className="text-[length:var(--type-primary-action-size)] font-semibold" style={{ color: 'var(--text-primary)' }}>
                     Run test
                   </div>
-                  <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                  <div className="text-[length:var(--type-row-size)] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
                     Test your connection to RPN proxies.
                   </div>
                 </div>
@@ -1429,7 +1429,7 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
           </div>
         )}
 
-        <h2 className="mx-1 mt-6 mb-2.5 text-[11.5px] tracking-[0.14em] text-[var(--text-secondary)] font-semibold">
+        <h2 className="mx-1 mt-6 mb-2.5 text-[length:var(--type-caption-size)] tracking-[0.14em] text-[var(--text-secondary)] font-semibold">
           PLAN DETAILS
         </h2>
         <SettingsCard marginHorizontal={4}>
@@ -1487,10 +1487,10 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
                   <Icon name={row.icon} size={19} color="#4ade80" />
                 </span>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[16px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  <div className="text-[length:var(--type-primary-action-size)] font-semibold" style={{ color: 'var(--text-primary)' }}>
                     {row.title}
                   </div>
-                  <div className="text-[13px] mt-0.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                  <div className="text-[length:var(--type-row-size)] mt-0.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
                     {row.description}
                   </div>
                 </div>
@@ -1500,7 +1500,7 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
           ))}
         </SettingsCard>
 
-        <h2 className="mx-1 mt-6 mb-2.5 text-[11.5px] tracking-[0.14em] text-[var(--text-secondary)] font-semibold">
+        <h2 className="mx-1 mt-6 mb-2.5 text-[length:var(--type-caption-size)] tracking-[0.14em] text-[var(--text-secondary)] font-semibold">
           CONTACT
         </h2>
         <SettingsCard marginHorizontal={4}>
@@ -1516,10 +1516,10 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
               <Icon name="ic_info" size={19} color="#4ade80" />
             </span>
             <div className="flex-1 min-w-0">
-              <div className="text-[16px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+              <div className="text-[length:var(--type-primary-action-size)] font-semibold" style={{ color: 'var(--text-primary)' }}>
                 Contact Support
               </div>
-              <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+              <div className="text-[length:var(--type-row-size)] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
                 Report an issue with RPN.
               </div>
             </div>
@@ -1533,7 +1533,7 @@ export const RpnManagePurchaseScreen: React.FC<{purchase?: boolean}> = ({purchas
             alt="Rethink dolphin"
             className="w-14 h-14 object-contain opacity-95"
           />
-          <div className="text-[12.5px] mt-1.5" style={{ color: 'var(--text-secondary)' }}>
+          <div className="text-[length:var(--type-detail-size)] mt-1.5" style={{ color: 'var(--text-secondary)' }}>
             {purchase ? 'Leave only ripples.' : 'Hop. Skip. Swim.'}
           </div>
         </div>
@@ -1837,7 +1837,7 @@ export const AboutScreen: React.FC = () => {
           >
             {state.alpha ? 'RETHINK α' : 'RETHINK'}
           </div>
-          <div className="text-[13.5px] mt-2" style={{ color: 'var(--text-secondary)' }}>
+          <div className="text-[length:var(--type-row-size)] mt-2" style={{ color: 'var(--text-secondary)' }}>
             Detect and block network security threats
           </div>
         </div>
@@ -1845,16 +1845,16 @@ export const AboutScreen: React.FC = () => {
         {/* Intro card with verbatim copy and Manage RPN outlined button */}
         <SettingsCard>
           <div className="px-7 pt-8 pb-7 space-y-6">
-            <div className="text-[16.5px] leading-[1.5]" style={{ color: 'var(--text-primary)' }}>
+            <div className="text-[length:var(--type-primary-action-size)] leading-[1.5]" style={{ color: 'var(--text-primary)' }}>
               Rethink is the easiest way to monitor app activity, circumvent Internet censorship, and firewall apps on your Android device.
             </div>
-            <div className="text-[16.5px] leading-[1.5]" style={{ color: 'var(--text-primary)' }}>
+            <div className="text-[length:var(--type-primary-action-size)] leading-[1.5]" style={{ color: 'var(--text-primary)' }}>
               Rethink is a free and open-source project, led by ex-engineers from Amazon, IBM, and Scientific Games.
             </div>
             <button
               type="button"
               onClick={() => pushRoute({ name: 'rpnManagePurchase' })}
-              className="w-full py-3.5 px-4 rounded-full text-[15px] font-medium flex items-center justify-center relative cursor-pointer active:opacity-80"
+              className="w-full py-3.5 px-4 rounded-full text-[length:var(--type-title-size)] font-medium flex items-center justify-center relative cursor-pointer active:opacity-80"
               style={{
                 border: '1px solid var(--border)',
                 color: 'var(--accent)',
@@ -1875,7 +1875,7 @@ export const AboutScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => openExternalSim('Telegram')}
-              className="w-full py-3.5 px-4 rounded-full text-[15px] font-medium flex items-center justify-center gap-2.5 cursor-pointer active:opacity-80"
+              className="w-full py-3.5 px-4 rounded-full text-[length:var(--type-title-size)] font-medium flex items-center justify-center gap-2.5 cursor-pointer active:opacity-80"
               style={{
                 border: '1px solid var(--border)',
                 color: 'var(--text-primary)',
@@ -1885,7 +1885,7 @@ export const AboutScreen: React.FC = () => {
               <Icon name="ic_telegram" size={20} color="var(--text-primary)" />
               <span>Telegram</span>
             </button>
-            <span className="text-[14px] mt-2.5" style={{ color: 'var(--text-secondary)' }}>
+            <span className="text-[length:var(--type-title-size)] mt-2.5" style={{ color: 'var(--text-secondary)' }}>
               help &amp; feedback
             </span>
           </div>
@@ -1893,7 +1893,7 @@ export const AboutScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => pushRoute({ name: 'support' })}
-              className="w-full py-3.5 px-4 rounded-full text-[15px] font-medium flex items-center justify-center gap-2.5 cursor-pointer active:opacity-80"
+              className="w-full py-3.5 px-4 rounded-full text-[length:var(--type-title-size)] font-medium flex items-center justify-center gap-2.5 cursor-pointer active:opacity-80"
               style={{
                 border: '1px solid var(--border)',
                 color: 'var(--text-primary)',
@@ -1903,7 +1903,7 @@ export const AboutScreen: React.FC = () => {
               <Icon name="ic_android_icon" size={22} color="var(--text-primary)" />
               <span>Bug report</span>
             </button>
-            <span className="text-[14px] mt-2.5" style={{ color: 'var(--text-secondary)' }}>
+            <span className="text-[length:var(--type-title-size)] mt-2.5" style={{ color: 'var(--text-secondary)' }}>
               email crash logs
             </span>
           </div>
@@ -1911,7 +1911,7 @@ export const AboutScreen: React.FC = () => {
 
         <div className="px-4 pt-11">
           <div
-            className="text-[14.5px] font-medium mb-3 pl-12"
+            className="text-[length:var(--type-title-size)] font-medium mb-3 pl-12"
             style={{ color: 'var(--accent)' }}
           >
             App
@@ -1922,7 +1922,7 @@ export const AboutScreen: React.FC = () => {
             className="w-full py-3.5 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
           >
             <Icon name="ic_update" size={24} color="var(--text-secondary)" />
-            <span className="text-[16px]" style={{ color: 'var(--text-primary)' }}>
+            <span className="text-[length:var(--type-primary-action-size)]" style={{ color: 'var(--text-primary)' }}>
               Check for app updates
             </span>
           </button>
@@ -1932,7 +1932,7 @@ export const AboutScreen: React.FC = () => {
             className="w-full mt-3 py-4 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
           >
             <Icon name="ic_authors" size={24} color="var(--text-secondary)" />
-            <span className="text-[16px]" style={{ color: 'var(--text-primary)' }}>
+            <span className="text-[length:var(--type-primary-action-size)]" style={{ color: 'var(--text-primary)' }}>
               Contributors
             </span>
           </button>
@@ -1942,7 +1942,7 @@ export const AboutScreen: React.FC = () => {
             className="w-full py-3.5 flex items-center gap-5 text-left cursor-pointer active:opacity-80"
           >
             <Icon name="ic_translate" size={24} color="var(--text-secondary)" />
-            <span className="text-[16px]" style={{ color: 'var(--text-primary)' }}>
+            <span className="text-[length:var(--type-primary-action-size)]" style={{ color: 'var(--text-primary)' }}>
               Translate
             </span>
           </button>
@@ -2051,7 +2051,7 @@ export const PauseScreen: React.FC = () => {
           style={{ gridTemplateRows: '24% 9% 35% 10% 22%' }}>
           <div className="self-start mt-6">
             <div className="font-medium text-[28px] tracking-[6px] opacity-55">RETHINK</div>
-            <div className="text-[13px]">taking a nap...</div>
+            <div className="text-[length:var(--type-row-size)]">taking a nap...</div>
           </div>
           <div className="font-bold text-[38px]">PAUSED</div>
           <div role="timer" className="text-[min(22vw,86px)] font-normal tabular-nums leading-none text-[var(--accent)]">

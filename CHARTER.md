@@ -10,6 +10,15 @@ Use this interactive simulation to improve Rethink for two audiences. The [indep
 - Consult the [pinned Android source](reference/index.md) and [Android references](reference/captures/README.md) for behavior. Keep website, Play and F-Droid paths distinct. Preserve license notices. Document unsupported native behavior before porting it.
 - Use fictional local data and assets. Simulate permissions, accounts, purchases and networking. Never request device access, use real user data, execute Kotlin, embed reference images or contact live services.
 
+
+## Typography
+
+Use Roboto Variable and shared roles from [src/index.css](src/index.css). Use 18/26 Medium for page titles, 14/20 Medium for section headings, 13/15 Regular for dense row names, and 12/16 for supporting text (Regular) or compact actions and navigation labels (Medium). Use 11/16 Regular for dense captions. Apply typography by role, with rem sizing so it scales with the user's text setting.
+
+On Home, keep the RETHINK wordmark at 22/28 Regular and the Apps allowance fraction at the same 14 px size as its neighboring card headings. Activity app names and category counts are Regular. Keep each app's name and details centered as a block within its icon height at normal scale, and let the row expand when larger text or wrapping needs room. The main Start/Stop action uses 16/24 Medium.
+
+Use a neutral rounded fill for selected Activity controls. Allowed and Blocked stay 14 px across states, changing from Regular to Medium on selection. The selected text and the category counts use the same blue and pink tokens as the RPN Active and Failing indicators. Keep the five original bottom-navigation glyphs.
+
 ## Navigation direction
 
 Keep the five primary destinations reachable across ordinary pages so users can change tasks without losing their place. Child pages get a visible Back arrow. Short choices open a sheet with a single dimmed backdrop, a visible Close button and optional gestures. Reserve dialogs for decisions and warnings. The [v1.6 plan](Rethink_UI_v1.6_Navigation_Plan.md) maps the exceptions and return paths.

@@ -28,13 +28,13 @@ const ConfigureMenuRow: React.FC<{
     <div className="min-w-0 flex-1" style={{ paddingLeft: 20, paddingRight: 12 }}>
       <div
         className="leading-tight"
-        style={{ fontSize: 17, fontWeight: 500, color: 'var(--text-primary)' }}
+        style={{ fontSize: 'var(--type-title-size)', lineHeight: 'var(--type-title-leading)', fontWeight: 'var(--type-medium)', color: 'var(--text-primary)' }}
       >
         {title}
       </div>
       <div
         className="leading-snug"
-        style={{ marginTop: 2, fontSize: 14, color: 'var(--text-secondary)' }}
+        style={{ marginTop: 2, fontSize: 'var(--type-detail-size)', lineHeight: 'var(--type-detail-leading)', color: 'var(--text-secondary)' }}
       >
         {description}
       </div>
@@ -72,7 +72,7 @@ export const ConfigureScreen: React.FC = () => {
         <div
           style={{
             marginTop: 2,
-            fontSize: 12.5,
+            fontSize: 'var(--type-detail-size)',
             opacity: 0.62,
             color: 'var(--text-secondary)',
           }}

@@ -145,7 +145,7 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
                 key={p.id}
                 type="button"
                 onClick={() => setPolicyFilter(p.id)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[length:var(--type-row-size)] font-medium shrink-0 cursor-pointer transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--chip-bg-highlight)' : 'var(--surface-variant)',
                   color: 'var(--text-primary)',
@@ -247,11 +247,11 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
                   muted={app.policy === 'blocked'}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[15.5px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                  <div className="text-[length:var(--type-title-size)] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
                     {app.name}
                   </div>
                   <div
-                    className="text-[12.5px] italic truncate mt-0.5"
+                    className="text-[length:var(--type-detail-size)] italic truncate mt-0.5"
                     style={{
                       color:
                         app.policy === 'blocked' || (!app.wifi && !app.mobile)
@@ -261,11 +261,11 @@ export const AppListScreen: React.FC<{ initialFilter?: { network?: string; polic
                   >
                     {ruleLabel}
                   </div>
-                  <div className="text-[12px] truncate mt-0.5 font-mono-num" style={{ color: 'var(--text-secondary)' }}>
+                  <div className="text-[length:var(--type-detail-size)] truncate mt-0.5 font-mono-num" style={{ color: 'var(--text-secondary)' }}>
                     {formatBytes(uploadBytes)}{' '}
-                    <span style={{ color: 'var(--accent-bad)', fontSize: 10 }}>▲</span> /{' '}
+                    <span style={{ color: 'var(--accent-bad)', fontSize: 'var(--type-caption-size)' }}>▲</span> /{' '}
                     {formatBytes(downloadBytes)}{' '}
-                    <span style={{ color: 'var(--accent-bad)', fontSize: 10 }}>▼</span>
+                    <span style={{ color: 'var(--accent-bad)', fontSize: 'var(--type-caption-size)' }}>▼</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -496,8 +496,6 @@ export const FirewallSettingsScreen: React.FC = () => {
             description="Apply firewall rules on all applications based on device events, for example, firewall when the device is locked or when a particular app is not in use."
             chevron
             rowClassName="pl-4 pr-5 py-[18px]"
-            titleStyle={{ fontSize: 17.5 }}
-            descriptionStyle={{ fontSize: 16, lineHeight: 1.32 }}
             textContainerClassName="pr-3"
             chevronClassName="pr-1"
             onClick={() => pushRoute({ name: 'universalFirewall' })}
@@ -509,8 +507,6 @@ export const FirewallSettingsScreen: React.FC = () => {
             description="Modify blocked or trusted Domain, IP / Port rules."
             chevron
             rowClassName="pl-4 pr-5 py-[18px]"
-            titleStyle={{ fontSize: 17.5 }}
-            descriptionStyle={{ fontSize: 16, lineHeight: 1.32 }}
             textContainerClassName="pr-3"
             chevronClassName="pr-1"
             onClick={() =>
@@ -527,8 +523,6 @@ export const FirewallSettingsScreen: React.FC = () => {
             description="Modify per app IP / Domain rules."
             chevron
             rowClassName="pl-4 pr-5 py-[18px]"
-            titleStyle={{ fontSize: 17.5 }}
-            descriptionStyle={{ fontSize: 16, lineHeight: 1.32 }}
             textContainerClassName="pr-3"
             chevronClassName="pr-1"
             onClick={() =>
@@ -573,7 +567,7 @@ export const UniversalFirewallScreen: React.FC = () => {
       <AppTopBar title="Universal firewall" onBack={popRoute} />
       <div className="flex-1 rethink-scroll pb-6">
       <GroupLabel>Universal</GroupLabel>
-      <p className="px-4 py-2 text-[13.5px] leading-snug text-[var(--text-secondary)]">
+      <p className="px-4 py-2 text-[length:var(--type-row-size)] leading-snug text-[var(--text-secondary)]">
         Apply firewall rules on all applications based on device events, for example, firewall when the device is locked or when a particular app is not in use.
       </p>
       {rows.map(([key,title,icon]) => {
@@ -581,10 +575,10 @@ export const UniversalFirewallScreen: React.FC = () => {
         return <div key={key} className="px-5 pt-2.5">
           <div className="flex items-center gap-4 min-h-12">
             <Icon name={icon} size={23} color="var(--text-secondary)"/>
-            <button className="flex-1 text-left leading-snug text-[16.5px] pr-3" onClick={()=>toggle(key)}>{title}</button>
+            <button className="flex-1 text-left leading-snug text-[length:var(--type-primary-action-size)] pr-3" onClick={()=>toggle(key)}>{title}</button>
             <SettingsSwitch checked={gp[key]} onChange={()=>toggle(key)} ariaLabel={title}/>
           </div>
-          <button className="flex w-full gap-2 items-center pl-10 h-8 text-[13px] text-[var(--text-secondary)]"
+          <button className="flex w-full gap-2 items-center pl-10 h-8 text-[length:var(--type-row-size)] text-[var(--text-secondary)]"
             aria-label={'Logs for ' + title} disabled={!count}
             onClick={()=>pushRoute({name:'networkLogs',tab:'network',rule:key})}>
             <span className="flex-1 flex justify-end"><span className="block h-1 rounded-full bg-[var(--accent)]"
@@ -794,7 +788,7 @@ export const CustomRulesScreen: React.FC<{
                     {r.match}
                     {r.port ? `:${r.port}` : ''}
                   </div>
-                  <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                  <div className="text-[length:var(--type-caption-size)]" style={{ color: 'var(--text-secondary)' }}>
                     {appName} ·{' '}
                     <span style={{ color: r.action === 'allow' ? 'var(--chip-positive-text)' : 'var(--accent-bad)' }}>
                       {r.action.toUpperCase()}
@@ -813,7 +807,7 @@ export const CustomRulesScreen: React.FC<{
                       action: r.action === 'allow' ? 'block' : 'allow',
                     });
                   }}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer"
+                  className="px-2.5 py-1 rounded-full text-[length:var(--type-caption-size)] font-medium cursor-pointer"
                   style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--text-primary)' }}
                 >
                   Toggle

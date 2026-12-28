@@ -23,7 +23,7 @@ const SeparateSeriesPills: React.FC<{
     <button
       type="button"
       onClick={onSelectLeft}
-      className="px-3 h-[28px] rounded-full text-[12px] font-medium cursor-pointer transition-colors"
+      className="px-3 h-[28px] rounded-full text-[length:var(--type-detail-size)] font-medium cursor-pointer transition-colors"
       style={{
         backgroundColor: !rightSelected ? 'rgba(91, 192, 248, 0.14)' : 'var(--surface-variant)',
         color: !rightSelected ? 'var(--accent)' : 'var(--text-primary)',
@@ -35,7 +35,7 @@ const SeparateSeriesPills: React.FC<{
     <button
       type="button"
       onClick={onSelectRight}
-      className="px-3 h-[28px] rounded-full text-[12px] font-medium cursor-pointer transition-colors"
+      className="px-3 h-[28px] rounded-full text-[length:var(--type-detail-size)] font-medium cursor-pointer transition-colors"
       style={{
         backgroundColor: rightSelected ? 'rgba(245, 125, 146, 0.14)' : 'var(--surface-variant)',
         color: rightSelected ? 'var(--accent-bad)' : 'var(--text-primary)',
@@ -168,7 +168,7 @@ export function ActivityDetailsScreen() {
                     >
                       {allowedCount}
                     </div>
-                    <div className="mt-1.5 inline-flex items-center gap-1.5 max-w-full uppercase text-[11px] tracking-[0.07em]">
+                    <div className="mt-1.5 inline-flex items-center gap-1.5 max-w-full uppercase text-[length:var(--type-caption-size)] tracking-[0.07em]">
                       <span
                         className="size-1.5 rounded-full shrink-0"
                         style={{ backgroundColor: 'var(--accent)' }}
@@ -191,7 +191,7 @@ export function ActivityDetailsScreen() {
                     >
                       {blockedCount}
                     </div>
-                    <div className="mt-1.5 inline-flex items-center gap-1.5 max-w-full uppercase text-[11px] tracking-[0.07em]">
+                    <div className="mt-1.5 inline-flex items-center gap-1.5 max-w-full uppercase text-[length:var(--type-caption-size)] tracking-[0.07em]">
                       <span
                         className="size-1.5 rounded-full shrink-0"
                         style={{ backgroundColor: 'var(--accent-bad)' }}
@@ -227,7 +227,7 @@ export function ActivityDetailsScreen() {
                 />
                 <div
                   className="flex items-center justify-between mt-5"
-                  style={{ fontSize: 11, color: 'var(--text-secondary)', opacity: 0.75 }}
+                  style={{ fontSize: 'var(--type-caption-size)', color: 'var(--text-secondary)', opacity: 0.75 }}
                 >
                   <span>24h</span>
                   <span>18h</span>
@@ -244,7 +244,7 @@ export function ActivityDetailsScreen() {
               <div className="flex items-start justify-between gap-2 flex-wrap">
                 <div className="flex items-start gap-4">
                   <div>
-                    <div className="font-mono-num" style={{ fontSize: 18, color: 'var(--text-primary)' }}>
+                    <div className="font-mono-num" style={{ fontSize: 'var(--type-page-size)', color: 'var(--text-primary)' }}>
                       {topAppsBlocked
                         ? selectedAppEntry
                           ? selectedAppEntry.blockedCount
@@ -257,14 +257,14 @@ export function ActivityDetailsScreen() {
                     </div>
                     <div
                       className="uppercase"
-                      style={{ fontSize: 10, letterSpacing: '0.15em', color: 'var(--text-secondary)', opacity: 0.8 }}
+                      style={{ fontSize: 'var(--type-caption-size)', letterSpacing: '0.15em', color: 'var(--text-secondary)', opacity: 0.8 }}
                     >
                       {topAppsBlocked ? 'blocked' : 'Upload'}
                     </div>
                   </div>
                   {!topAppsBlocked && (
                     <div>
-                      <div className="font-mono-num" style={{ fontSize: 18, color: 'var(--text-primary)' }}>
+                      <div className="font-mono-num" style={{ fontSize: 'var(--type-page-size)', color: 'var(--text-primary)' }}>
                         {formatBytes(
                           selectedAppEntry
                             ? selectedAppEntry.wifiDownload + selectedAppEntry.mobileDownload
@@ -273,7 +273,7 @@ export function ActivityDetailsScreen() {
                       </div>
                       <div
                         className="uppercase"
-                        style={{ fontSize: 10, letterSpacing: '0.15em', color: 'var(--text-secondary)', opacity: 0.8 }}
+                        style={{ fontSize: 'var(--type-caption-size)', letterSpacing: '0.15em', color: 'var(--text-secondary)', opacity: 0.8 }}
                       >
                         Download
                       </div>
@@ -305,7 +305,7 @@ export function ActivityDetailsScreen() {
               <div className="flex items-center justify-between gap-2">
                 <span
                   className="uppercase truncate"
-                  style={{ fontSize: 10, letterSpacing: '0.08em', color: 'var(--text-secondary)', opacity: 0.8 }}
+                  style={{ fontSize: 'var(--type-caption-size)', letterSpacing: '0.08em', color: 'var(--text-secondary)', opacity: 0.8 }}
                 >
                   {selectedAppEntry ? selectedAppEntry.name : 'Last 24 hours'}
                 </span>
@@ -325,7 +325,7 @@ export function ActivityDetailsScreen() {
                     <div className="font-mono-num font-medium" style={{ fontSize: 20, color: 'var(--accent-warning)' }}>
                       ↑ {formatBytes(totalUpload)}
                     </div>
-                    <div className="uppercase" style={{ fontSize: 10, letterSpacing: '0.1em', color: 'var(--text-secondary)' }}>
+                    <div className="uppercase" style={{ fontSize: 'var(--type-caption-size)', letterSpacing: '0.1em', color: 'var(--text-secondary)' }}>
                       Upload
                     </div>
                   </div>
@@ -333,12 +333,12 @@ export function ActivityDetailsScreen() {
                     <div className="font-mono-num font-medium" style={{ fontSize: 20, color: 'var(--accent)' }}>
                       ↓ {formatBytes(totalDownload)}
                     </div>
-                    <div className="uppercase" style={{ fontSize: 10, letterSpacing: '0.1em', color: 'var(--text-secondary)' }}>
+                    <div className="uppercase" style={{ fontSize: 'var(--type-caption-size)', letterSpacing: '0.1em', color: 'var(--text-secondary)' }}>
                       Download
                     </div>
                   </div>
                 </div>
-                <span className="uppercase" style={{ fontSize: 10, letterSpacing: '0.08em', color: 'var(--text-secondary)', opacity: 0.75 }}>
+                <span className="uppercase" style={{ fontSize: 'var(--type-caption-size)', letterSpacing: '0.08em', color: 'var(--text-secondary)', opacity: 0.75 }}>
                   Last 24h
                 </span>
               </div>

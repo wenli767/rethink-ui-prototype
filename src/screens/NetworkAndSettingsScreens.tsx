@@ -62,8 +62,6 @@ export const TunnelSettingsScreen: React.FC = () => {
             title="Stall on network loss"
             description={<>When enabled, Rethink stalls all data when no connectivity is available, like in <em>Airplane Mode.</em></>}
             rowClassName="px-4 py-[15px]"
-            titleStyle={{ fontSize: 17.5 }}
-            descriptionStyle={{ fontSize: 16, lineHeight: 1.3 }}
             textContainerClassName="pr-3"
             trailing={
               <SettingsSwitch
@@ -78,8 +76,6 @@ export const TunnelSettingsScreen: React.FC = () => {
             title="Enable network visibility"
             description="Allow requesting apps to access all available networks. These apps may bypass Rethink's VPN tunnel on-demand. Some audio/video conference apps like Zoom and Meet may require this to function properly."
             rowClassName="px-4 py-[15px]"
-            titleStyle={{ fontSize: 17.5 }}
-            descriptionStyle={{ fontSize: 16, lineHeight: 1.3 }}
             textContainerClassName="pr-3"
             trailing={
               <SettingsSwitch
@@ -94,8 +90,6 @@ export const TunnelSettingsScreen: React.FC = () => {
             title="Do not route Private IPs"
             description="Exclude LAN, loopback, broadcast, and link-local routes from Rethink's VPN tunnel."
             rowClassName="px-4 py-[15px]"
-            titleStyle={{ fontSize: 17.5 }}
-            descriptionStyle={{ fontSize: 16, lineHeight: 1.3 }}
             textContainerClassName="pr-3"
             trailing={
               <SettingsSwitch
@@ -112,8 +106,6 @@ export const TunnelSettingsScreen: React.FC = () => {
             badgeTop
             description="Exclude the Wi-Fi calling IP ranges of your SIM carrier from Rethink's VPN tunnel."
             rowClassName="px-4 py-[15px]"
-            titleStyle={{ fontSize: 17.5 }}
-            descriptionStyle={{ fontSize: 16, lineHeight: 1.3 }}
             textContainerClassName="pr-3"
             trailing={
               <SettingsSwitch
@@ -364,7 +356,7 @@ export const AntiCensorshipScreen: React.FC = () => {
         paddingLeft: 4,
         paddingRight: 4,
         paddingBottom: 10,
-        fontSize: 15,
+        fontSize: 'var(--type-title-size)',
         lineHeight: '20px',
         textTransform: 'uppercase',
         letterSpacing: '0.02em',
@@ -382,7 +374,7 @@ export const AntiCensorshipScreen: React.FC = () => {
         paddingRight: 22,
         paddingTop: 10,
         paddingBottom: 18,
-        fontSize: 14.5,
+        fontSize: 'var(--type-title-size)',
         lineHeight: 1.44,
         color: 'var(--text-secondary)',
       }}
@@ -437,13 +429,13 @@ export const AntiCensorshipScreen: React.FC = () => {
       <span className="min-w-0 flex-1">
         <span
           className="block font-normal"
-          style={{ fontSize: 16.5, lineHeight: '22px', color: 'var(--text-primary)' }}
+          style={{ fontSize: 'var(--type-primary-action-size)', lineHeight: '22px', color: 'var(--text-primary)' }}
         >
           {title}
         </span>
         <span
           className="block mt-1"
-          style={{ fontSize: 14.5, lineHeight: '20px', color: 'var(--text-secondary)' }}
+          style={{ fontSize: 'var(--type-title-size)', lineHeight: '20px', color: 'var(--text-secondary)' }}
         >
           {desc}
         </span>
@@ -1241,7 +1233,7 @@ export const BugReportFilesSheet: React.FC<{ onClose: () => void }> = ({ onClose
               <div className="text-xs font-mono-num" style={{ color: 'var(--text-primary)' }}>
                 {f.name}
               </div>
-              <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+              <div className="text-[length:var(--type-caption-size)]" style={{ color: 'var(--text-secondary)' }}>
                 {f.size} · local sample
               </div>
             </div>

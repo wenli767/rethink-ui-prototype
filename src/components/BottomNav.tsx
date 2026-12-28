@@ -1,24 +1,14 @@
 import React from 'react';
 import type { RootTab } from '../types';
+import { Icon } from './Icon';
 
-const ITEMS: { id: RootTab; label: string }[] = [
-  { id: 'home', label: 'Home' },
-  { id: 'stats', label: 'Stats' },
-  { id: 'rpn', label: 'RPN' },
-  { id: 'configure', label: 'Configure' },
-  { id: 'about', label: 'About' },
+const ITEMS: { id: RootTab; label: string; icon: string }[] = [
+  { id: 'home', label: 'Home', icon: 'ic_home_black_24dp' },
+  { id: 'stats', label: 'Stats', icon: 'ic_statistics' },
+  { id: 'rpn', label: 'RPN', icon: 'ic_rethink_plus_sparkle' },
+  { id: 'configure', label: 'Configure', icon: 'ic_settings' },
+  { id: 'about', label: 'About', icon: 'ic_about' },
 ];
-
-// Outlined navigation glyphs from the owner-approved Home design.
-const NavGlyph = ({ tab }: { tab: RootTab }) => (
-  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
-    {tab === 'home' && <path d="M3 10.5 12 2.5l9 8V21h-6v-6H9v6H3z" />}
-    {tab === 'stats' && <path d="M3 20v-8m9 8V4m9 16V9" />}
-    {tab === 'rpn' && <path d="m12 1.5 3 7.5 7.5 3-7.5 3-3 7.5-3-7.5-7.5-3L9 9z" />}
-    {tab === 'configure' && <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="2.6" /></>}
-    {tab === 'about' && <><circle cx="12" cy="12" r="9" /><path d="M12 10.5v6M12 7.5h.01" /></>}
-  </svg>
-);
 
 export const BottomNav: React.FC<{
   selected: RootTab;
@@ -57,15 +47,11 @@ export const BottomNav: React.FC<{
               color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
             }}
           >
-            <NavGlyph tab={item.id} />
+            <Icon name={item.icon} size={26} />
           </div>
           <span
-            className="truncate max-w-full px-0.5"
+            className="type-label truncate max-w-full px-0.5"
             style={{
-              fontSize: 12,
-              fontWeight: 400,
-              letterSpacing: '0',
-              lineHeight: '14px',
               color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
             }}
           >

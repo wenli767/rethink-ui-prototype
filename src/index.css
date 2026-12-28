@@ -117,6 +117,49 @@
   --card-shadow: none;
 }
 
+
+/* Shared Material-informed type roles. Sizes are rem so the simulator's
+   accessibility text scale applies to each role. */
+:root {
+  --type-brand-size: 1.375rem;
+  --type-brand-leading: 1.75rem;
+  --type-page-size: 1.125rem;
+  --type-page-leading: 1.625rem;
+  --type-primary-action-size: 1rem;
+  --type-primary-action-leading: 1.5rem;
+  --type-title-size: .875rem;
+  --type-title-leading: 1.25rem;
+  --type-row-size: .8125rem;
+  --type-row-leading: .9375rem;
+  --type-detail-size: .75rem;
+  --type-detail-leading: 1rem;
+  --type-caption-size: .6875rem;
+  --type-caption-leading: 1rem;
+  --type-regular: 400;
+  --type-medium: 500;
+  --type-semibold: 600;
+}
+
+@theme inline {
+  --text-xs: var(--type-detail-size);
+  --text-xs--line-height: var(--type-detail-leading);
+  --text-sm: var(--type-title-size);
+  --text-sm--line-height: var(--type-title-leading);
+  --text-base: var(--type-primary-action-size);
+  --text-base--line-height: var(--type-primary-action-leading);
+  --text-lg: var(--type-page-size);
+  --text-lg--line-height: var(--type-page-leading);
+}
+
+@layer components {
+  .type-page { font-size: var(--type-page-size); line-height: var(--type-page-leading); font-weight: var(--type-medium); }
+  .type-section { font-size: var(--type-title-size); line-height: var(--type-title-leading); font-weight: var(--type-medium); }
+  .type-row { font-size: var(--type-row-size); line-height: var(--type-row-leading); font-weight: var(--type-regular); }
+  .type-detail { font-size: var(--type-detail-size); line-height: var(--type-detail-leading); font-weight: var(--type-regular); }
+  .type-label { font-size: var(--type-detail-size); line-height: var(--type-detail-leading); font-weight: var(--type-medium); }
+  .type-caption { font-size: var(--type-caption-size); line-height: var(--type-caption-leading); font-weight: var(--type-regular); }
+}
+
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;

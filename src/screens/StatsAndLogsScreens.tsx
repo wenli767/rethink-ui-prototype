@@ -212,7 +212,7 @@ const StatsInsightDonut: React.FC<{
       </svg>
       <span
         className="absolute font-mono-num text-center truncate px-2"
-        style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-primary)', maxWidth: size - ring * 2 }}
+        style={{ fontSize: 'var(--type-caption-size)', fontWeight: 500, color: 'var(--text-primary)', maxWidth: size - ring * 2 }}
       >
         {totalLabel}
       </span>
@@ -471,7 +471,7 @@ export const SummaryStatsScreen: React.FC = () => {
             <div
               className="truncate"
               style={{
-                fontSize: 12,
+                fontSize: 'var(--type-detail-size)',
                 marginTop: 2,
                 color: 'var(--text-secondary)',
               }}
@@ -590,7 +590,7 @@ export const SummaryStatsScreen: React.FC = () => {
                     borderLeft: idx > 0 ? '1px solid var(--border-subtle)' : 'none',
                     backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
                     color: active ? 'var(--text-on-primary)' : 'var(--text-primary)',
-                    fontSize: 13,
+                    fontSize: 'var(--type-row-size)',
                     fontWeight: active ? 600 : 500,
                   }}
                 >
@@ -636,13 +636,13 @@ export const SummaryStatsScreen: React.FC = () => {
                   <div className="flex-1 min-w-0 flex flex-col items-center justify-center">
                     <div
                       className="font-mono-num font-bold truncate"
-                      style={{ fontSize: 16, color: 'var(--text-primary)' }}
+                      style={{ fontSize: 'var(--type-primary-action-size)', color: 'var(--text-primary)' }}
                     >
                       {col.value}
                     </div>
                     <div
                       className="truncate"
-                      style={{ marginTop: 2, fontSize: 11, color: 'var(--text-secondary)' }}
+                      style={{ marginTop: 2, fontSize: 'var(--type-caption-size)', color: 'var(--text-secondary)' }}
                     >
                       {col.label}
                     </div>
@@ -686,7 +686,7 @@ export const SummaryStatsScreen: React.FC = () => {
                       opacity: row.opacity,
                     }}
                   />
-                  <span style={{ fontSize: 13.5, color: 'var(--text-primary)' }}>
+                  <span style={{ fontSize: 'var(--type-row-size)', color: 'var(--text-primary)' }}>
                     {row.label}: {row.value}
                   </span>
                 </div>
@@ -719,7 +719,7 @@ export const SummaryStatsScreen: React.FC = () => {
               >
                 <div
                   className="flex-1 min-w-0 font-medium truncate"
-                  style={{ fontSize: 16, color: 'var(--text-primary)' }}
+                  style={{ fontSize: 'var(--type-primary-action-size)', color: 'var(--text-primary)' }}
                 >
                   {SECTION_TITLES[sectionId]}
                 </div>
@@ -869,7 +869,7 @@ export const SummaryStatsScreen: React.FC = () => {
                       <span
                         className="flex-1 min-w-0 truncate"
                         style={{
-                          fontSize: 13.5,
+                          fontSize: 'var(--type-row-size)',
                           color: item.blocked ? 'var(--accent-bad)' : 'var(--text-primary)',
                         }}
                       >
@@ -877,7 +877,7 @@ export const SummaryStatsScreen: React.FC = () => {
                       </span>
                       <span
                         className="font-mono-num shrink-0"
-                        style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}
+                        style={{ fontSize: 'var(--type-detail-size)', color: 'var(--text-secondary)' }}
                       >
                         {item.metricText}
                       </span>
@@ -978,7 +978,7 @@ export const SummaryStatsFilterSheet: React.FC<{ onClose: () => void }> = ({ onC
           </span>
           <span
             className="flex-1 font-medium"
-            style={{ paddingLeft: 8, fontSize: 16, color: 'var(--text-primary)' }}
+            style={{ paddingLeft: 8, fontSize: 'var(--type-primary-action-size)', color: 'var(--text-primary)' }}
           >
             Filter sections
           </span>
@@ -1239,7 +1239,7 @@ export const NetworkLogsScreen: React.FC<{
                 type="button"
                 aria-pressed={active}
                 onClick={() => setTab(t.id)}
-                className="flex-1 py-3.5 text-[15px] font-medium cursor-pointer relative"
+                className="flex-1 py-3.5 text-[length:var(--type-title-size)] font-medium cursor-pointer relative"
                 style={{ color: active ? 'var(--accent)' : 'var(--text-secondary)' }}
               >
                 {t.label}
@@ -1283,7 +1283,7 @@ export const NetworkLogsScreen: React.FC<{
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search apps, IPs, domains"
-            className="flex-1 min-w-0 bg-transparent text-[15px] outline-none"
+            className="flex-1 min-w-0 bg-transparent text-[length:var(--type-title-size)] outline-none"
             style={{ color: 'var(--text-primary)' }}
           />
           {search && (
@@ -1335,7 +1335,7 @@ export const NetworkLogsScreen: React.FC<{
                 onClick={() => setDecisionFilter(d)}
               />
             ))}
-            <span aria-hidden="true" className="mx-1 text-[11px]" style={{ color: 'var(--border)' }}>|</span>
+            <span aria-hidden="true" className="mx-1 text-[length:var(--type-caption-size)]" style={{ color: 'var(--border)' }}>|</span>
             <SegmentedChip
               label="Rethink"
               selected={tab === 'rethink'}
@@ -1392,7 +1392,7 @@ export const NetworkLogsScreen: React.FC<{
           <div className="flex flex-col">
             <div className="sticky top-1.5 z-10 h-0 flex justify-center pointer-events-none">
               <span
-                className="px-3.5 py-1 rounded-full text-[12px] font-medium h-fit"
+                className="px-3.5 py-1 rounded-full text-[length:var(--type-detail-size)] font-medium h-fit"
                 style={{
                   backgroundColor: 'var(--surface-container)',
                   border: '1px solid var(--border-subtle)',
@@ -1431,36 +1431,36 @@ export const NetworkLogsScreen: React.FC<{
                   />
                   <div className="min-w-0 flex-1">
                     <div
-                      className="text-[13px] font-light truncate"
+                      className="text-[length:var(--type-row-size)] font-light truncate"
                       style={{ color: 'var(--text-secondary)' }}
                     >
                       {app?.name ?? `App ${evt.app}`}
                     </div>
                     <div
-                      className="text-[14.5px] font-mono-num font-normal truncate mt-0.5"
+                      className="text-[length:var(--type-title-size)] font-mono-num font-normal truncate mt-0.5"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {evt.ip}
                     </div>
                     <div
-                      className="text-[12px] truncate"
+                      className="text-[length:var(--type-detail-size)] truncate"
                       style={{ color: 'var(--text-secondary)', opacity: 0.72 }}
                     >
                       {evt.host}
                     </div>
                     <div
-                      className="text-[12px] truncate mt-1 font-mono-num"
+                      className="text-[length:var(--type-detail-size)] truncate mt-1 font-mono-num"
                       style={{ color: 'var(--text-secondary)' }}
                     >
                       {formatBytes(evt.upload)}{' '}
-                      <span style={{ color: 'var(--accent-bad)', fontSize: 10 }}>▲</span> /{' '}
+                      <span style={{ color: 'var(--accent-bad)', fontSize: 'var(--type-caption-size)' }}>▲</span> /{' '}
                       {formatBytes(evt.download)}{' '}
-                      <span style={{ color: 'var(--accent-bad)', fontSize: 10 }}>▼</span>
+                      <span style={{ color: 'var(--accent-bad)', fontSize: 'var(--type-caption-size)' }}>▼</span>
                     </div>
                   </div>
                   <div className="grid grid-cols-[60px_34px] gap-x-1 gap-y-1.5 items-center shrink-0">
                     <span
-                      className="text-[11px] font-bold text-center"
+                      className="text-[length:var(--type-caption-size)] font-bold text-center"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {protocol}
@@ -1469,7 +1469,7 @@ export const NetworkLogsScreen: React.FC<{
                       <CountryFlagBadge code={countryCode} size={20} rounded="rect" />
                     </span>
                     <span
-                      className="text-[11px] font-mono-num text-center"
+                      className="text-[length:var(--type-caption-size)] font-mono-num text-center"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {clock}
@@ -1537,7 +1537,7 @@ export const ConnTrackerScreen: React.FC<{ eventId: string }> = ({ eventId }) =>
             </div>
           </div>
           <span
-            className="px-2 py-1 rounded-full text-[11px] font-semibold"
+            className="px-2 py-1 rounded-full text-[length:var(--type-caption-size)] font-semibold"
             style={{
               backgroundColor: evt.decision === 'blocked' ? 'var(--chip-negative-bg)' : 'var(--chip-positive-bg)',
               color: evt.decision === 'blocked' ? 'var(--accent-bad)' : 'var(--accent-good)',
@@ -1644,7 +1644,7 @@ export const ConsoleLogsScreen: React.FC = () => {
           </button>
         }
       />
-      <div className="rethink-scroll p-3 font-mono-num text-[11px] space-y-1.5">
+      <div className="rethink-scroll p-3 font-mono-num text-[length:var(--type-caption-size)] space-y-1.5">
         {state.consoleLogs.map((entry) => (
           <div
             key={entry.id}
@@ -1691,7 +1691,7 @@ export const EventsScreen: React.FC = () => {
                   <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
                     {ev.message}
                   </span>
-                  <span className="text-[11px] shrink-0" style={{ color: 'var(--text-secondary)' }}>
+                  <span className="text-[length:var(--type-caption-size)] shrink-0" style={{ color: 'var(--text-secondary)' }}>
                     {ev.time}
                   </span>
                 </div>

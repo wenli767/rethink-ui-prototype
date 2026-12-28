@@ -69,7 +69,7 @@ export const HomeModeSheet: React.FC<{ onClose: () => void }> = ({ onClose }) =>
       <div className="relative flex items-center justify-center mb-4 pt-1">
         <div
           className="font-medium text-center"
-          style={{ fontSize: 18, color: 'var(--text-secondary)' }}
+          style={{ fontSize: 'var(--type-page-size)', color: 'var(--text-secondary)' }}
         >
           Choose mode
         </div>
@@ -145,10 +145,10 @@ export const HomeModeSheet: React.FC<{ onClose: () => void }> = ({ onClose }) =>
                 <Icon name={m.icon} size={22} />
               </span>
               <div className="min-w-0 flex-1 max-w-[245px]">
-                <div className="text-[16px] font-medium" style={{ color: 'var(--text-primary)' }}>
+                <div className="text-[length:var(--type-primary-action-size)] font-medium" style={{ color: 'var(--text-primary)' }}>
                   {m.title}
                 </div>
-                <div className="text-[13px] mt-0.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                <div className="text-[length:var(--type-row-size)] mt-0.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
                   {m.desc}
                 </div>
               </div>
@@ -401,7 +401,7 @@ export const FirewallAssistScreen: React.FC<{ initialTab?: 'apps' | 'domains' }>
             <button
               type="button"
               onClick={() => setTab('apps')}
-              className="flex-1 rounded-full py-2 text-[14px] font-medium cursor-pointer transition-colors"
+              className="flex-1 rounded-full py-2 text-[length:var(--type-title-size)] font-medium cursor-pointer transition-colors"
               style={{
                 backgroundColor: tab === 'apps' ? 'var(--accent)' : 'transparent',
                 color: tab === 'apps' ? 'var(--text-on-primary)' : 'var(--text-primary)',
@@ -412,7 +412,7 @@ export const FirewallAssistScreen: React.FC<{ initialTab?: 'apps' | 'domains' }>
             <button
               type="button"
               onClick={() => setTab('domains')}
-              className="flex-1 rounded-full py-2 text-[14px] font-medium cursor-pointer transition-colors"
+              className="flex-1 rounded-full py-2 text-[length:var(--type-title-size)] font-medium cursor-pointer transition-colors"
               style={{
                 backgroundColor: tab === 'domains' ? 'var(--accent)' : 'transparent',
                 color: tab === 'domains' ? 'var(--text-on-primary)' : 'var(--text-primary)',
@@ -440,7 +440,7 @@ export const FirewallAssistScreen: React.FC<{ initialTab?: 'apps' | 'domains' }>
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Filter domains or apps"
-                  className="flex-1 bg-transparent text-[14px] outline-none"
+                  className="flex-1 bg-transparent text-[length:var(--type-title-size)] outline-none"
                   style={{ color: 'var(--text-primary)' }}
                 />
               </div>
@@ -460,17 +460,17 @@ export const FirewallAssistScreen: React.FC<{ initialTab?: 'apps' | 'domains' }>
                   >
                     <AppIconBadge name={item.name} appId={item.appId} size={36} rounded="circle" />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[14.5px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                      <div className="text-[length:var(--type-title-size)] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
                         {item.name}
                       </div>
-                      <div className="text-[12px] truncate mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                      <div className="text-[length:var(--type-detail-size)] truncate mt-0.5" style={{ color: 'var(--text-secondary)' }}>
                         {item.count} blocked · {formatBlockSource(item.hasDns, item.hasFirewall, item.reason)} · {formatRelTime(item.minutesAgo)}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => toggleAllow(item.appId)}
-                      className="px-3.5 py-2 rounded-full text-[12px] font-medium cursor-pointer shrink-0 active:opacity-80"
+                      className="px-3.5 py-2 rounded-full text-[length:var(--type-detail-size)] font-medium cursor-pointer shrink-0 active:opacity-80"
                       style={{
                         backgroundColor: 'var(--chip-positive-bg)',
                         color: 'var(--chip-positive-text)',
@@ -512,14 +512,14 @@ export const FirewallAssistScreen: React.FC<{ initialTab?: 'apps' | 'domains' }>
                       <AppIconBadge name={item.appName} appId={item.appId} size={36} rounded="circle" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="text-[14.5px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                      <div className="text-[length:var(--type-title-size)] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
                         {item.host}
                       </div>
-                      <div className="text-[12px] truncate mt-0.5" style={{ color: 'var(--accent)' }}>
+                      <div className="text-[length:var(--type-detail-size)] truncate mt-0.5" style={{ color: 'var(--accent)' }}>
                         {appAttribution}
                       </div>
                       <div
-                        className="text-[12px] truncate mt-0.5"
+                        className="text-[length:var(--type-detail-size)] truncate mt-0.5"
                         style={{ color: trusted ? 'var(--accent-good)' : 'var(--text-secondary)' }}
                       >
                         {trusted
@@ -530,7 +530,7 @@ export const FirewallAssistScreen: React.FC<{ initialTab?: 'apps' | 'domains' }>
                     <button
                       type="button"
                       onClick={() => trust(item.appId, item.host)}
-                      className="px-4 py-2 rounded-full text-[12px] font-medium cursor-pointer shrink-0 active:opacity-80"
+                      className="px-4 py-2 rounded-full text-[length:var(--type-detail-size)] font-medium cursor-pointer shrink-0 active:opacity-80"
                       style={{
                         backgroundColor: 'var(--chip-positive-bg)',
                         color: 'var(--chip-positive-text)',
@@ -635,7 +635,7 @@ export const LogIntervalScreen: React.FC<{
               key={seg.id}
               type="button"
               aria-pressed={active} onClick={() => { setWindowMode(seg.id); setExpandedApp(null); }}
-              className="flex-1 py-2 text-[13px] font-semibold cursor-pointer transition-colors"
+              className="flex-1 py-2 text-[length:var(--type-row-size)] font-semibold cursor-pointer transition-colors"
               style={{
                 borderLeft: idx > 0 ? '1px solid color-mix(in srgb, var(--accent) 30%, transparent)' : 'none',
                 backgroundColor: active ? 'var(--accent)' : 'transparent',
@@ -666,7 +666,7 @@ export const LogIntervalScreen: React.FC<{
           <div className="font-mono-num text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
             {allowedTotal}
           </div>
-          <div className="text-[11px] uppercase tracking-wider mt-0.5" style={{ color: decisionFilter === 'allowed' ? 'var(--accent)' : 'var(--text-secondary)' }}>
+          <div className="text-[length:var(--type-caption-size)] uppercase tracking-wider mt-0.5" style={{ color: decisionFilter === 'allowed' ? 'var(--accent)' : 'var(--text-secondary)' }}>
             Allowed
           </div>
         </button>
@@ -686,7 +686,7 @@ export const LogIntervalScreen: React.FC<{
           <div className="font-mono-num text-xl font-bold" style={{ color: 'var(--accent-bad)' }}>
             {blockedTotal}
           </div>
-          <div className="text-[11px] uppercase tracking-wider mt-0.5" style={{ color: decisionFilter === 'blocked' ? 'var(--accent-bad)' : 'var(--text-secondary)' }}>
+          <div className="text-[length:var(--type-caption-size)] uppercase tracking-wider mt-0.5" style={{ color: decisionFilter === 'blocked' ? 'var(--accent-bad)' : 'var(--text-secondary)' }}>
             Blocked
           </div>
         </button>
@@ -710,15 +710,15 @@ export const LogIntervalScreen: React.FC<{
                 >
                   <AppIconBadge name={group.name} appId={group.appId} size={36} rounded="squircle" />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-normal truncate" style={{ color: 'var(--text-primary)' }}>
+                    <div className="text-[length:var(--type-title-size)] font-normal truncate" style={{ color: 'var(--text-primary)' }}>
                       {group.name}
                     </div>
-                    <div className="text-[12px] leading-tight mt-1" style={{ color: 'var(--text-secondary)' }}>
+                    <div className="text-[length:var(--type-detail-size)] leading-tight mt-1" style={{ color: 'var(--text-secondary)' }}>
                       {group.count} connections
                     </div>
                   </div>
                   <span
-                    className="text-[13.5px] font-bold font-mono-num shrink-0"
+                    className="text-[length:var(--type-row-size)] font-bold font-mono-num shrink-0"
                     style={{ color: group.blocked > group.allowed ? 'var(--accent-bad)' : 'var(--accent)' }}
                   >
                     {group.count}
@@ -765,7 +765,7 @@ export const LogIntervalScreen: React.FC<{
                           type="button"
                           aria-label={`Inspect ${evt.host}`}
                           onClick={() => pushRoute({ name: 'connTracker', eventId: evt.id })}
-                          className="shrink-0 px-2 py-1 rounded-full text-[11px] font-medium cursor-pointer"
+                          className="shrink-0 px-2 py-1 rounded-full text-[length:var(--type-caption-size)] font-medium cursor-pointer"
                           style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--accent)' }}
                         >
                           Details

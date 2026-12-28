@@ -106,7 +106,7 @@ export const HomeScreen: React.FC = () => {
     const suffix = types.length === 1 ? types[0] : types.length === 2
       ? types.map(type => type === 'WIREGUARD' ? 'WG' : type).join(' + ')
       : 'PROXIES';
-    return { text: `${base} · ${suffix}`, detail: `${base} WITH ${types.join(', ')}` };
+    return { text: `${base} ${base === 'PROTECTED' ? 'BY' : 'WITH'} ${suffix}`, detail: `${base} WITH ${types.join(', ')}` };
   }, [running, state.service, state.mode, state.rpnActive, proxyHealth]);
 
   const handleDnsCardClick = () => {
@@ -212,14 +212,14 @@ export const HomeScreen: React.FC = () => {
 
 
 
+  const uptime = running ? formatUptime(state.uptimeSeconds) : state.service === 'paused' ? 'paused' : '';
+
   const dnsCard = (
     <button type="button" className="home-dns" onClick={handleDnsCardClick}>
-      <span className="home-dns-name">{dnsActive ? resolverObj?.name ?? 'DNS' : 'DNS · off'}</span>
-      {dnsActive && (
-        <span className="home-dns-status">
-          {dnsStatusText}
-        </span>
-      )}
+      <span className="home-dns-content">
+        <span className="home-dns-name">{dnsActive ? resolverObj?.name ?? 'DNS' : 'DNS · off'}</span>
+        {dnsActive && <span className="home-dns-status">{dnsStatusText}</span>}
+      </span>
     </button>
   );
 
@@ -340,12 +340,13 @@ export const HomeScreen: React.FC = () => {
           </button>
           <span
             className="home-uptime select-none"
+            aria-label={uptime || undefined}
             onPointerDown={startUptimeHold}
             onPointerUp={endUptimeHold}
             onPointerLeave={endUptimeHold}
             onPointerCancel={endUptimeHold}
           >
-            {running ? formatUptime(state.uptimeSeconds) : state.service === 'paused' ? 'paused' : ''}
+            {uptime.split(' ').filter(Boolean).map((part, index) => <span key={index}>{part}</span>)}
           </span>
         </header>
 
@@ -434,7 +435,7 @@ export const HomeScreen: React.FC = () => {
                   : 'none',
               }}
             >
-              <span>{running ? 'STOP' : 'START'}</span>
+              <span>{running ? 'Stop' : 'Start'}</span>
               <AnimatedStartBorder active={!running} />
             </span>
           </button>

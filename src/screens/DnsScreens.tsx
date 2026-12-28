@@ -30,7 +30,7 @@ const DnsHeading: React.FC<{ children: React.ReactNode }> = ({ children }) => (
       paddingLeft: 60,
       paddingTop: 20,
       paddingBottom: 21,
-      fontSize: 16,
+      fontSize: 'var(--type-primary-action-size)',
       color: 'var(--accent)',
     }}
   >
@@ -89,7 +89,7 @@ const DnsChoiceRow: React.FC<{
       </span>
       <span
         className="flex-1 truncate"
-        style={{ fontSize: 16, color: 'var(--text-primary)' }}
+        style={{ fontSize: 'var(--type-primary-action-size)', color: 'var(--text-primary)' }}
       >
         {label}
       </span>
@@ -165,21 +165,21 @@ const DnsSettingRow: React.FC<{
       <div className="min-w-0 flex-1 pr-2">
         <div
           className="leading-tight font-medium"
-          style={{ fontSize: 16, color: 'var(--text-primary)' }}
+          style={{ fontSize: 'var(--type-primary-action-size)', color: 'var(--text-primary)' }}
         >
           {title}
         </div>
         {statusText && (
           <div
             className="leading-tight font-medium"
-            style={{ marginTop: 4, fontSize: 16, color: statusColor ?? 'var(--accent)' }}
+            style={{ marginTop: 4, fontSize: 'var(--type-primary-action-size)', color: statusColor ?? 'var(--accent)' }}
           >
             {statusText}
           </div>
         )}
         <div
           className="leading-snug"
-          style={{ marginTop: 4, fontSize: 16, color: 'var(--text-secondary)' }}
+          style={{ marginTop: 4, fontSize: 'var(--type-primary-action-size)', color: 'var(--text-secondary)' }}
         >
           {description}
         </div>
@@ -326,7 +326,7 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
         </button>
         <div
           className="flex-1 font-medium"
-          style={{ padding: 5, fontSize: 16, color: 'var(--accent)' }}
+          style={{ padding: 5, fontSize: 'var(--type-primary-action-size)', color: 'var(--accent)' }}
         >
           Global
         </div>
@@ -374,8 +374,8 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
               color: 'var(--text-primary)',
             }}
           >
-            <div style={{ fontSize: 16, fontWeight: 500 }}>Automation active</div>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
+            <div style={{ fontSize: 'var(--type-primary-action-size)', fontWeight: 500 }}>Automation active</div>
+            <div style={{ fontSize: 'var(--type-row-size)', color: 'var(--text-secondary)', marginTop: 4 }}>
               DNS mode may be overridden by scheduled or network automation rules. Tap to manage.
             </div>
           </div>
@@ -416,13 +416,13 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
           >
             <span
               className="flex-1 truncate"
-              style={{ padding: 5, fontSize: 14, color: 'var(--text-primary)' }}
+              style={{ padding: 5, fontSize: 'var(--type-title-size)', color: 'var(--text-primary)' }}
             >
               {statusTitle === 'Connected' ? statusSubtitle : statusTitle}
             </span>
             <span
               className="flex-1 truncate text-right"
-              style={{ padding: 5, fontSize: 14, color: 'var(--text-primary)' }}
+              style={{ padding: 5, fontSize: 'var(--type-title-size)', color: 'var(--text-primary)' }}
             >
               {activeResolver?.type === 'Rethink' || activeResolver?.type === 'DoH' ? 'DNS over HTTPS' : activeResolver?.type}
             </span>
@@ -612,7 +612,7 @@ export const DnsDetailScreen: React.FC<{ initialTab?: 'configure' | 'providers' 
                   className="w-full flex items-center justify-between px-3 py-3.5 rounded-xl text-left cursor-pointer active:opacity-75"
                   style={{ backgroundColor: selected ? 'var(--surface-variant)' : 'transparent' }}
                 >
-                  <span className="text-[15px] font-medium" style={{ color: 'var(--text-primary)' }}>
+                  <span className="text-[length:var(--type-title-size)] font-medium" style={{ color: 'var(--text-primary)' }}>
                     {option}
                   </span>
                   <span
@@ -735,7 +735,7 @@ export const DnsProtocolGridScreen: React.FC = () => {
                     className="w-full text-center truncate"
                     style={{
                       marginTop: 8,
-                      fontSize: 17,
+                      fontSize: 'var(--type-primary-action-size)',
                       fontWeight: 500,
                       color: 'var(--text-primary)',
                     }}
@@ -746,7 +746,7 @@ export const DnsProtocolGridScreen: React.FC = () => {
                     className="w-full text-center leading-tight line-clamp-2"
                     style={{
                       marginTop: 4,
-                      fontSize: 13,
+                      fontSize: 'var(--type-row-size)',
                       color: 'var(--text-secondary)',
                     }}
                   >
@@ -785,7 +785,7 @@ export const DnsProtocolGridScreen: React.FC = () => {
                 className="rounded-full shrink-0"
                 style={{ width: 10, height: 10, backgroundColor: entry.color }}
               />
-              <span style={{ fontSize: 12, color: 'var(--text-primary)' }}>{entry.label}</span>
+              <span style={{ fontSize: 'var(--type-detail-size)', color: 'var(--text-primary)' }}>{entry.label}</span>
             </div>
           ))}
         </div>
@@ -849,7 +849,7 @@ export const DnsProviderListScreen: React.FC<{ dnsType: string }> = ({ dnsType }
             >
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-medium">{r.name}</div>
-                <div className="text-[11px] font-mono-num truncate" style={{ color: 'var(--text-secondary)' }}>
+                <div className="text-[length:var(--type-caption-size)] font-mono-num truncate" style={{ color: 'var(--text-secondary)' }}>
                   {r.address ?? 'default'}
                 </div>
               </div>
@@ -1062,7 +1062,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
           <button
             type="button"
             onClick={() => setMode('simple')}
-            className="flex-1 py-2.5 text-[14px] font-medium cursor-pointer transition-colors"
+            className="flex-1 py-2.5 text-[length:var(--type-title-size)] font-medium cursor-pointer transition-colors"
             style={{
               backgroundColor: mode === 'simple' ? 'var(--accent)' : 'transparent',
               color: mode === 'simple' ? 'var(--text-on-primary)' : 'var(--text-primary)',
@@ -1073,7 +1073,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
           <button
             type="button"
             onClick={() => setMode('advanced')}
-            className="flex-1 py-2.5 text-[14px] font-medium cursor-pointer transition-colors"
+            className="flex-1 py-2.5 text-[length:var(--type-title-size)] font-medium cursor-pointer transition-colors"
             style={{
               backgroundColor: mode === 'advanced' ? 'var(--accent)' : 'transparent',
               color: mode === 'advanced' ? 'var(--text-on-primary)' : 'var(--text-primary)',
@@ -1097,7 +1097,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
               </div>
               <div
                 className="text-center px-4 mb-4 leading-snug"
-                style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}
+                style={{ fontSize: 'var(--type-row-size)', color: 'var(--text-secondary)', marginTop: 4 }}
               >
                 {group.subtitle}
               </div>
@@ -1124,10 +1124,10 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
                         style={{ width: 6, backgroundColor: item.strip, opacity: checked || item.id === 'shorteners' ? 1 : 0.17 }}
                       />
                       <div className="min-w-0 pr-3">
-                        <div className="text-[16px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                        <div className="text-[length:var(--type-primary-action-size)] font-semibold" style={{ color: 'var(--text-primary)' }}>
                           {item.label}
                         </div>
-                        <div className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>
+                        <div className="text-[length:var(--type-row-size)] mt-1" style={{ color: 'var(--text-secondary)' }}>
                           {item.count}
                         </div>
                       </div>
@@ -1137,7 +1137,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
                           border: `2px solid ${checked ? 'var(--accent)' : 'var(--text-secondary)'}`,
                           backgroundColor: checked ? 'var(--accent)' : 'transparent',
                           color: 'var(--text-on-primary)',
-                          fontSize: 13,
+                          fontSize: 'var(--type-row-size)',
                           fontWeight: 700,
                         }}
                       >
@@ -1172,8 +1172,8 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
                     className="min-w-0 flex-1 pr-3 cursor-pointer"
                     onClick={() => toggleList(bl.id)}
                   >
-                    <div className="text-[15px] font-semibold truncate">{bl.name}</div>
-                    <div className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>
+                    <div className="text-[length:var(--type-title-size)] font-semibold truncate">{bl.name}</div>
+                    <div className="text-[length:var(--type-detail-size)] mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>
                       {bl.description}
                     </div>
                   </div>
@@ -1186,7 +1186,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
                       border: `2px solid ${checked ? 'var(--accent)' : 'var(--text-secondary)'}`,
                       backgroundColor: checked ? 'var(--accent)' : 'transparent',
                       color: 'var(--text-on-primary)',
-                      fontSize: 13,
+                      fontSize: 'var(--type-row-size)',
                       fontWeight: 700,
                     }}
                   >
@@ -1211,7 +1211,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
         <button
           type="button"
           onClick={() => (changed ? confirmBack() : popRoute())}
-          className="flex-1 h-full text-[15px] font-medium cursor-pointer active:opacity-75"
+          className="flex-1 h-full text-[length:var(--type-title-size)] font-medium cursor-pointer active:opacity-75"
           style={{ color: 'var(--text-primary)' }}
         >
           Discard
@@ -1219,7 +1219,7 @@ export const BlocklistsScreen: React.FC<{ initialSource?: 'local' | 'remote' }> 
         <button
           type="button"
           onClick={() => apply()}
-          className="flex-1 h-full text-[15px] font-semibold cursor-pointer active:opacity-75"
+          className="flex-1 h-full text-[length:var(--type-title-size)] font-semibold cursor-pointer active:opacity-75"
           style={{ color: 'var(--accent)' }}
         >
           Apply ({initialSource === 'remote' ? 'RDNS Plus' : 'On-device'})

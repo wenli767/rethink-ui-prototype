@@ -48,7 +48,7 @@ export const DemoDrawer: React.FC = () => {
             <div className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
               Simulation Controls
             </div>
-            <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+            <div className="text-[length:var(--type-caption-size)]" style={{ color: 'var(--text-secondary)' }}>
               Alt+D · Ctrl+Shift+D · Hold uptime 1s
             </div>
           </div>
@@ -56,7 +56,7 @@ export const DemoDrawer: React.FC = () => {
             <button
               type="button"
               onClick={resetApp}
-              className="px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer"
+              className="px-2.5 py-1 rounded-full text-[length:var(--type-caption-size)] font-medium cursor-pointer"
               style={{ backgroundColor: 'var(--chip-negative-bg)', color: 'var(--accent-bad)' }}
             >
               Reset
@@ -79,7 +79,7 @@ export const DemoDrawer: React.FC = () => {
           </div>
           {/* Active scenario + quick lookup simulator */}
           <div className="space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
+            <div className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
               Active: {state.scenarioName}
             </div>
             <button
@@ -95,7 +95,7 @@ export const DemoDrawer: React.FC = () => {
 
           {/* Scenarios grid */}
           <div className="space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+            <div className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
               Scenarios ({SCENARIO_NAMES.length})
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -109,7 +109,7 @@ export const DemoDrawer: React.FC = () => {
                       loadScenario(name);
                       setDemoOpen(false);
                     }}
-                    className="px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer"
+                    className="px-2.5 py-1 rounded-full text-[length:var(--type-caption-size)] font-medium cursor-pointer"
                     style={{
                       backgroundColor: active ? 'var(--accent)' : 'var(--surface-variant)',
                       color: active ? 'var(--text-on-primary)' : 'var(--text-primary)',
@@ -137,7 +137,7 @@ export const DemoDrawer: React.FC = () => {
 
           {/* Appearance */}
           <div className="space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+            <div className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
               Appearance
             </div>
             <div className="flex gap-1.5">
@@ -164,7 +164,7 @@ export const DemoDrawer: React.FC = () => {
 
           {/* Health & Network State */}
           <div className="space-y-2.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+            <div className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
               Network &amp; Health
             </div>
             <div className="flex items-center justify-between text-xs">
@@ -216,7 +216,7 @@ export const DemoDrawer: React.FC = () => {
 
           {/* Flags */}
           <div className="space-y-2.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+            <div className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
               System Flags
             </div>
             {(

@@ -846,7 +846,7 @@ export const OrbotScreen: React.FC = () => {
                 style={{ backgroundColor: selected ? 'var(--surface-variant)' : 'transparent' }}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px]" style={{ color: 'var(--text-primary)' }}>
+                  <span className="block text-[length:var(--type-title-size)]" style={{ color: 'var(--text-primary)' }}>
                     {option.title}
                   </span>
                   <span className="block text-xs mt-0.5 opacity-75" style={{ color: 'var(--text-secondary)' }}>
@@ -1257,7 +1257,7 @@ export const WgMainScreen: React.FC = () => {
                       </span>
                       {profile.lockdown && (
                         <span
-                          className="text-[10px] px-1.5 py-0.5 rounded font-medium"
+                          className="text-[length:var(--type-caption-size)] px-1.5 py-0.5 rounded font-medium"
                           style={{ backgroundColor: 'var(--chip-negative-bg)', color: 'var(--accent-bad)' }}
                         >
                           LOCKDOWN

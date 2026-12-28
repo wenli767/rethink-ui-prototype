@@ -1,6 +1,10 @@
 # Rethink UI · current handoff
 
-**Next — Owner handset review of the Android-aligned Home typography:** [live Pages preview](https://wenli767.github.io/rethink-ui-prototype/) · [generated standalone HTML](rethink-standalone.html) · [GitHub Actions run #51](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52285625728). Typography checks, full Chromium suite, standalone synchronization and Pages publication all passed; visual acceptance remains with the owner.
+**Next — Reviewer verifies the typography and Home layout update when GitHub Actions completes.**
+
+## Shared typography and Home layout · 2026-12-28 · Pending verification
+
+The approved 340 px Home layout is implemented in source. The Universal rules and proxy headings share the same top inset and type role. The Apps fraction uses heading size, and the compact app row centers both lines within its icon. Home restores the original navigation glyphs, the unified Activity card, neutral selection fills, matching RPN accents, and the approved spacing and actions. The [charter](CHARTER.md#typography) documents the app-wide hierarchy, and [shared styles](src/index.css) provide the type roles for Home, navigation, and the other screens.
 
 ## Home typography reconciliation · 2026-12-28 · Implemented and CI verified · Owner review pending
 
