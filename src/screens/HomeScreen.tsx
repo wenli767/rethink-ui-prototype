@@ -308,7 +308,7 @@ export const HomeScreen: React.FC = () => {
                   className="home-proxy-bar"
                   style={{ backgroundColor: col.color, opacity: col.barOpacity }}
                 />
-                <span className="home-proxy-count" style={{ color: 'var(--text-primary)' }}>
+                <span className="home-proxy-count" style={{ color: col.color }}>
                   {col.count}
                 </span>
                 <span className="home-proxy-label">{col.label}</span>
@@ -324,22 +324,20 @@ export const HomeScreen: React.FC = () => {
     <div className="home-v15" data-large-text={(state.fontScale || 1) > 1.1 ? "true" : undefined}>
       <div className="home-body rethink-scroll">
         <header className="home-header">
-          <div className="home-header-brand">
-            <span className="home-wordmark">RETHINK{state.alpha ? ' α' : ''}</span>
-            <button
-              type="button"
-              className="home-status-btn"
-              title={protectionStatus.detail}
-              aria-label={protectionStatus.detail}
-              disabled={!state.canRethinkBlockItself}
-              onClick={() => {
-                const self = state.apps.find((app) => app.packageName === 'com.celzero.bravedns');
-                if (self) pushRoute({ name: 'appInfo', appId: self.id });
-              }}
-            >
-              <span className="home-status-text">{protectionStatus.text}</span>
-            </button>
-          </div>
+          <span className="home-wordmark">RETHINK{state.alpha ? ' α' : ''}</span>
+          <button
+            type="button"
+            className="home-status-btn"
+            title={protectionStatus.detail}
+            aria-label={protectionStatus.detail}
+            disabled={!state.canRethinkBlockItself}
+            onClick={() => {
+              const self = state.apps.find((app) => app.packageName === 'com.celzero.bravedns');
+              if (self) pushRoute({ name: 'appInfo', appId: self.id });
+            }}
+          >
+            <span className="home-status-text">{protectionStatus.text}</span>
+          </button>
           <span
             className="home-uptime select-none"
             onPointerDown={startUptimeHold}
@@ -414,7 +412,7 @@ export const HomeScreen: React.FC = () => {
             onClick={pauseVpn}
             className="home-action-icon"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" aria-hidden="true">
               <path d="M8 4v16M16 4v16" />
             </svg>
           </button>
@@ -423,18 +421,22 @@ export const HomeScreen: React.FC = () => {
             type="button"
             onClick={startVpnFlow}
             className="home-action-primary"
-            style={{
-              backgroundColor: running ? 'transparent' : 'var(--accent)',
-              color: running ? 'var(--text-primary)' : 'var(--text-on-primary)',
-              border: running
-                ? state.theme === 'light'
-                  ? '1.5px solid rgba(15, 23, 42, 0.45)'
-                  : '1.5px solid var(--border)'
-                : 'none',
-            }}
           >
-            <span>{running ? 'STOP' : 'START'}</span>
-            <AnimatedStartBorder active={!running} />
+            <span
+              className="home-action-primary-face"
+              style={{
+                backgroundColor: running ? 'transparent' : 'var(--accent)',
+                color: running ? 'var(--text-primary)' : 'var(--text-on-primary)',
+                border: running
+                  ? state.theme === 'light'
+                    ? '1.5px solid rgba(15, 23, 42, 0.45)'
+                    : '1.5px solid var(--border)'
+                  : 'none',
+              }}
+            >
+              <span>{running ? 'STOP' : 'START'}</span>
+              <AnimatedStartBorder active={!running} />
+            </span>
           </button>
 
           <button
@@ -443,7 +445,7 @@ export const HomeScreen: React.FC = () => {
             onClick={() => openOverlay({ type: 'homeModeSheet' })}
             className="home-action-icon"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="rotate-180" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="rotate-180" aria-hidden="true">
               <path d="m2 8 10 10L22 8" />
             </svg>
           </button>
