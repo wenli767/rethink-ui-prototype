@@ -3,7 +3,7 @@
 **Status:** Interactive design proposal for maintainer feedback; not an Android implementation or approved upstream roadmap.  
 **Prototype:** [Live interactive preview](https://wenli767.github.io/rethink-ui-prototype/) · [Single-file HTML](rethink-standalone.html)  
 **Source:** [Prototype repository](https://github.com/wenli767/rethink-ui-prototype) · [Original Rethink Android repository](https://github.com/celzero/rethink-app)  
-**Prepared:** 2026-12-28. The live preview reflects the latest published main build, while the archived captures below intentionally show *earlier*, explicitly labeled states.
+**Prepared:** 2026-12-28. **Comparison:** the archived, faithful V9/v0.1.0 web recreation (before) versus screenshots of the current tested standalone redesign (after). Both sides depict our prototype, **not** original Android screenshots. The newest interactive state remains the [live preview](https://wenli767.github.io/rethink-ui-prototype/).
 
 ## Why propose this
 
@@ -14,22 +14,65 @@ Rethink has sophisticated DNS, firewall, app and routing controls. The design hy
 3. Why did a specific app, domain or connection get that decision?
 4. Can I inspect or temporarily change the appropriate rule without losing my place?
 
-This is a usability proposal, **not a claim of objectively improved performance or task times**. A browser simulation cannot validate VPN/firewall behavior, Android lifecycle, purchases, permissions or production accessibility.
+This is a usability proposal, **not a claim of objectively## Before-and-after: faithful recreation versus redesigned proposal
 
-## Visual evidence and comparison
+The **before** images come from the [V9 preserved screenshot archive](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v9/verification/captures), which documented the faithful reproduction of the original Android interface before redesign. The **after** images are fresh 390 × 780 Chromium screenshots of [the current tested standalone HTML](rethink-standalone.html), saved at [proposal/captures/](proposal/captures/). The images depict the *web prototype at two stages*; neither column is an Android screenshot.
 
-The screenshots linked here are genuine, already archived in this repository. **The v0.1.0 capture is a historical baseline, not a screenshot of today's updated prototype.** Open the live preview for the latest state.
+The Home captures demonstrate two activity presentations of the same populated *proposal fixture*. Historical V9 and current fixtures are not identical, so compare **information architecture, visual hierarchy and available actions**, not literal numeric totals or app names. The RPN and Configure pairs illustrate retained features and standardized routing; they do not, by themselves, prove Android bug fixes.
 
-| Original Android capture | Historical web reproduction (V9 baseline) |
+### A. Home: from overview/dot grid to actionable activity list
+
+| Faithful recreation — before (V9) | Redesigned proposal — after (current) |
 | --- | --- |
-| ![Original Android Home, blocked activity](reference/captures/home-blocked.webp) | ![Historical V9 reproduction of blocked Home](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/home-blocked.png) |
-| ![Original Android RPN dashboard](reference/captures/rpn-dashboard.webp) | ![Historical V9 reproduction of RPN dashboard](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/rpn-dashboard.png) |
-| ![Original Android configuration view](reference/captures/configure.webp) | ![Historical V9 reproduction of Configure](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/configure.png) |
+| ![V9 faithful recreation, Home showing Blocked activity and dot grid](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/home-blocked.png) | ![Proposed compact Home and recent blocked-app activity list](proposal/captures/proposed-home-activity-list.png) |
 
-- [Latest Home and navigation: open the interactive preview](https://wenli767.github.io/rethink-ui-prototype/). The present design differs from the V9 captures, especially on Home.
-- [Original Android screenshot collection](reference/captures/README.md) identifies source states. Exact original build/release channel was not verified.
-- [Preserved V9 screenshot archive](https://github.com/wenli767/rethink-ui-prototype/tree/screenshots-v9/verification/captures) is useful for historical visual comparisons.
-- The screenshots are not proof that the proposal improves usability. Equivalent-task study and handset comparisons are still needed.
+**Changed:** The original-style Home emphasizes status cards and compact activity indicators. The proposal reorganizes those same core status functions into a more compact hierarchy and gives a first-class list of recent blocked events, with joined category and decision filters. The density, icon alignment, more restrained padding and consistent type roles are intentional.
+
+**Why:** A user checking "what just got blocked?" should be able to identify the entry and open its context without first searching another destination. **Cost / risk:** More content on Home may cause information overload and reduce whitespace; the full logs, Stats and configuration remain available. Measure time and taps to identify a blocked app, correct comprehension of counts, and large-font readability.
+
+### B. Home: from dot-grid trend to explicit time-series graph
+
+| Faithful recreation — before (V9) | Redesigned proposal — after (current) |
+| --- | --- |
+| ![V9 faithful recreation, original-style Home Blocked dot graph](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/home-blocked.png) | ![Proposed Home activity line graph with decisions, categories and time selection](proposal/captures/proposed-home-activity-graph.png) |
+
+**Changed:** A switchable graph presents temporal patterns, Allowed and Blocked totals and explicit 10-minute/1-hour/1-day/1-week ranges. The list and graph remain two views of the activity panel, not separate root destinations. Counts for Apps/Domain reflect distinct entities; Network/DNS count events, so category totals can overlap.
+
+**Why:** A line graph makes changes over time easier to compare than a small unlabeled density grid while keeping event details one switch away. **Cost / risk:** Time buckets, partial history, aggregation rules and the relationship between totals and plotted samples must be explained; do not equate different count types. Evaluate interpretation accuracy and whether users actually prefer the graph to the compact original.
+
+### C. RPN tab: retain the familiar dashboard, correct destination semantics
+
+| Faithful recreation — before (V9) | Redesigned proposal — after (current) |
+| --- | --- |
+| ![V9 faithful reproduction of the RPN tab](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/rpn-tab.png) | ![Current prototype RPN root destination reached from primary navigation](proposal/captures/proposed-rpn-root.png) |
+
+**Changed:** The design keeps the existing RPN service/location controls but treats the primary tab as a stable **RPN landing destination**, with deeper location settings presented as child pages that have a visible return path. Retaining recognizable content is a feature, not an absence of work.
+
+**Why:** Users should be able to move between primary tasks without landing unexpectedly in a settings subpage. **Cost / risk:** Subscription, eligibility and platform-specific RPN flows must still route correctly; screenshots alone do not validate destination behavior. See the [reported original Android RPN-tab problem](#bug-b--rpn-bottom-navigation-destination-opens-settings-instead-of-rpn-home).
+
+### D. Configure: preserve familiar destinations while standardizing navigation
+
+| Faithful recreation — before (V9) | Redesigned proposal — after (current) |
+| --- | --- |
+| ![V9 faithful reproduction of Configure](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/screenshots-v9/verification/captures/configure.png) | ![Current prototype Configure root](proposal/captures/proposed-configure-root.png) |
+
+**Changed:** Configuration categories remain available and recognizable; the larger redesign is how child pages, Back controls, persistent tabs and short bottom sheets behave. We intentionally did **not** replace every settings hierarchy or move advanced controls into Home.
+
+**Why:** Preserve the learning investment of experienced Rethink users while making normal return paths predictable. **Cost / risk:** Persistent navigation should have explicit exceptions for onboarding, warnings and other blocking flows; validate every drill-down and Android Back.
+
+### Change-by-change rationale and validation
+
+| UX decision | Before: faithful recreation | Proposed behavior | Justification | What to verify |
+| --- | --- | --- | --- | --- |
+| Home information hierarchy | Original-style status cards and compact activity indicators | Protected/paused status, DNS, apps, rules and active proxy status with unified spacing | Make operating state scannable | Protection accuracy, narrow-screen reflow, failure states |
+| Recent traffic | Activity and log journeys require extra context switching | Recent decision list on Home with event/drill-down | Connect a block to the app/request and rule faster | Correct reason, safe return path and no accidental global changes |
+| Activity exploration | Dot grid plus separate drill-downs | Joined list/graph, decision, category and range controls | Reduce scattered navigation; enable time comparisons | Window coverage, category overlap, no misleading totals |
+| Temporary actions | Action paths scattered across detailed views | Limited-duration Allow/Block on app rows, with expiry and undo | Make reversal clearer while narrowing the action's scope | Undo, persistence, authorization and real native rule scope |
+| Navigation | Historical native-style mixture of tabs and detail destinations | Five roots; Back on child pages; dismissible dimmed sheets for short choices | Give each destination a predictable way home | Child return paths, gesture/OS Back, subscription gates |
+| Typography and color | Android-inspired styles with variable density | Shared Roboto roles, neutral-first selection, semantic blue/pink and RPN health accents | Improve grouping and consistency without rebranding | Contrast, TalkBack, text scaling, light/dark/black themes |
+| Feature breadth | Existing advanced controls present | Keep advanced configuration, Stats, RPN and full logs | Avoid removing power-user workflows | Feature parity and original behavior |
+
+**Evidence boundaries:** This is a qualitative **design comparison**, not an A/B usability study. The proposed screenshots come from a deterministic offline HTML simulation with fictional data. Web Chromium interaction checks pass, but Android behavior, accessibility, licensing/channel differences, performance and task completion improvements need independent native verification. For Android provenance see the [reference screenshot guide](reference/captures/README.md); those *original Android* images are **not** the before column of this redesign comparison.
 
 ## Proposed improvements
 
@@ -123,7 +166,7 @@ Proposed feedback questions:
 | Interactive prototype | [Published GitHub Pages preview](https://wenli767.github.io/rethink-ui-prototype/) |
 | Web build and navigation tests | [Passing run #52](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52378402658) from source [8189c48](https://github.com/wenli767/rethink-ui-prototype/commit/8189c487bb609f1c7c3516a20637cc30b5ce8555) |
 | Byte-identical build on main and Pages | [Reviewer record](CHECKLIST.md) |
-| Comparison against original UI | Archived Android and V9 screenshots above; latest revision needs new matched captures |
+| Before/after design comparison | Archived faithful V9 recreation versus current Chromium standalone screenshots above; matched task/fixture study still needed |
 | Usability impact | **Not measured.** Compare task completion, mis-taps, number of steps and comprehension using matched states |
 | Android implementation | **Not started by this proposal.** Verify real traffic, network boundaries, permissions, lifecycle, TalkBack, font scaling and OS navigation on device |
 | Release acceptance | Owner has expressed positive feedback, but no formal Android release or upstream maintainer approval |
