@@ -186,7 +186,7 @@ function ActivityRow({ entries, category }: { entries: HistoryEvent[]; category:
         onClick={inspect}
         title={isApp ? appName : `Latest event for ${name}`}
       >
-        <AppIconBadge name={appName} appId={app} size={36} appearance="outline" />
+        <AppIconBadge name={appName} appId={app} size={28} appearance="outline" />
         <span>
           <strong>{name}</strong>
           <small>
