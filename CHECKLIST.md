@@ -1,16 +1,19 @@
 # Rethink UI · current handoff
 
-**Next — Implementer (AI Studio): implement the Home viewport and root-tab navigation refinements below, add focused regression tests, mark Pending review, and sync source/tests/checklist to main.**
+**Next — Reviewer (GPT-6): verify the latest source/test commit against the GitHub Actions run, exact tested standalone and Pages artifact. If CI or behavior fails, return defects to implementation; otherwise hand off to the owner for handset acceptance.**
 
-## Home viewport and predictable tab navigation · 2026-12-28 · Needs implementation
+## Home viewport and predictable tab navigation · 2026-12-28 · Pending review
 
 Owner requested these changes after reviewing the handset layout. The [charter](CHARTER.md) records the revised direction; the published build and submitted proposal still reflect earlier behavior.
 
-- [ ] Tighten vertical gaps and unnecessary card/panel padding. At normal text scale, fit the full graph (including labels and controls) within the available handset viewport without scrolling the Home page.
-- [ ] In list mode, make the activity results independently scrollable within remaining space; keep the upper cards, filters, graph/list toggle, bottom actions and navigation visible. All rows must remain reachable. Preserve an accessible fallback for large text or exceptionally small viewports.
-- [ ] Every bottom-tab tap opens that tab's root, including active-tab reselect. Never resume a saved child on tab selection. Preserve committed settings, unsaved-edit confirmation, child Back behavior and relevant activity filters; canceling a discard must leave the current screen intact.
-- [ ] Add regression coverage for graph fit and list-only scrolling at 390 × 780 and compact 320 px width, both activity decisions and themes, root entry from nested screens across all five tabs, and unsaved-edit cancel/confirm paths. Update obsolete resume expectations without weakening unrelated tests.
+- [x] Tighten vertical gaps and unnecessary card/panel padding. At normal text scale, fit the full graph (including labels and controls) within the available handset viewport without scrolling the Home page.
+- [x] In list mode, make the activity results independently scrollable within remaining space; keep the upper cards, filters, graph/list toggle, bottom actions and navigation visible. All rows must remain reachable. Preserve an accessible fallback for large text or exceptionally small viewports.
+- [x] Every bottom-tab tap opens that tab's root, including active-tab reselect. Never resume a saved child on tab selection. Preserve committed settings, unsaved-edit confirmation, child Back behavior and relevant activity filters; canceling a discard must leave the current screen intact.
+- [x] Add regression coverage for graph fit and list-only scrolling at 390 × 780 and compact 320 px width, both activity decisions and themes, root entry from nested screens across all five tabs, and unsaved-edit cancel/confirm paths. Update obsolete resume expectations without weakening unrelated tests.
 - [ ] After source sync, Reviewer verifies CI, tested standalone and Pages, then owner checks handset visuals. Coordinator reconciles the existing proposal and supporting interaction/native notes with verified behavior without changing the submitted URL; preserve historical evidence. Maintainer feedback on [issue #3381](https://github.com/celzero/rethink-app/issues/3381) remains pending.
+
+
+**Implementation evidence (CI not yet verified):** The guarded tab-root change is in [26225fa](https://github.com/wenli767/rethink-ui-prototype/commit/26225fa988b306f8a07d7527418113288270c990); responsive Home rules in [a59e432](https://github.com/wenli767/rethink-ui-prototype/commit/a59e432ca0aba3147a8e3d0bb58c4f5406fee066); updated Chromium checks in [12e1aa7](https://github.com/wenli767/rethink-ui-prototype/commit/12e1aa78f8cd5c7c10ad3b7fa12f49432ebab27d). Changes are committed to main, but clean build, interaction suite, generated standalone, Pages parity and device visual acceptance remain unverified at this handoff. No direct edit to the generated standalone was made.
 
 
 ## UI/UX redesign proposal · 2026-12-28
