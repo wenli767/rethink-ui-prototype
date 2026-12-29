@@ -1404,12 +1404,13 @@
    not a fixed-size requirement for font scaling or translated content.
    Keep the actual Activity list scrollable; do not render only five events. */
 .home-v15:not([data-large-text]) .home-body {
-  gap: 17px;
+  gap: 9px;
+  overflow-y: hidden; /* Activity owns the only list scroll on normal handsets. */
 }
 .home-v15:not([data-large-text]) .home-header {
   height: 54px;
   min-height: 54px;
-  margin-bottom: -17px; /* The summary starts directly under the title band. */
+  margin-bottom: -9px; /* The summary starts directly under the title band. */
 }
 .home-v15:not([data-large-text]) .home-wordmark {
   font-size: clamp(1.375rem, 6.15vw, 1.5rem); /* 24px at 390px. */
@@ -1425,11 +1426,11 @@
 }
 .home-v15:not([data-large-text]) :is(.home-rules, .home-proxy) {
   min-height: 102px;
-  padding: 12px 10px 8px;
+  padding: 8px 10px 6px;
   justify-content: flex-start;
 }
 .home-v15:not([data-large-text]) .home-rules-grid {
-  margin: 11px -11px 0; /* Keep three >=48px targets even at 320px. */
+  margin: 7px -11px 0; /* Keep three >=48px targets even at 320px. */
   padding-top: 3px;
 }
 .home-rule-link {
@@ -1445,9 +1446,9 @@
   pointer-events: none;
 }
 .home-v15:not([data-large-text]) .home-activity {
-  height: 354px;
+  height: auto;
   min-height: 0;
-  flex: 0 0 354px;
+  flex: 1 1 0; /* Fill actual remaining height, not a 354px handset assumption. */
 }
 .home-v15:not([data-large-text]) .activity-panel {
   min-height: 0;
@@ -1479,9 +1480,22 @@
    354px ceiling. At high text scale the original flexible layout reflows. */
 @media (min-width: 540px) {
   .home-v15:not([data-large-text]) .home-activity {
-    height: auto;
-    flex: 1 1 354px;
+    flex: 1 1 0;
   }
 }
 
 .activity-action.undo { flex-direction: column; }
+
+/* The graph needs its plot and axis labels intact. On truly short displays
+   revert to an accessible page scroll rather than clipping essential controls.
+   The protection actions and system navigation remain outside this scroller. */
+@media (max-height: 650px) {
+  .home-v15:not([data-large-text]) .home-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .home-v15:not([data-large-text]) .home-activity {
+    flex: 0 0 260px;
+    min-height: 260px;
+  }
+}
