@@ -1,8 +1,18 @@
-# Android compatibility for View requests
+# Android compatibility for one investigation workflow
 
 [Proposal](../UI_UX_PROPOSAL.md) · [Web interaction reference](INTERACTION_SPEC.md)
 
 This review uses [celzero/rethink-app at 56a8d28](https://github.com/celzero/rethink-app/tree/56a8d28a393ab9aaac76433d9b4cecad248631be). The links identify reusable behavior and possible integration points. No Android build or device test was performed.
+
+## Following a blocked app count
+
+One option is to add **View requests** beside each blocked app in Firewall Assist. This would open the DNS and connection records counted for that app in the same 15-minute window. Tapping the row would still open app details. Allow and Revoke would keep their current behavior.
+
+Rethink already explains individual blocks. The proposed change connects a count to those explanations. For example, someone investigating Maps could check whether a specific request was blocked by a mobile data policy before deciding whether to change anything.
+
+![Current and proposed paths for investigating a Maps block](captures/firewall-assist-paths.svg)
+
+[Related report #2079](https://github.com/celzero/rethink-app/issues/2079) describes an unexplained block. Its cause and relevance to this route are unconfirmed.
 
 ## Existing Android path
 

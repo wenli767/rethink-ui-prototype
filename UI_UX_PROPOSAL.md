@@ -1,35 +1,88 @@
-# From a blocked app to the requests behind its count
+# Rethink Android UI/UX redesign proposal
 
-**Would a “View requests” action beside each blocked app in Firewall Assist be useful?** It would open the DNS and connection records counted for that app in the same 15-minute window. Tapping the row would still open app details. Allow and Revoke would keep their current behavior.
+## The problem
 
-Rethink already explains individual blocks. The proposed change connects a count to those explanations. For example, someone investigating Maps could check whether a specific request was blocked by a mobile data policy before deciding whether to change anything.
+When an app stops working, I open Rethink with three questions. **Is protection running? What just happened? Where can I check why?**
 
-![Current and proposed paths for investigating a Maps block](proposal/captures/firewall-assist-paths.svg)
+Home already shows protection status, recent traffic and app policies. The difficulty is connecting them. A burst of dots tells me *when* traffic was blocked. A group of icons hints at *which apps* were affected. The app policy summary tells me *which restrictions are configured*. I still have to work out whether those clues explain the same problem.
 
-## What changes for the user
+That distinction matters before changing a setting. A recent blocked request and an app-wide restriction can look like the same problem, yet they call for different responses. If I leave the activity view to check a setting, I also need a reliable way back to the evidence I was looking at.
 
-| Task | Android source today | Proposed addition |
+[Try the interactive prototype](https://wenli767.github.io/rethink-ui-prototype/) · [Compare the designs](#home-before-and-after) · [Walk through three tasks](#three-tasks-to-try)
+
+## Design objectives
+
+- **Make status easy to scan.** Keep protection, DNS and routing health visible together, including when a service is stopped or failing.
+- **Make recent activity understandable.** Show which app was affected, when it happened and what the count represents. Keep trends and full logs available.
+- **Make exploration reversible.** Preserve the user's place across screens. Separate inspecting a decision from changing future behavior.
+
+The proposal keeps Rethink’s five main destinations, status vocabulary and advanced controls. The ideas below can be evaluated independently.
+
+## Home before and after
+
+| Before · recreation of the Android layout | After · proposed Home layout study |
+| --- | --- |
+| ![Home with a blocked-app icon group, 24-hour dot grid and separate app policy summary](https://raw.githubusercontent.com/wenli767/rethink-ui-prototype/1899659b0abc837eb0c835b6fe16cdf752ce99f8/verification/captures/home-blocked.png) | ![Home with paired status cards, time controls and a list of named apps with recent blocks](proposal/captures/proposed-home-matched-recreation.png) |
+
+Both images are web captures at 390 × 780 with RPN active. The [original Android capture](reference/captures/home-blocked.webp) shows the source layout. The right image predates the [live prototype’s](https://wenli767.github.io/rethink-ui-prototype/) spacing and typography refinements. The selected time windows differ, so compare the layout and labels, not the totals.
+
+### What changes, from top to bottom
+
+**1. Protection and health.** The original title occupies a line above the protection message. The proposed header brings the name, status and uptime together. DNS and app permissions sit above universal rules and routing health. The rule card exposes Firewall, IP and Domain counts together. At large text sizes the header should wrap before any warning is clipped.
+
+**2. Configured policy and recent events.** The original app fraction sits below the chart, away from the blocked-app icons. The proposed **Apps allowed** card describes configuration. The **Blocked** list below it names apps with recent events. An app can have network access and still have a particular lookup blocked.
+
+**3. Investigation and trends.** A list makes a recent incident easier to locate by name. It also gives up the original chart’s immediate overview. The [graph option](proposal/INTERACTION_SPEC.md#home--dot-grid-versus-listline-graph) lets people compare both decisions without losing the selected range. Apps and domains count distinct identities. Network and DNS count events. These totals overlap.
+
+**4. Inspection and action.** The row opens evidence. A separate temporary action names the app, asks for confirmation and shows when the change expires. This adds a step for frequent users, so it is worth testing whether the extra clarity prevents accidental changes.
+
+## Three tasks to try
+
+Use the [web demo](https://wenli767.github.io/rethink-ui-prototype/) in a fresh session. It contains fictional activity. No VPN or device settings change.
+
+### Check whether an app was affected
+
+**Existing route.** Home shows a 24-hour pattern and a separate blocked-app summary. App details and logs provide more information.
+
+**Try the proposal.** Select **10m**, look for **Maps** under **Blocked**, then switch between the graph and list. The same interval stays selected. A user who came to check a trend can still reach the original 24-hour charts from graph details.
+
+### Check a setting without losing your place
+
+**Earlier prototype.** Opening a child page hid the main tabs. Switching tabs cleared the previous route in the [v1.5 web build](Rethink_UI_v1.6_Navigation_Plan.md). A person checking a DNS setting could lose their place. This comparison concerns the web prototype. Android behavior needs a separate device check.
+
+**Try the proposal.** With **10m** selected, open **Configure → DNS**. Tap **Home** to return to the ten-minute view. Tap **Configure** to resume DNS. Tap **Configure** again to return to its main page.
+
+Keep a visible Back arrow on child pages. Back dismisses a short choice before leaving its parent. Protect unsaved edits before resetting a tab. Resuming a child can surprise someone expecting the tab root, so test that behavior explicitly. [Navigation and draft examples](proposal/INTERACTION_SPEC.md#flow-d-configure-child-back-and-short-choice-sheets)
+
+### Explain a block before changing anything
+
+**Existing Android route.** Firewall Assist opens app details by UID. Rethink already provides DNS and connection explanations. The app shortcut does not carry the summary’s 15-minute cutoff into app details.
+
+**Try the proposal.** On Home choose **1w → Maps → the first host1.example connection**. The example includes 41 blocked requests from less than a week of available history. The selected event records a mobile policy block. Open **Review current settings**, enable mobile data in the simulation and go Back. The past decision stays visible even though the linked setting is gone.
+
+A smaller Android experiment could keep the existing app shortcut and add **View requests** for the same 15-minute window. [Illustrated example and implementation notes](proposal/NATIVE_COMPATIBILITY.md#following-a-blocked-app-count)
+
+## What could be adopted independently?
+
+| Change | What can stay | What needs verification on Android |
 | --- | --- | --- |
-| Start on Home | Open Firewall Assist to see recently blocked apps. | Keep that entry and its current window. |
-| Investigate Maps | Tapping Maps opens app details by UID. Blocked domain and IP views are available there. The row does not pass its time window. | Choose **View requests** to see the blocked records behind this count, newest first. |
-| Explain one block | DNS and connection log entries already open their own detail sheets. | Open the existing sheet for the selected record, then return to the same list position. |
+| Home hierarchy | Existing protection, resolver, policy and proxy information | Long labels, text scaling, non-color warnings and compact devices |
+| Activity list and optional graph | Existing log sources, Stats and detailed charts | Query cost, incomplete history, large logs, disabled logging and count consistency |
+| Navigation and Back | Five destinations and existing settings | System Back, rotation, process recreation, dirty drafts and account-dependent routes |
+| Decision details | Existing DNS and connection sheets | Historical reasons, missing records, shared app identities and safe action scope |
 
-[Android source comparison and data constraints](proposal/NATIVE_COMPATIBILITY.md) · [Related user report #2079](https://github.com/celzero/rethink-app/issues/2079) describes an unexplained block. Its cause and relevance to this route are unconfirmed.
+The [interaction reference](proposal/INTERACTION_SPEC.md) covers the wider design, navigation tree, accessibility and reported Android issues. The [native compatibility notes](proposal/NATIVE_COMPATIBILITY.md) trace one investigation example to Android source. The web prototype establishes interaction intent. No native implementation or measured usability improvement is claimed.
 
-## Try the investigation
+## How to evaluate the design
 
-[Open the interactive web demo](https://wenli767.github.io/rethink-ui-prototype/) in a fresh session. The demo explores a larger Home redesign and uses a grouped row for this action. The proposed Android change fits inside the existing Firewall Assist sheet.
+Compare the same tasks with equivalent history, time window, theme and screen size. Alternate which design people see first. Start with observation before offering hints.
 
-1. Select **1w → Maps**. The sample shows **41 blocked requests** and discloses that history covers less than a week.
-2. Open the first **host1.example** connection. The recorded reason is **mobile policy**. Current settings show the Maps mobile block.
-3. Choose **Review current settings**, enable **Mobile data**, then go Back. The connection remains blocked in history. The removed setting is marked unavailable. The demo changes fictional data only.
+| Ask someone to… | Watch for… |
+| --- | --- |
+| Check whether protection is active and identify a failing route | Confusion between overall protection and individual service health |
+| Find the app affected by a recent block and explain one event | Correct app, time range and cause, including whether they mistake a request for an app-wide restriction |
+| Visit DNS settings and return to the investigation | Wrong turns, lost selections or unintended changes |
 
-## Smallest useful Android test
+Record completion, wrong turns, time and explanation accuracy. Repeat on a compact phone with enlarged text and TalkBack. The [Android references](reference/captures/README.md) come from an unverified build and channel. The [browser checks](tests/fidelity.cjs) cover the simulation. Neither establishes how people will use a current Android release.
 
-With logging enabled, seed two blocked connections and one blocked DNS record for the same UID inside 15 minutes. Include an allowed request, another UID and a block exactly at the cutoff. The count and list should both show **three**. Each record should open its own explanation. Back should restore the list, then Firewall Assist. If history has been cleared, explain the gap and offer refresh.
-
-The first change needs no new rule editor, temporary exception, graph or navigation redesign. A separate action costs space on a dense row. If that proves awkward at large text sizes, an action in app details could carry the same time window.
-
-[Wider prototype and historical comparisons](proposal/INTERACTION_SPEC.md) · [Web regression checks](tests/fidelity.cjs)
-
-The Android comparison is based on source inspection. Device behavior, performance and usability gains remain unverified.
+**Feedback welcome.** What do you most need to see immediately on Home? Which part of the existing experience would you want to preserve as we explore these changes?

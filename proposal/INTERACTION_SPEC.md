@@ -1,8 +1,8 @@
 # Interaction reference for the wider Rethink prototype
 
-[Focused proposal](../UI_UX_PROPOSAL.md) · [Android compatibility](NATIVE_COMPATIBILITY.md) · [Request walkthrough](#flow-a-investigate-a-blocked-decision) · [Navigation](#information-architecture--application-flow-tree)
+[UI/UX redesign proposal](../UI_UX_PROPOSAL.md) · [Android investigation example](NATIVE_COMPATIBILITY.md) · [Request walkthrough](#flow-a-investigate-a-blocked-decision) · [Navigation](#information-architecture--application-flow-tree)
 
-The proposed first Android change covers blocked app requests in Firewall Assist. This appendix preserves the broader web design for independent evaluation. Home presentation, graphs, temporary actions, persistent navigation and the two unverified Android reports are separate decisions. Examples use fictional data. Browser checks establish simulated behavior only.
+This appendix describes the web prototype and the proposed behavior to evaluate on Android. The Firewall Assist example illustrates one possible change. Home presentation, graphs, temporary actions, persistent navigation and the two unverified Android reports are separate decisions. Examples use fictional data. Browser checks establish simulated behavior only.
 
 ## Visual design — historical comparisons
 
@@ -165,7 +165,7 @@ flowchart LR
 
 ## Native dependencies
 
-See the [native compatibility notes](NATIVE_COMPATIBILITY.md) for the narrower Android proposal. Use the task contracts above to evaluate the wider prototype. Android needs historical decision data, resolver and tunnel health, account and build eligibility, location-specific SSID state, and lifecycle-safe navigation. Preserve draft ownership across tab changes and revalidate on save. Test interruption and stale references using the [state matrix](#accessibility-states-and-failure-recovery).
+See the [native compatibility notes](NATIVE_COMPATIBILITY.md) for one Android implementation example. Use the task contracts above to evaluate the wider prototype. Android needs historical decision data, resolver and tunnel health, account and build eligibility, location-specific SSID state, and lifecycle-safe navigation. Preserve draft ownership across tab changes and revalidate on save. Test interruption and stale references using the [state matrix](#accessibility-states-and-failure-recovery).
 
 **Do not silently repurpose underlying semantics:** universal vs per-app rules, DNS vs network logs, active vs idle proxies, Android subscription purchase actions and temporary vs persistent changes remain distinct. Exact native API/Compose components are **implementation decisions pending maintainer input**. Relevant existing Kotlin reference points are [RPN SSID Compose content](../reference/android/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidContent.kt.txt), [SSID state](../reference/android/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidState.kt.txt) and [Home bottom-nav routing](../reference/android/app/src/main/java/com/celzero/bravedns/ui/HomeScreenActivity.kt.txt). These are pinned fork snapshots, **not proof** of the behavior of the reporter’s installed build.
 
@@ -216,7 +216,7 @@ These **user-reported** issues should not be confused with shortcomings discover
 | --- | --- | --- | --- |
 | Keep existing UI | No migration or behavioral risk | Reported navigation and action reachability problems persist if reproduced | Keep as fallback baseline, not the preferred fix |
 | Improve logs/Stats only | Lowest Home complexity | Recent blocked app still needs a context switch | Possible incremental alternative |
-| Home recent-activity list only | Fast route to recent items, simpler than list+graph | Limited trend visibility, more Home density | Optional Home experiment after the request path |
+| Home recent-activity list only | Fast route to recent items, simpler than list+graph | Limited trend visibility, more Home density | Independent Home experiment |
 | Home list + graph and consolidated status | Stronger investigation and trend affordances | More complexity, distinct-vs-event totals and partial-window interpretation | Test after the simpler workflow |
 | Full navigation redesign in one PR | Consistency everywhere | High regression, lifecycle and maintainer review cost | **Not recommended**; prefer independently testable slices |
 
@@ -239,7 +239,7 @@ These are engineering/product **alternatives for discussion**, not results of cu
 
 ## Independent follow-up options
 
-- Test a compact Home list after validating the investigation path. Compare the graph separately with matched history.
+- Test a compact Home list against the original activity overview. Compare the graph separately with matched history.
 - Evaluate tab history and sheet dismissal with Android Back, rotation and interrupted drafts.
 - Review typography and touch targets across themes, scripts and text sizes before adopting visual changes.
 - Reproduce each RPN report separately on the affected channel before proposing a fix.
