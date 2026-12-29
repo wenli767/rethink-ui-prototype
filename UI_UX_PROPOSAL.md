@@ -2,11 +2,13 @@
 
 ## The problem
 
-I tapped **RPN** expecting to see the dashboard and available locations. I kept landing in settings. I couldn’t tell whether I had resumed a previous task or how to get back to the dashboard. When I tried to add a Wi-Fi network, I couldn’t see Add or Save.
+Rethink offers powerful features, but its Home screen lacks a clear visual hierarchy. Protection status, service configurations, traffic statistics and activity summaries compete for attention, making it difficult to quickly understand what is happening or where to go when something goes wrong.
 
-Those experiences raised a broader question. **How can people tell where they are, what they can do and how to get back?** On Home, a similar problem comes up when an app stops working. A chart shows when traffic was blocked, but connecting that activity to an app and a reason takes more investigation.
+Navigation is also inconsistent. Many screens lack a visible Back button, requiring users to rely on Android's system navigation. Returning to a primary destination can also be unpredictable, as I experienced when tapping RPN repeatedly opened its settings instead of the dashboard.
 
-This proposal explores a consistent way to navigate Rethink while keeping its familiar controls and advanced settings. The [RPN report](https://github.com/celzero/rethink-app/issues/3381) and the Wi-Fi editor issue still need device verification.
+The goal of this redesign is to make Rethink easier to understand, navigate and troubleshoot without sacrificing its functionality or advanced configuration options.
+
+The [RPN report](https://github.com/celzero/rethink-app/issues/3381) and the Wi-Fi editor issue (Add and Save were not visible in my session) still need device verification.
 
 [Try the prototype](https://wenli767.github.io/rethink-ui-prototype/) · [Jump to the RPN walkthrough](#try-the-prototype)
 
