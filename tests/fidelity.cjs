@@ -694,6 +694,41 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     await tap('Apply');
     await expectText('Protection & Routing');
 
+    // Cross-tab selection must guard an edited child before changing either the
+    // selected tab or its route. Cancel leaves the original draft on screen.
+    await click('Settings'); await click('Automation');
+    const crossTabPackage = activeView().getByLabel('Allowed apps',{exact:true}).filter({visible:true}).first();
+    await crossTabPackage.fill('org.example.cross-tab');
+    await tap('Stats');
+    await expectText('Discard changes?');
+    await tap('Keep editing');
+    assert.equal(await crossTabPackage.inputValue(), 'org.example.cross-tab');
+    assert.equal(await p.getByRole('navigation',{name:'Root navigation'}).getByRole('button',{name:'Configure'}).getAttribute('aria-current'),'page');
+    await tap('Stats'); await expectText('Discard changes?'); await tap('Discard');
+    assert.equal(await activeView().getByRole('button',{name:'Back',exact:true}).count(),0);
+    await tap('Configure');
+    await expectText('Protection & Routing');
+
+    // All five destinations must enter their roots from nested pages, including
+    // a re-tap of the active tab. No stale child may be resurrected later.
+    await scenario('capturedHome');
+    const rootOnly = async tab => {
+      await tap(tab);
+      assert.equal(await p.getByRole('navigation',{name:'Root navigation'}).getByRole('button',{name:tab,exact:true}).getAttribute('aria-current'),'page');
+      assert.equal(await activeView().getByRole('button',{name:'Back',exact:true}).count(),0, tab+' must show its root');
+    };
+    await p.locator('.home-apps').click(); await rootOnly('Stats');
+    await txt('Most Contacted Domains').locator('..').getByText('Show All').click(); await rootOnly('RPN');
+    await click('United States'); await rootOnly('Configure');
+    await click('DNS'); await rootOnly('About');
+    await click('Manage RPN'); await rootOnly('Home');
+    await p.locator('.home-apps').click(); await rootOnly('Home');
+    await tap('Allowed'); await tap('10m'); await toggle('Domain');
+    await tap('Configure'); await rootOnly('Home');
+    assert.equal(await btn('Allowed').getAttribute('aria-pressed'),'true');
+    assert.equal(await btn('10m').getAttribute('aria-pressed'),'true');
+    assert.equal(await category('Domain').getAttribute('aria-pressed'),'true');
+
     // N-2: Preserve selected allowed/blocked decision from graph into interval & scoped networkLogs
     await scenario('capturedHome');
     await p.evaluate(() => {
@@ -798,7 +833,10 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
 
     await click('United States');
     await tap('Home'); await tap('RPN');
-    await assertBackArrowPath('Resume parked RPN location');
+    await btn('RPN account').waitFor();
+    assert.equal(await btn('Back').count(), 0, 'Returning to RPN must open its root, not the parked server');
+    await click('United States');
+    await assertBackArrowPath('Open RPN location after switching tabs');
     await tap('RPN');
     await btn('RPN account').waitFor();
     assert.equal(await btn('Back').count(), 0);
@@ -1176,15 +1214,15 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.ok(near(homeBalance.wordmark,24), 'Wordmark 24px: '+JSON.stringify(homeBalance));
     assert.ok(near(homeBalance.header,54) && near(homeBalance.summary,86) &&
       near(homeBalance.protection,102), 'Header/cards: '+JSON.stringify(homeBalance));
-    assert.ok(near(homeBalance.firstGap,17) && near(homeBalance.secondGap,17),
-      'Gaps 17px: '+JSON.stringify(homeBalance));
-    assert.ok(near(homeBalance.activity,354) && near(homeBalance.actions,70) &&
+    assert.ok(near(homeBalance.firstGap,9) && near(homeBalance.secondGap,9),
+      'Compact Home gaps: '+JSON.stringify(homeBalance));
+    assert.ok(homeBalance.activity >= 300 && near(homeBalance.actions,70) &&
       near(homeBalance.stopHeight,45) && near(homeBalance.circleWidth,46) &&
-      near(homeBalance.circleHeight,46), 'Activity/actions: '+JSON.stringify(homeBalance));
-    assert.ok(near(homeBalance.row,50) && homeBalance.listClient>=240 &&
-      homeBalance.listClient<=260,
-      'Activity list must show about five rows and remain scrollable: '+JSON.stringify(homeBalance));
-    assert.ok(Math.abs(homeBalance.headingDelta)<.5 && near(homeBalance.ruleGap,11) &&
+      near(homeBalance.circleHeight,46), 'Responsive activity/actions: '+JSON.stringify(homeBalance));
+    assert.ok(near(homeBalance.row,50) && homeBalance.listClient>=220 &&
+      homeBalance.listClient<homeBalance.activity,
+      'Activity list must occupy the remaining space: '+JSON.stringify(homeBalance));
+    assert.ok(Math.abs(homeBalance.headingDelta)<.5 && near(homeBalance.ruleGap,7) &&
       homeBalance.dividerWidth==='1px', 'Rule alignment and dividers: '+JSON.stringify(homeBalance));
     // The capturedHome fixture has only four rows. Temporarily duplicate visible
     // entries to verify scroll containment without changing application data.
@@ -1207,6 +1245,75 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.ok(near(controlsAfterScroll.filter,homeBalance.filteredTop) &&
       near(controlsAfterScroll.categories,homeBalance.categoriesTop),
       'Scrolling Activity items must not move its decision, time or category controls');
+
+    // Dynamic viewport acceptance: 390 and 320 CSS px, both decisions and
+    // themes. Graph labels must fit without Home scrolling; only list rows move.
+    for (const width of [390,320]) {
+      await p.setViewportSize({width,height:780});
+      for (const theme of ['dark','light']) {
+        await p.evaluate(theme => {
+          const key='rethink_ui_proto_v1';
+          const saved=JSON.parse(localStorage.getItem(key));
+          saved.state.theme=theme;
+          localStorage.setItem(key,JSON.stringify(saved));
+        },theme);
+        await p.reload();
+        for (const decision of ['Blocked','Allowed']) {
+          await tap(decision);
+          await tap('Graph view');
+          const fit = await activeView().evaluate(root => {
+            const body=root.querySelector('.home-body');
+            const panel=root.querySelector('.activity-panel');
+            const graph=root.querySelector('.activity-graph:not([hidden])');
+            const plot=root.querySelector('.activity-plot');
+            const actions=root.querySelector('.home-actions');
+            const timeLabels=Array.from(root.querySelectorAll('.plot-time'));
+            const bounds=el=>el.getBoundingClientRect();
+            return {
+              bodyOverflow:getComputedStyle(body).overflowY,
+              bodyClient:body.clientHeight, bodyScroll:body.scrollHeight,
+              graphTop:bounds(graph).top, graphBottom:bounds(graph).bottom,
+              panelTop:bounds(panel).top, panelBottom:bounds(panel).bottom,
+              actionsTop:bounds(actions).top,
+              plotHeight:bounds(plot).height,
+              labelBottom:Math.max(...timeLabels.map(el=>bounds(el).bottom)),
+            };
+          });
+          assert.equal(fit.bodyOverflow,'hidden',width+'/'+theme+'/'+decision+' Home should not scroll');
+          assert.ok(fit.bodyScroll<=fit.bodyClient+2 &&
+            fit.graphTop>=fit.panelTop-1 && fit.graphBottom<=fit.panelBottom+1 &&
+            fit.graphBottom<=fit.actionsTop+1 && fit.plotHeight>=140 &&
+            fit.labelBottom<=fit.panelBottom+1,
+            'Graph and axis labels must fit: '+JSON.stringify({width,theme,decision,...fit}));
+
+          await tap('List view');
+          const scrollFit = await activeView().evaluate(root=>{
+            const list=root.querySelector('.activity-list');
+            const body=root.querySelector('.home-body');
+            const actions=root.querySelector('.home-actions');
+            const top=root.querySelector('.activity-row-top');
+            const bottom=root.querySelector('.activity-row-bottom');
+            const item=list.querySelector('.activity-row');
+            const before=[top,bottom,actions].map(el=>el.getBoundingClientRect().top);
+            const copies=Array.from({length:12},()=>item.cloneNode(true));
+            copies.forEach(copy=>list.appendChild(copy));
+            list.scrollTop=150;
+            const moved=list.scrollTop;
+            const after=[top,bottom,actions].map(el=>el.getBoundingClientRect().top);
+            copies.forEach(copy=>copy.remove());
+            list.scrollTop=0;
+            return {moved,before,after,bodyOverflow:getComputedStyle(body).overflowY,
+              listOverflow:getComputedStyle(list).overflowY,bodyScroll:body.scrollHeight,bodyClient:body.clientHeight};
+          });
+          assert.ok(scrollFit.moved>=100 && scrollFit.bodyOverflow==='hidden' &&
+            scrollFit.listOverflow==='auto' && scrollFit.bodyScroll<=scrollFit.bodyClient+2 &&
+            scrollFit.before.every((y,i)=>Math.abs(y-scrollFit.after[i])<=1),
+            'Only activity results should scroll: '+JSON.stringify({width,theme,decision,...scrollFit}));
+        }
+      }
+    }
+    await p.setViewportSize({width:390,height:780});
+    await scenario('capturedHome');
 
     // H-2: Icon-free DNS card, 14dp radii, accent numerator / muted denominator, primary 'Apps allowed', pink Blocked count
     assert.equal(await activeView().locator('.home-dns svg').count(), 0, 'Compact DNS card must not include extra icon');
