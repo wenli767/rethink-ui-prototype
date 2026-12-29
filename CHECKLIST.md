@@ -1,6 +1,17 @@
 # Rethink UI · current handoff
 
-**Next — Owner reviews maintainer feedback on the [submitted issue](https://github.com/celzero/rethink-app/issues/3381) when available. The issue links directly to [the current proposal](UI_UX_PROPOSAL.md).**
+**Next — Implementer (AI Studio): implement the Home viewport and root-tab navigation refinements below, add focused regression tests, mark Pending review, and sync source/tests/checklist to main.**
+
+## Home viewport and predictable tab navigation · 2026-12-28 · Needs implementation
+
+Owner requested these changes after reviewing the handset layout. The [charter](CHARTER.md) records the revised direction; the published build and submitted proposal still reflect earlier behavior.
+
+- [ ] Tighten vertical gaps and unnecessary card/panel padding. At normal text scale, fit the full graph (including labels and controls) within the available handset viewport without scrolling the Home page.
+- [ ] In list mode, make the activity results independently scrollable within remaining space; keep the upper cards, filters, graph/list toggle, bottom actions and navigation visible. All rows must remain reachable. Preserve an accessible fallback for large text or exceptionally small viewports.
+- [ ] Every bottom-tab tap opens that tab's root, including active-tab reselect. Never resume a saved child on tab selection. Preserve committed settings, unsaved-edit confirmation, child Back behavior and relevant activity filters; canceling a discard must leave the current screen intact.
+- [ ] Add regression coverage for graph fit and list-only scrolling at 390 × 780 and compact 320 px width, both activity decisions and themes, root entry from nested screens across all five tabs, and unsaved-edit cancel/confirm paths. Update obsolete resume expectations without weakening unrelated tests.
+- [ ] After source sync, Reviewer verifies CI, tested standalone and Pages, then owner checks handset visuals. Coordinator reconciles the existing proposal and supporting interaction/native notes with verified behavior without changing the submitted URL; preserve historical evidence. Maintainer feedback on [issue #3381](https://github.com/celzero/rethink-app/issues/3381) remains pending.
+
 
 ## UI/UX redesign proposal · 2026-12-28
 
