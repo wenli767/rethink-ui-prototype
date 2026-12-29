@@ -75,7 +75,7 @@ flowchart TD
   About --> Account["Manage RPN / support"]
 ```
 
-**Routing invariants:** Changing tabs parks each tab's current route and local filters; tapping the active tab at depth returns to its root after any dirty-draft guard. Back dismisses the top sheet/dialog first, checks unsaved changes, and then returns one child step to the actual caller. A protected RPN offer can be an eligibility gate; it must not silently open an unrelated settings page. Onboarding and consequential dialogs are deliberate exceptions to persistent tabs.
+**Routing invariants:** Every bottom-tab tap opens that tab's root, including an active-tab reselect. Dirty child drafts are guarded before leaving or clearing any tab history, and cancel keeps the current view intact. Committed settings and Home activity filters remain. Back dismisses the top sheet/dialog first, checks unsaved changes, and then returns one child step to the actual caller. A protected RPN offer can be an eligibility gate; it must not silently open an unrelated settings page. Onboarding and consequential dialogs are deliberate exceptions to persistent tabs.
 
 ## Screen roles
 
@@ -88,7 +88,7 @@ The [earlier prototype inventory](../Rethink_UI_v1.6_Navigation_Plan.md#page-inv
 | Orbot setup, Orbot app selection | Move between setup and a long app list without losing selections. |
 | RPN server settings, purchase recovery, statistics, Wi-Fi networks | Support nested choices, form input, long reports or an editable list. Preserve account and permission checks. |
 
-A short choice such as protection mode stays in a dismissible sheet. A decision such as temporarily allowing an app uses a dialog that names the scope and duration. Warn before discarding edits. Check for conflicts when a saved draft is resumed. Full pages use more navigation steps, so compare completion and recovery against the corresponding sheet before adopting each conversion on Android.
+A short choice such as protection mode stays in a dismissible sheet. A decision such as temporarily allowing an app uses a dialog that names the scope and duration. Warn before discarding edits, including tab switches. Reject stale drafts when backing within a task. Full pages use more navigation steps, so compare completion and recovery against the corresponding sheet before adopting each conversion on Android.
 
 ## Visual and touch reference
 
@@ -130,7 +130,7 @@ flowchart TD
 
 ### Flow B: RPN tab and location navigation
 
-**First entry** checks availability and entitlement. **Returning from another tab** resumes the last deliberate RPN page when still valid. **Tapping the active RPN tab again** returns to its root after any draft guard. Back goes to the actual caller. These rules distinguish an intentional resume from [the reported Android issue](#bug-b-rpn-primary-tab-opens-settings-instead-of-dashboard).
+**Every RPN tab selection** checks availability and entitlement and opens its root (dashboard for eligible users, offer or restriction otherwise), including after switching away from an RPN child. Draft changes require confirmation before the root selection completes; cancel preserves the current page. Back within an RPN child returns to its actual caller. These rules distinguish an intentional resume from [the reported Android issue](#bug-b-rpn-primary-tab-opens-settings-instead-of-dashboard).
 
 ```mermaid
 flowchart TD
@@ -138,10 +138,11 @@ flowchart TD
   G -->|No| U["Stay on prior tab and explain"]
   G -->|Yes| Ent{"Entitled or expired?"}
   Ent -->|No| O["Offer or recovery"]
-  Ent -->|Yes| S{"Returning to a valid saved page?"}
-  S -->|Yes| L["Resume location or settings"]
-  S -->|No| D["Dashboard"]
-  L -->|Reselect RPN and resolve draft| D
+  Ent -->|Yes| B{"Unsaved child changes?"}
+  B -->|No| D["Dashboard root"]
+  B -->|Yes| C{"Confirm discard?"}
+  C -->|Yes| D
+  C -->|Cancel| K["Keep current child and draft"]
 ```
 
 Verify that recovery removes obsolete purchase screens and never duplicates dashboards. See [prototype navigation](../src/store/useAppState.tsx).
@@ -212,7 +213,7 @@ These **user-reported** issues should not be confused with shortcomings discover
 - **Entry:** bottom-navigation RPN.
 - **Reproduce:** From Home, Stats and Configure tap RPN; repeat after opening a location/settings child, switching away and returning. Record alpha build/entitlement/current selection.
 - **Reported result:** RPN bottom tab repeatedly led to a settings page, not the main RPN/location screen.
-- **Expected:** explicit dashboard for eligible users; clear offer or availability gate otherwise; resume only a previously visited child, with a reliable Back path and tab reselect to root.
+- **Expected:** explicit dashboard on every RPN tab tap for eligible users; clear offer or availability gate otherwise; child Back retains its caller and unsaved edits cannot be discarded without confirmation.
 - **Risk and test:** disrupts a primary navigation task. Record installed build/channel, account state, root/child route IDs and sanitized video. Verify app start, resumed state and repeated tab selection.
 - **Do not assume root cause:** [pinned Android navigation](../reference/android/app/src/main/java/com/celzero/bravedns/ui/HomeScreenActivity.kt.txt) includes entitlement-dependent dashboard routing but does not, on its own, explain the reported settings result.
 - **Separate issue draft:** [RPN navigation bug report](UPSTREAM_BUG_RPN_DRAFT.md).
@@ -255,16 +256,16 @@ These are engineering/product **alternatives for discussion**, not results of cu
 | Check service health | Route failure remains visible when protection is on | Misidentified services and missed warnings | In the failingTunnel scenario, identify both the protected state and the failing WireGuard route. |
 | Find a blocked request and explain it | Specific reason and scope are easier to reach | Task completion, taps, errors, explanation accuracy | Identify one event and the available reason, recognize a missing link and return with the original filters. |
 | Compare allowed and blocked traffic over 1 hour | Explicit line graph improves temporal comparison | Correct answers, confusion about totals, time taken | Accurate interpretation of bucket vs unique totals; partial history disclosed |
-| Enter RPN, open location and return | Root/child distinction reduces navigation mistakes | Wrong destinations, Back steps, recovery failures | First entry reaches the gate or dashboard, return resumes the saved page, reselect reaches root |
+| Enter RPN, open location and return | Root/child distinction reduces navigation mistakes | Wrong destinations, Back steps, recovery failures | Every RPN tab tap reaches the gate or dashboard root; child Back remains contextual |
 | Add SSID under real keyboard | Visible actions eliminate the reported task blocker | Completion, hidden taps, keyboard obstruction, save/reopen | Add/Save reachable in all supported orientations and font scales; saved SSID visible |
-| Visit Configure and return | Persistent tabs and Back reduce lost state | Wrong turns, draft loss, Back behavior | Caller, query, selection, scroll and draft state preserved where intended |
+| Visit Configure and return | Predictable root tabs and contextual Back reduce lost state | Wrong turns, draft loss, Back behavior | Configure tab opens root; child Back preserves relevant filters and scroll, dirty edits require confirmation |
 
-**Who and what to compare.** Include people checking protection occasionally, people diagnosing a specific block, and experienced users managing routing and app rules. These are task groups to recruit, not research findings. Ask each person to predict the next screen before tapping RPN. Compare resuming a saved location with always opening the dashboard. Record which behavior they expected, whether they could recover unaided and whether either choice lost work.
+**Who and what to compare.** Include people checking protection occasionally, people diagnosing a specific block, and experienced users managing routing and app rules. These are task groups to recruit, not research findings. Ask each person to predict the next screen before tapping RPN. The current prototype always opens the tab root; ask whether participants would have expected a resume instead, whether they could recover unaided, and whether either choice risked losing unsaved work.
 
 **Method.** Start from equivalent scenarios, identical viewport/theme and clear task instructions; vary presentation order; include at least one compact-device and enlarged-text check. Record participants/tasks if and when recruited, not invented counts. Treat all baselines and thresholds as **to be agreed** with maintainers. Automated web tests are regression gates, **not a substitute for observed comprehension**.
 
 
-**Repeatable web checks.** From Home hold uptime for one second or press Alt+D. Select **running**, choose **10m**, switch graph and list, then open **Configure → DNS**. Return Home and verify 10m. Tap Configure once to resume DNS and again to return to its root. In **capturedHome**, open RPN and Mexico. Try a duplicate Wi-Fi name, cancel an edit, then save and reopen a valid entry. Use the [main walkthrough](../UI_UX_PROPOSAL.md#try-the-prototype) for the complete starting instructions.
+**Repeatable web checks.** From Home hold uptime for one second or press Alt+D. Select **running**, choose **10m**, switch graph and list, then open **Configure → DNS**. Return Home and verify 10m. Tap Configure once: its root, not DNS, must open. Enter DNS again to test child Back. In **capturedHome**, open RPN and Mexico. Try a duplicate Wi-Fi name, cancel an edit, then save and reopen a valid entry. Use the [main walkthrough](../UI_UX_PROPOSAL.md#try-the-prototype) for the complete starting instructions.
 
 ## Independent follow-up options
 
