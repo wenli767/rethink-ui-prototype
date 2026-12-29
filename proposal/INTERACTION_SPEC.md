@@ -1,6 +1,6 @@
 # Interaction reference for the wider Rethink prototype
 
-[UI/UX redesign proposal](../UI_UX_PROPOSAL.md) · [Android investigation example](NATIVE_COMPATIBILITY.md) · [Request walkthrough](#flow-a-investigate-a-blocked-decision) · [Navigation](#information-architecture--application-flow-tree)
+[UI/UX redesign proposal](../UI_UX_PROPOSAL.md) · [Android implementation notes](NATIVE_COMPATIBILITY.md) · [Request walkthrough](#flow-a-investigate-a-blocked-decision) · [Navigation](#information-architecture--application-flow-tree)
 
 This appendix describes the web prototype and the proposed behavior to evaluate on Android. The Firewall Assist example illustrates one possible change. Home presentation, graphs, temporary actions, persistent navigation and the two unverified Android reports are separate decisions. Examples use fictional data. Browser checks establish simulated behavior only.
 
@@ -76,6 +76,30 @@ flowchart TD
 ```
 
 **Routing invariants:** Changing tabs parks each tab's current route and local filters; tapping the active tab at depth returns to its root after any dirty-draft guard. Back dismisses the top sheet/dialog first, checks unsaved changes, and then returns one child step to the actual caller. A protected RPN offer can be an eligibility gate; it must not silently open an unrelated settings page. Onboarding and consequential dialogs are deliberate exceptions to persistent tabs.
+
+## Screen roles
+
+The [earlier prototype inventory](../Rethink_UI_v1.6_Navigation_Plan.md#page-inventory) mixed long tasks and quick choices in overlays. In the web redesign, these 12 workflows have full pages. Their common needs are a persistent title, visible Back and room for content to scroll independently.
+
+| Workflows | Why use a page? |
+| --- | --- |
+| Recently Blocked, activity details, interval details, connection details | Investigate a count, follow a record and return to the same filters and position. |
+| Rule import, backup and restore | Review validation and scope before applying changes. Keep cancellation available. |
+| Orbot setup, Orbot app selection | Move between setup and a long app list without losing selections. |
+| RPN server settings, purchase recovery, statistics, Wi-Fi networks | Support nested choices, form input, long reports or an editable list. Preserve account and permission checks. |
+
+A short choice such as protection mode stays in a dismissible sheet. A decision such as temporarily allowing an app uses a dialog that names the scope and duration. Warn before discarding edits. Check for conflicts when a saved draft is resumed. Full pages use more navigation steps, so compare completion and recovery against the corresponding sheet before adopting each conversion on Android.
+
+## Visual and touch reference
+
+| Web example | Treatment | Review check |
+| --- | --- | --- |
+| **Page title** / **section** | Roboto Medium, 18/26 and 14/20 | Headings identify the current page and separate groups. |
+| Maps / Network · 1m ago | Regular, 13/15 and 11/16 | Metadata stays secondary. Both lines can wrap. |
+| Allowed / Blocked | Neutral selected surface, blue or pink label, selected state exposed to assistive technology | Verify contrast, selected state and focus in light, dark and black themes. |
+| 10m · 1h · 24h · 1w | Underline the active range. Keep a 48 × 48 CSS px touch area around compact filter labels. | Check adjacent targets and keyboard navigation at narrow widths. |
+
+Type sizes are reference font size / line height in CSS pixels at normal scale. Review [shared styles](../src/index.css) and [Home spacing](../src/screens/home.css) before adapting to native text units. The Home wordmark has its own role. Retain the original five navigation glyphs. Compare enlarged type, long labels and RTL layouts before translating any measurements to Android.
 
 ## Task flows — as-is, implemented, and intended
 
@@ -165,11 +189,11 @@ flowchart LR
 
 ## Native dependencies
 
-See the [native compatibility notes](NATIVE_COMPATIBILITY.md) for one Android implementation example. Use the task contracts above to evaluate the wider prototype. Android needs historical decision data, resolver and tunnel health, account and build eligibility, location-specific SSID state, and lifecycle-safe navigation. Preserve draft ownership across tab changes and revalidate on save. Test interruption and stale references using the [state matrix](#accessibility-states-and-failure-recovery).
+See [Android implementation notes](NATIVE_COMPATIBILITY.md) for navigation, RPN, editors, Home and activity data. Use the task contracts above to evaluate the wider prototype. Android needs historical decision data, resolver and tunnel health, account and build eligibility, location-specific SSID state, and lifecycle-safe navigation. Preserve draft ownership across tab changes and revalidate on save. Test interruption and stale references using the [state matrix](#accessibility-states-and-failure-recovery).
 
 **Do not silently repurpose underlying semantics:** universal vs per-app rules, DNS vs network logs, active vs idle proxies, Android subscription purchase actions and temporary vs persistent changes remain distinct. Exact native API/Compose components are **implementation decisions pending maintainer input**. Relevant existing Kotlin reference points are [RPN SSID Compose content](../reference/android/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidContent.kt.txt), [SSID state](../reference/android/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidState.kt.txt) and [Home bottom-nav routing](../reference/android/app/src/main/java/com/celzero/bravedns/ui/HomeScreenActivity.kt.txt). These are pinned fork snapshots, **not proof** of the behavior of the reporter’s installed build.
 
-## Observed original Android UX bugs — independent fix candidates
+## Reported Android issues to reproduce
 
 These **user-reported** issues should not be confused with shortcomings discovered in our web recreation. Version/channel/device, exact preconditions and original failure screenshots are **not available**. Their causes remain unverified, and the current web prototype does not establish that the native bugs are fixed.
 
@@ -228,14 +252,19 @@ These are engineering/product **alternatives for discussion**, not results of cu
 
 | Task | Hypothesis | Measure to collect (no fabricated target) | Success conditions to review |
 | --- | --- | --- | --- |
-| Find a blocked request and explain it | Specific reason and scope are easier to reach | Task completion, taps, errors, explanation accuracy | User reaches **one** event, reason and source rule; Home returns with filter intact |
+| Check service health | Route failure remains visible when protection is on | Misidentified services and missed warnings | In the failingTunnel scenario, identify both the protected state and the failing WireGuard route. |
+| Find a blocked request and explain it | Specific reason and scope are easier to reach | Task completion, taps, errors, explanation accuracy | Identify one event and the available reason, recognize a missing link and return with the original filters. |
 | Compare allowed and blocked traffic over 1 hour | Explicit line graph improves temporal comparison | Correct answers, confusion about totals, time taken | Accurate interpretation of bucket vs unique totals; partial history disclosed |
 | Enter RPN, open location and return | Root/child distinction reduces navigation mistakes | Wrong destinations, Back steps, recovery failures | First entry reaches the gate or dashboard, return resumes the saved page, reselect reaches root |
 | Add SSID under real keyboard | Visible actions eliminate the reported task blocker | Completion, hidden taps, keyboard obstruction, save/reopen | Add/Save reachable in all supported orientations and font scales; saved SSID visible |
 | Visit Configure and return | Persistent tabs and Back reduce lost state | Wrong turns, draft loss, Back behavior | Caller, query, selection, scroll and draft state preserved where intended |
 
-**Method:** start from equivalent scenarios, identical viewport/theme and clear task instructions; vary presentation order; include at least one compact-device and enlarged-text check. Record participants/tasks if and when recruited, not invented counts. Treat all baselines and thresholds as **to be agreed** with maintainers. Automated web tests are regression gates, **not a substitute for observed comprehension**.
+**Who and what to compare.** Include people checking protection occasionally, people diagnosing a specific block, and experienced users managing routing and app rules. These are task groups to recruit, not research findings. Ask each person to predict the next screen before tapping RPN. Compare resuming a saved location with always opening the dashboard. Record which behavior they expected, whether they could recover unaided and whether either choice lost work.
 
+**Method.** Start from equivalent scenarios, identical viewport/theme and clear task instructions; vary presentation order; include at least one compact-device and enlarged-text check. Record participants/tasks if and when recruited, not invented counts. Treat all baselines and thresholds as **to be agreed** with maintainers. Automated web tests are regression gates, **not a substitute for observed comprehension**.
+
+
+**Repeatable web checks.** From Home hold uptime for one second or press Alt+D. Select **running**, choose **10m**, switch graph and list, then open **Configure → DNS**. Return Home and verify 10m. Tap Configure once to resume DNS and again to return to its root. In **capturedHome**, open RPN and Mexico. Try a duplicate Wi-Fi name, cancel an edit, then save and reopen a valid entry. Use the [main walkthrough](../UI_UX_PROPOSAL.md#try-the-prototype) for the complete starting instructions.
 
 ## Independent follow-up options
 

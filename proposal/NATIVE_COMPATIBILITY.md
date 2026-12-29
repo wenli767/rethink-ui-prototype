@@ -1,8 +1,31 @@
-# Android compatibility for one investigation workflow
+# Android implementation notes for the Rethink redesign
 
 [Proposal](../UI_UX_PROPOSAL.md) · [Web interaction reference](INTERACTION_SPEC.md)
 
 This review uses [celzero/rethink-app at 56a8d28](https://github.com/celzero/rethink-app/tree/56a8d28a393ab9aaac76433d9b4cecad248631be). The links identify reusable behavior and possible integration points. No Android build or device test was performed.
+
+## Navigation, RPN and Wi-Fi
+
+The following observations describe the pinned source. The installed build and runtime state behind the reports have not been reproduced. Confirm those before deciding whether a change belongs in routing, layout or both.
+
+| Area | Existing Android behavior in source | Proposed check or change |
+| --- | --- | --- |
+| Tabs and Back | [HomeScreenActivity](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/ui/HomeScreenActivity.kt#L1100-L1126) has a Back handler that goes Home from other destinations and exits at Home. | Trace which handler owns Back in each child and dialog. Test restoring independent tab histories separately from the visible Back arrow. Preserve unsaved edits on reselect, rotation and process recreation. |
+| RPN entry | The [selection handler](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/ui/HomeScreenActivity.kt#L1134-L1212) treats the dashboard and offer as RPN destinations and skips a repeat selection there. Alpha builds show an availability message. Valid and expired subscriptions route to the dashboard. | Record the destination on first entry, after visiting settings, after switching tabs and after reselecting. Preserve eligibility checks. Compare resume with always opening the root. Discard stale purchase pages after entitlement changes. |
+| Wi-Fi editor | [Compose content](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidContent.kt#L58-L109) already uses keyboard and safe-area padding and defines Add, Cancel and Save. [Draft state](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/ui/compose/rpnconfig/RpnSsidState.kt#L16-L36) rejects blank and duplicate names. | Check actual visibility with a long list, keyboard and larger text. Try a layout correction before moving to a full page. Preserve match types, permissions and the difference between adding to a draft and saving. |
+| Other editors | The [12 web conversions](INTERACTION_SPEC.md#screen-roles) describe prototype changes. Native screens may already support parts of these flows. | Compare each existing native entry and return path first. Keep short choices in sheets. Use a page when content, keyboard or nested navigation prevents completing the task. |
+
+## Home and activity
+
+- **Status.** Keep protection, DNS response, app permissions and tunnel health independent. Verify stopped, paused, offline, partial failure and multiple transports against actual service state. A protected header alone cannot establish that every route works.
+- **Activity.** [Home’s interval handling](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/ui/fragment/HomeScreenFragment.kt#L2351-L2398) maps the grid to time buckets and opens interval details. Preserve this route. A list needs recent events grouped by identity and decision. Derive list and graph windows from the same clock. Distinct app and domain totals cannot be reconstructed by adding bucket counts. Keep connection and DNS counts separate.
+- **Accessibility.** Reuse native text roles, icons and status terms. Check the [visual reference and device matrix](INTERACTION_SPEC.md#visual-and-touch-reference) with TalkBack, keyboard focus, expanded text and real system insets. A browser layout test cannot validate Android lifecycle or keyboard behavior.
+
+## Suggested adoption order
+
+1. Reproduce the RPN and Wi-Fi reports with build channel, entitlement, route and keyboard state recorded. Resolve independently reproducible defects without tying them to a redesign.
+2. Trial a single navigation path and editor. Continue only if Back, drafts and return destinations survive the device tests.
+3. Evaluate Home status cards and the activity list separately. Retain the detailed logs. Compare graph comprehension before considering a default view. The request example below is optional and can use the existing 15-minute summary.
 
 ## Following a blocked app count
 

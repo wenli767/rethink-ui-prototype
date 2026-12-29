@@ -4,7 +4,7 @@
 
 ## UI/UX redesign proposal · 2026-12-28
 
-The main document leads with the user problem and compares Home, activity and navigation. The [interaction reference](proposal/INTERACTION_SPEC.md) retains the fuller behavior and evaluation criteria. [Native compatibility](proposal/NATIVE_COMPATIBILITY.md) keeps the 15-minute Firewall Assist example separate. The comparison uses archived web captures and links the Android reference and current preview. Chromium confirmed the 10m selection, DNS resume and tab reset on the existing tested standalone. Device acceptance and comparative usability testing remain open. Documentation only.
+The [proposal](UI_UX_PROPOSAL.md) keeps the original URL and groups eight changes into five sections. The RPN walkthrough comes first. The [interaction reference](proposal/INTERACTION_SPEC.md) contains screen roles, type and touch guidance, and evaluation criteria. [Android notes](proposal/NATIVE_COMPATIBILITY.md) distinguish existing native behavior from proposed navigation, Wi-Fi, Home and request changes. On the existing Pages build, Chromium checks covered RPN resume and reselect, saving and reopening Lab, a failing tunnel, retaining 10m across Configure, and a Maps decision after changing access. Android reproduction and user testing remain open. Documentation only.
 
 ## Maintainer proposal and historical decisions · 2026-12-28 · Verified
 
