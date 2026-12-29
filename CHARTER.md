@@ -21,7 +21,7 @@ Use a neutral rounded fill for selected Activity controls. Allowed and Blocked s
 
 ## Owner-approved Home balance · 2026-12-28 · CI and reviewer verified · handset review pending
 
-The owner approved the **final revised deterministic HTML layout study** (including the adjusted Universal rules card), *not* the earlier AI-generated render. It is now implemented in the tested standalone and published GitHub Pages preview; final handset visual acceptance remains pending. Reference state: 390 × 780 CSS px, English, dark theme, RPN active, blocked app list. Retain the five original bottom-nav glyphs, app row typography, palette, functionality, graph/list toggle and navigation behavior.
+The owner approved the **final revised deterministic HTML layout study** (including the adjusted Universal rules card), *not* the earlier AI-generated render. It is now implemented in the tested standalone and published GitHub Pages preview; final handset visual acceptance remains pending. Reference state: 390 × 780 CSS px, English, dark theme, RPN active, blocked app list. Retain the five original bottom-nav glyphs, app row typography, palette, functionality and graph/list toggle. The subsequent owner decisions below supersede the earlier navigation behavior and spacing targets where they conflict.
 
 **Visual design contract (reference measurements, not unconditional fixed heights):**
 
@@ -39,9 +39,13 @@ The height, gap and font numbers are **reference measurements from the approved 
 
 **Implementation/acceptance:** Source styles and focused Chromium checks now implement the approved reference. [GitHub Actions #52401580837](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52401580837) passed the full clean build, Chromium suite, standalone synchronization and Pages publication. Main and Pages share tested blob `c9a961018b0a9fe971ac0f67dd9d0480cac5f0c5`. An independent live browser check returned the expected 54/86/102/354/70 px section heights. **Owner handset visual approval remains pending.** The RFC screenshot is still from the older verified layout; replace it only after a new approved capture is prepared. These web changes do not establish native Android fixes or measured UX benefits.
 
+## Home viewport refinement · 2026-12-28 · Approved direction, pending implementation
+
+Tighten vertical spacing so the full activity graph fits within the normal handset viewport. In list mode, scroll only the activity results within the remaining space, keeping the upper cards, activity controls and bottom actions visible. Preserve readable type, touch targets and access to every event; allow an accessible scrolling fallback when large text or unusually small viewports make the normal layout infeasible. Earlier study heights and gaps are historical reference targets, not constraints on this refinement.
+
 ## Navigation direction
 
-Keep the five primary destinations reachable across ordinary pages so users can change tasks without losing their place. Child pages get a visible Back arrow. Short choices open a sheet with a single dimmed backdrop, a visible Close button and optional gestures. Reserve dialogs for decisions and warnings. The [v1.6 plan](Rethink_UI_v1.6_Navigation_Plan.md) maps the exceptions and return paths.
+Keep the five primary destinations reachable across ordinary pages. Every bottom-navigation tap opens the selected destination's root screen, including when reselecting the active tab. Do not restore a previously visited child screen on tab selection. Preserve committed settings and protect unsaved edits with the existing confirmation safeguards. This owner decision (2026-12-28) supersedes the earlier per-tab resume behavior because tab destinations should be predictable. Child pages get a visible Back arrow. Short choices open a sheet with a single dimmed backdrop, a visible Close button and optional gestures. Reserve dialogs for decisions and warnings. The [v1.6 plan](Rethink_UI_v1.6_Navigation_Plan.md) maps the exceptions and return paths.
 
 ## Delivery and acceptance
 
