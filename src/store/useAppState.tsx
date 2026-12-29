@@ -411,29 +411,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         showToast('coming soon');
         return;
       }
-      if (tab !== rootTab) {
-        setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
-        setRootTab(tab);
-        return;
-      }
-      // Tapping the active tab at depth resolves every dirty draft guard WITHOUT mutating
-      // the stack first. Only after every guard explicitly calls onProceed do we reset to root.
-      const stack = tabStacks[tab];
-      if (stack.length === 0) return;
+
+      // A tab is a root destination, never a saved child. Check dirty drafts in
+      // both the page being left and a previously parked destination before
+      // changing either stack or the selected tab. Cancel keeps the entire UI.
+      const leaving = tabStacks[rootTab];
+      const parked = tab === rootTab ? [] : tabStacks[tab];
+      const closing = [...leaving, ...parked];
+      if (tab === rootTab && closing.length === 0) return;
+
       const runNext = (idx: number) => {
         if (idx < 0) {
-          setTabStacks((prev) => ({ ...prev, [tab]: [] }));
+          setTabStacks((prev) => ({
+            ...prev,
+            [rootTab]: [],
+            [tab]: [],
+          }));
+          setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
+          setRootTab(tab);
           return;
         }
-        const entry = stack[idx];
-        const guard = draftGuardsRef.current.get(entry.id);
-        if (!guard) {
-          runNext(idx - 1);
-          return;
-        }
-        guard(() => runNext(idx - 1));
+        const guard = draftGuardsRef.current.get(closing[idx].id);
+        if (guard) guard(() => runNext(idx - 1));
+        else runNext(idx - 1);
       };
-      runNext(stack.length - 1);
+      runNext(closing.length - 1);
     },
     [rootTab, state.alpha, showToast, tabStacks]
   );
@@ -512,15 +514,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       return;
     }
-    // 5. From any non-Home root tab, switch to Home (restoring Home's saved stack)
+    // 5. Back from another root also opens Home's root, not a parked child.
     if (rootTab !== 'home') {
-      setVisitedTabs((prev) => (prev.includes('home') ? prev : [...prev, 'home']));
-      setRootTab('home');
+      selectRootTab('home');
       return;
     }
     // 6. From Home root, simulate leaving the app
     setState((prev) => ({ ...prev, sessionExited: true }));
-  }, [overlays, tourActive, currentEntry, routeEntries.length, rootTab]);
+  }, [overlays, tourActive, currentEntry, routeEntries.length, rootTab, selectRootTab]);
 
   // Keyboard shortcuts & edge-swipe back
   useEffect(() => {
