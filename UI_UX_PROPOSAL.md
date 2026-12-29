@@ -16,10 +16,10 @@ This proposal explores a consistent way to navigate Rethink while keeping its fa
 
 | Area | Change in the web prototype | Intended benefit |
 | --- | --- | --- |
-| Navigation | Keep five tabs visible on ordinary pages. Remember each tab’s place and show Back on child pages. | Resume a task or return to its starting point. |
+| Navigation | Keep five tabs visible on ordinary pages. Every tab tap opens its root; Back returns within child tasks. | Make destinations predictable without losing committed settings. |
 | Menus and editors | Give [12 longer workflows](proposal/INTERACTION_SPEC.md#screen-roles) full pages. Reserve sheets for short choices and dialogs for decisions. | Keep actions reachable and protect drafts. |
-| RPN and Wi-Fi | Distinguish first entry, resume and return to dashboard. Separate adding a network from saving the list. | Know where a tap leads and what has been saved. |
-| Home | Show protection and uptime above DNS, apps, rules and routing health. | Spot a failing route while checking overall protection. |
+| RPN and Wi-Fi | Open the dashboard or eligibility offer on every RPN tab tap. Separate adding a network from saving the list. | Know where a tap leads and what has been saved. |
+| Home | Show protection and uptime above DNS, apps, rules and routing health; fit the graph on the normal handset viewport and scroll activity rows independently. | Spot a failing route and inspect activity without losing the controls. |
 | Activity | Filter allowed or blocked activity by app, domain, connection or DNS query. Switch between list and graph across four time ranges. | Compare trends and recent events without losing the interval. |
 | Troubleshooting | Separate recorded reasons from current settings. Confirm temporary app-wide actions and show expiry and undo. | Understand a block before changing access. |
 | Visual consistency | Use [shared Roboto styles](proposal/INTERACTION_SPEC.md#visual-and-touch-reference), spacing and selection cues across three themes. | Recognize the same controls across screens. |
@@ -42,9 +42,9 @@ Both web captures show RPN active at 390 × 780. The time windows differ and the
 
 | Earlier experience | Proposed interaction |
 | --- | --- |
-| RPN opened settings in my Android session. | Eligible users see the dashboard first. Returning resumes a saved location. Tapping RPN again returns to the dashboard. |
+| RPN opened settings in my Android session. | Every RPN tab tap opens the dashboard (or eligibility offer), even after visiting a location; Back inside a task follows the child path. |
 | I couldn’t reach the Wi-Fi actions. | Add places a network in a visible draft. Save commits the list. Back protects unsaved work. |
-| Switching tabs in the earlier web build cleared the previous route. | Returning to Configure restores the open settings page. |
+| Switching tabs in the earlier web build cleared the previous route. | Every Configure tab tap opens Configure's root; editing safeguards ask before discarding unsaved child changes. |
 
 [Navigation map and editor flows](proposal/INTERACTION_SPEC.md#information-architecture--application-flow-tree)
 
@@ -56,7 +56,7 @@ Both web captures show RPN active at 390 × 780. The time windows differ and the
 
 [Open the demo](https://wenli767.github.io/rethink-ui-prototype/). A fresh session shows a simulated subscription offer under RPN. **On Home, hold the uptime for one second** or press **Alt+D** to choose a scenario. Repeat this from Home to change scenarios. All data is fictional.
 
-1. **RPN and Wi-Fi.** Choose **capturedHome → RPN → Mexico**. Switch to Home and back. Mexico should reopen. Tap RPN again for the dashboard. Reopen Mexico, enable **Wi-Fi only**, then choose **Edit SSIDs → Add SSID**. Enter **Lab**, tap **Add SSID**, then **Save**. Reopen Mexico and check for Lab.
+1. **RPN and Wi-Fi.** Choose **capturedHome → RPN → Mexico**. Switch to Home, then tap RPN: the RPN dashboard should open, not the parked Mexico child. Open Mexico again, enable **Wi-Fi only**, then choose **Edit SSIDs → Add SSID**. Enter **Lab**, tap **Add SSID**, then **Save**. Reopen Mexico and check for Lab.
 2. **Service health.** From Home, choose **failingTunnel**. Can you identify the failing WireGuard route while the header still says protected?
 3. **Investigate a block.** Choose **running → 1w → Maps**. Open the first **host1.example** connection. Tap **Review current settings**, enable mobile data and go Back. The earlier block should still say **mobile policy**. Its removed setting should no longer be linked.
 
@@ -66,8 +66,8 @@ Both web captures show RPN active at 390 × 780. The time windows differ and the
 
 I’d start by reproducing the RPN and Wi-Fi reports on Android. Then test consistent screen navigation before changing Home. Evaluate the activity list and graph separately so improvements can be adopted independently.
 
-Compare equivalent tasks with new and experienced users. Check that a returning RPN user can find the dashboard and reopen the saved network without help. Record wrong turns, lost work and whether people can explain a block correctly. Repeat with larger text, TalkBack and the keyboard open. Usability gains remain unmeasured.
+Compare equivalent tasks with new and experienced users. Check that a returning RPN user lands on the dashboard and can open a previously configured network without help. Record wrong turns, lost work and whether people can explain a block correctly. Repeat with larger text, TalkBack and the keyboard open. Usability gains remain unmeasured.
 
 [Android implementation notes](proposal/NATIVE_COMPATIBILITY.md) · [Evaluation plan](proposal/INTERACTION_SPEC.md#evaluation-plan--hypotheses-measures-and-acceptance)
 
-**Would you expect RPN to resume your last location or always open the dashboard? Which parts of Home should stay immediately visible?**
+**The current prototype makes each tab open its root, as requested by the owner. In usability testing, would that behavior match users’ expectations? Which parts of Home should stay immediately visible?**
