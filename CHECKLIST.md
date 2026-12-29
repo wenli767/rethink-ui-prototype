@@ -1,6 +1,10 @@
 # Rethink UI · current handoff
 
-**Next — Owner checks the [live Activity preview](https://wenli767.github.io/rethink-ui-prototype/) on a handset.**
+**Next — Reviewer verifies publication and the Maps decision after a mobile data policy change.**
+
+## Historical decisions · 2026-12-28 · Pending CI
+
+The event keeps its original decision reason. Current settings are shown separately and a missing link disables navigation to the old rule. The Chromium regression changes Maps mobile access and returns to the recorded block. Android behavior and handset review remain open.
 
 ## Activity investigation · 2026-12-28 · CI and Pages verified · Owner handset review pending
 

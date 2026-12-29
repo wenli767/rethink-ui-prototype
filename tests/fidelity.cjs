@@ -533,6 +533,20 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       assert.equal(await requests.count(), count);
       await requests.first().click();
       await expectText('Decision reason');
+      if (name === 'Apps') {
+        await expectText('mobile policy');
+        await expectText('Maps · mobile · block');
+        await tap('Review current settings');
+        await expectText('Blocked on mobile data');
+        await activeView().getByRole('switch').nth(1).click();
+        await expectText('Allowed on mobile data');
+        await back();
+        await expectText('mobile policy');
+        await expectText('The linked setting is no longer available.');
+        assert.equal(await btn('Review current settings').count(), 0);
+        const after = (await state()).history.find(e => e.id === week[0].id);
+        assert.deepEqual(after, week[0]);
+      }
       await back(); await back(); await back();
       assert.equal(await btn('1w').getAttribute('aria-pressed'), 'true');
     }

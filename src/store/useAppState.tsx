@@ -795,23 +795,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const deleteRule = useCallback((ruleId: string) => {
-    setState((prev) => {
-      const target = prev.rules.find((r) => r.id === ruleId);
-      const history = prev.history.map((h) =>
-        h.reasonId === ruleId && target ? { ...h, reason: `${target.scope} policy (deleted)`, reasonId: null } : h
-      );
-      return { ...prev, rules: prev.rules.filter((r) => r.id !== ruleId), history };
-    });
+    setState(prev => ({ ...prev, rules: prev.rules.filter(item => item.id !== ruleId) }));
   }, []);
 
   const deleteBlocklist = useCallback((listId: string) => {
-    setState((prev) => {
-      const target = prev.blocklists.find((b) => b.id === listId);
-      const history = prev.history.map((h) =>
-        h.reasonId === listId && target ? { ...h, reason: `${target.name} (removed)`, reasonId: null } : h
-      );
-      return { ...prev, blocklists: prev.blocklists.filter((b) => b.id !== listId), history };
-    });
+    setState(prev => ({ ...prev, blocklists: prev.blocklists.filter(item => item.id !== listId) }));
   }, []);
 
   const upsertWgProfile = useCallback((profile: WireGuardProfile) => {

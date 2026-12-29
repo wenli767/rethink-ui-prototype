@@ -1521,13 +1521,14 @@ export const ConnTrackerScreen: React.FC<{ eventId: string }> = ({ eventId }) =>
   const rule = state.rules.find(r => r.id === evt.reasonId);
   const list = state.blocklists.find(b => b.id === evt.reasonId);
   const policy = universalRules.find(([key]) => key === evt.universalRule);
-  const reasonLabel = list ? list.name + ' (DNS blocklist)' : policy ? policy[1] : evt.reason;
-  const source = list ? list.source + ' DNS blocklist · ' + list.name
-    : policy ? 'Universal firewall · ' + policy[1]
-    : rule ? (rule.app === null ? 'All apps' : state.apps.find(a => a.id === rule.app)?.name ?? 'Unknown app')
-      + ' · ' + rule.scope + ' ' + (rule.match ?? '') + ' · ' + rule.action
-    : evt.reason.startsWith('temporary ') ? 'Temporary app-wide decision'
-    : 'No linked rule available for this event';
+  // A live rule can be edited or removed after the event was recorded.
+  const reasonLabel = evt.reason || 'Reason unavailable';
+  const current = list ? list.name + ' · ' + list.source + ' DNS blocklist · ' + (list.enabled ? 'enabled' : 'disabled')
+    : policy ? policy[1] + ' · ' + (state.globalPolicies[policy[0]] ? 'enabled' : 'disabled')
+    : rule ? [rule.app === null ? 'All apps' : state.apps.find(a => a.id === rule.app)?.name ?? 'Unknown app',
+        rule.scope, rule.match, rule.action].filter(Boolean).join(' · ')
+    : evt.reasonId || evt.universalRule ? 'The linked setting is no longer available.'
+    : 'No setting was linked to this event.';
 
   function inspectSource() {
     if (list) pushRoute({ name: 'blocklists', source: list.source });
@@ -1594,7 +1595,8 @@ export const ConnTrackerScreen: React.FC<{ eventId: string }> = ({ eventId }) =>
         </div>
 
         <div className="text-sm [overflow-wrap:anywhere]">
-          <p>Rule source · {source}</p>
+          <p className="font-medium">Current settings</p>
+          <p>{current}</p>
           {(list || rule || policy) && (
             <button className="min-h-12 text-[var(--accent)]" onClick={inspectSource}>Review current settings</button>
           )}
