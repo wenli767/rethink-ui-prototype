@@ -12,7 +12,7 @@ Home starts with blocked apps from the last hour. Switch decisions and categorie
 
 Switch list and graph by button, swipe or arrow key. Tap the selected category or graph to explore the same range. Graph details compare both decisions. Apps and domains count once per window even when they appear in multiple buckets. Partial history is labeled. The original 24-hour charts and 15-minute Recently Blocked tool have separate links in graph details and blocked app/domain details respectively.
 
-Returning to RPN resumes the saved page. Tap RPN again to return to its root, subject to unsaved changes.
+Every bottom-tab tap opens that tab's root, even when reselected or after visiting child pages. Child Back preserves its caller; unsaved edits are confirmed before a tab reset, and cancel keeps the current page. Home's graph fits the normal handset viewport; the activity results scroll independently in list mode. Short viewports and large text retain an accessible scrolling fallback.
 
 ## Run and test
 
