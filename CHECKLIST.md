@@ -1,6 +1,12 @@
 # Rethink UI · current handoff
 
-**Next — Owner: review the updated [GitHub Pages handset preview](https://wenli767.github.io/rethink-ui-prototype/) at normal and enlarged text scale. Record any viewport or navigation regressions before approving the design milestone. Maintainer issue #3381 and native device verification remain separate.**
+**Next — Reviewer: verify the compact summary-card spacing changes through CI and Pages, then return to owner for handset review.**
+
+## Home card padding refinement · 2026-12-28 · Pending review
+
+Owner's handset review highlighted excess vertical blank space above and below DNS/Apps content and below the Universal rules/RPN metrics. Reduce normal-text summary and protection card minimum heights from 86/102px to 60/82px, reduce vertical padding, and tighten the rule metrics gap. These are minimums, not fixed heights; preserve wrapping, 48px rule targets, typography, widths, activity behavior and all navigation. Source and focused tests updated; CI/Pages and handset acceptance pending. No new screenshot committed. This supersedes the earlier height references only for those two rows.
+
+- [ ] Verify CI and publication; owner reviews actual handset spacing, graph and list.
 
 ## Home viewport and predictable tab navigation · 2026-12-28 · CI, reviewer and Pages verified · Owner handset review pending
 

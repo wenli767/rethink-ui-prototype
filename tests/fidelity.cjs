@@ -1180,8 +1180,8 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.ok(headerBoxes[0].right <= headerBoxes[1].x + 0.5, `Header targets overlap: ${JSON.stringify(headerBoxes)}`);
 
 
-    // H-7: Owner-approved balanced 390x780 Home: 86/102px cards, 354px
-    // Activity with five visible rows, 70px actions, and independent list scroll.
+    // H-7: Compact 390x780 Home: 60/82px minimum card rows, flexible
+    // activity space, 70px actions, and independent list scroll.
     const homeBalance = await activeView().evaluate(root => {
       const rect = sel => root.querySelector(sel).getBoundingClientRect();
       const summary = rect('.home-row-summary'), protection = rect('.home-row-protection');
@@ -1195,7 +1195,15 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
       const before = getComputedStyle(actionCircle, '::before');
       const divider = getComputedStyle(root.querySelector('.home-rule-link:nth-child(2)'), '::before');
       const headerText = getComputedStyle(root.querySelector('.home-wordmark'));
+      const blank = (card, content) => {
+        const outer = rect(card), inner = rect(content);
+        return { top: inner.top-outer.top, bottom: outer.bottom-inner.bottom };
+      };
       return {
+        dnsBlank:blank('.home-dns','.home-dns-content'),
+        appsBlank:blank('.home-apps','.home-apps-col'),
+        rulesBottom:rect('.home-rules').bottom-rect('.home-rules-grid').bottom,
+        proxyBottom:rect('.home-proxy').bottom-rect('.home-proxy-inner').bottom,
         header:rect('.home-header').height, wordmark:parseFloat(headerText.fontSize),
         summary:summary.height, protection:protection.height,
         firstGap:protection.top-summary.bottom, secondGap:activity.top-protection.bottom,
@@ -1212,8 +1220,12 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     });
     const near = (value, target) => Math.abs(value-target)<=1;
     assert.ok(near(homeBalance.wordmark,24), 'Wordmark 24px: '+JSON.stringify(homeBalance));
-    assert.ok(near(homeBalance.header,54) && near(homeBalance.summary,86) &&
-      near(homeBalance.protection,102), 'Header/cards: '+JSON.stringify(homeBalance));
+    assert.ok(near(homeBalance.header,54) && near(homeBalance.summary,60) &&
+      near(homeBalance.protection,82), 'Header/cards: '+JSON.stringify(homeBalance));
+    assert.ok([homeBalance.dnsBlank.top,homeBalance.dnsBlank.bottom,
+      homeBalance.appsBlank.top,homeBalance.appsBlank.bottom,
+      homeBalance.rulesBottom,homeBalance.proxyBottom].every(v=>v>=-1 && v<=15),
+      'Summary card blank space must stay compact: '+JSON.stringify(homeBalance));
     assert.ok(near(homeBalance.firstGap,9) && near(homeBalance.secondGap,9),
       'Compact Home gaps: '+JSON.stringify(homeBalance));
     assert.ok(homeBalance.activity >= 300 && near(homeBalance.actions,70) &&
@@ -1222,7 +1234,7 @@ assert.ok(!manifest.display_override?.includes('fullscreen'), 'Do not override s
     assert.ok(near(homeBalance.row,50) && homeBalance.listClient>=220 &&
       homeBalance.listClient<homeBalance.activity,
       'Activity list must occupy the remaining space: '+JSON.stringify(homeBalance));
-    assert.ok(Math.abs(homeBalance.headingDelta)<.5 && near(homeBalance.ruleGap,7) &&
+    assert.ok(Math.abs(homeBalance.headingDelta)<.5 && near(homeBalance.ruleGap,2) &&
       homeBalance.dividerWidth==='1px', 'Rule alignment and dividers: '+JSON.stringify(homeBalance));
     // The capturedHome fixture has only four rows. Temporarily duplicate visible
     // entries to verify scroll containment without changing application data.

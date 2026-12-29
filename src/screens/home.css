@@ -1422,16 +1422,17 @@
   font-size: var(--type-detail-size); /* 12px; retain the existing muted style. */
 }
 .home-v15:not([data-large-text]) :is(.home-dns, .home-apps) {
-  min-height: 86px;
+  min-height: 60px;
+  padding-block: 5px;
 }
 .home-v15:not([data-large-text]) :is(.home-rules, .home-proxy) {
-  min-height: 102px;
-  padding: 8px 10px 6px;
+  min-height: 82px;
+  padding: 7px 10px 3px;
   justify-content: flex-start;
 }
 .home-v15:not([data-large-text]) .home-rules-grid {
-  margin: 7px -11px 0; /* Keep three >=48px targets even at 320px. */
-  padding-top: 3px;
+  margin: 2px -11px 0; /* Keep three >=48px targets even at 320px. */
+  padding-top: 2px;
 }
 .home-rule-link {
   position: relative;
