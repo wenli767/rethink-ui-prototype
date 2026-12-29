@@ -2,21 +2,37 @@
 
 ## The problem
 
-When an app stops working, I open Rethink with three questions. **Is protection running? What just happened? Where can I check why?**
+It can be hard to tell where a tap will take you in Rethink, or how to get back to the screen you were using. The clearest example for me is the **RPN tab**. I expected to see the dashboard and available locations. Instead, I kept landing in settings. From that screen, I couldn’t tell whether I had resumed an earlier task or opened the main RPN page.
 
-Home already shows protection status, recent traffic and app policies. The difficulty is connecting them. A burst of dots tells me *when* traffic was blocked. A group of icons hints at *which apps* were affected. The app policy summary tells me *which restrictions are configured*. I still have to work out whether those clues explain the same problem.
+The same question comes up across the app. Is this a main destination, a detail page or a temporary choice? If each kind of screen has a recognizable layout and a predictable way out, people can explore settings without having to learn a different navigation pattern in each section.
 
-That distinction matters before changing a setting. A recent blocked request and an app-wide restriction can look like the same problem, yet they call for different responses. If I leave the activity view to check a setting, I also need a reliable way back to the evidence I was looking at.
+Home presents a related challenge. When an app stops working, I want to know **whether protection is running, what just happened and where to check why**. A burst of dots shows when traffic was blocked. App icons suggest which apps were affected. The policy summary shows configured restrictions. Connecting those clues takes a separate investigation.
 
 [Try the interactive prototype](https://wenli767.github.io/rethink-ui-prototype/) · [Compare the designs](#home-before-and-after) · [Walk through three tasks](#three-tasks-to-try)
 
 ## Design objectives
 
+- **Give screens consistent roles.** Keep the five main destinations in familiar positions. Make it clear when a page belongs to a parent and when a temporary choice can be dismissed.
 - **Make status easy to scan.** Keep protection, DNS and routing health visible together, including when a service is stopped or failing.
 - **Make recent activity understandable.** Show which app was affected, when it happened and what the count represents. Keep trends and full logs available.
 - **Make exploration reversible.** Preserve the user's place across screens. Separate inspecting a decision from changing future behavior.
 
 The proposal keeps Rethink’s five main destinations, status vocabulary and advanced controls. The ideas below can be evaluated independently.
+
+## A consistent way in and out
+
+| Screen type | Proposed behavior | Example |
+| --- | --- | --- |
+| Main destination | Show the section title and selected tab. Reselecting the tab returns to its starting page after any unsaved edits are resolved. | RPN dashboard for an eligible account |
+| Detail or editor | Show a named page with a visible Back arrow. Back returns to the actual caller. Keep primary tabs available on ordinary pages. | Location settings or the Wi-Fi network editor |
+| Short choice | Open a sheet with a visible Close control. Back dismisses the sheet first. | Protection mode picker |
+| Consequential decision | Explain the scope and provide explicit confirmation and cancellation. | Temporarily allowing an entire app |
+
+**How this applies to RPN.** On first entry, show the dashboard or an explicit account or availability message. When returning from another tab, resume the previously opened location if it is still valid. Tapping RPN again returns to the root. This preserves work while providing a way out even several pages deep.
+
+**Why full pages matter.** In the Wi-Fi network editor, I couldn’t see the Add and Save controls, so I couldn’t add a network. A full page gives the list room to scroll. Keep the actions reachable with the keyboard open, and distinguish adding a draft entry from saving the complete list.
+
+These are reported experiences in the context of [the 0.5.9 proposal](https://github.com/celzero/rethink-app/issues/3381). The cause of the RPN behavior and the keyboard’s role in the editor still need device verification. [RPN and Wi-Fi walkthroughs](proposal/INTERACTION_SPEC.md#flow-b-rpn-tab-and-location-navigation)
 
 ## Home before and after
 

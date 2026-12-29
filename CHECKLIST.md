@@ -1,6 +1,6 @@
 # Rethink UI · current handoff
 
-**Next — Owner reviews the [redesign proposal](UI_UX_PROPOSAL.md) and [short issue draft](UPSTREAM_ISSUE_DRAFT.md) before any upstream contact.**
+**Next — Owner reviews maintainer feedback on the [submitted issue](https://github.com/celzero/rethink-app/issues/3381) when available. The issue links directly to [the current proposal](UI_UX_PROPOSAL.md).**
 
 ## UI/UX redesign proposal · 2026-12-28
 
@@ -8,7 +8,7 @@ The main document leads with the user problem and compares Home, activity and na
 
 ## Maintainer proposal and historical decisions · 2026-12-28 · Verified
 
-The [illustrated example](proposal/NATIVE_COMPATIBILITY.md) keeps the existing Firewall Assist shortcuts and proposes a separate request action. [Android compatibility](proposal/NATIVE_COMPATIBILITY.md) covers the current source and data constraints. The [interaction reference](proposal/INTERACTION_SPEC.md) preserves the wider design and historical images. The diagram is illustrative. No upstream issue has been posted.
+The [illustrated example](proposal/NATIVE_COMPATIBILITY.md) keeps the existing Firewall Assist shortcuts and proposes a separate request action. [Android compatibility](proposal/NATIVE_COMPATIBILITY.md) covers the current source and data constraints. The [interaction reference](proposal/INTERACTION_SPEC.md) preserves the wider design and historical images. The diagram is illustrative. The owner subsequently submitted the design proposal in issue #3381.
 
 [Source 31d0267](https://github.com/wenli767/rethink-ui-prototype/commit/31d026791cbf6af8c75a5f40aa8135843c5b382d) passed [CI](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52417617188) and [Pages deployment](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52417889125). Bot commit 32b603c and Pages 519f8c0 share blob `b41f108aa5c8c4bb7adabc5139a8eab3fabf0d87`. The live response matched the tested build byte for byte. Chromium confirmed that enabling Maps mobile data leaves the recorded block intact and removes the stale navigation action. Physical handset acceptance and native Android verification remain pending.
 
