@@ -4,7 +4,7 @@
 
 ## Home viewport and predictable tab navigation · 2026-12-28 · CI, reviewer and Pages verified · Owner handset review pending
 
-Owner requested these changes after reviewing the handset layout. The [charter](CHARTER.md) records the revised direction; the published build and submitted proposal still reflect earlier behavior.
+Owner requested these changes after reviewing the handset layout. The [charter](CHARTER.md) records the revised direction; source, regression tests, published web preview and proposal documentation now reflect it. Physical handset acceptance remains pending.
 
 - [x] Tighten vertical gaps and unnecessary card/panel padding. At normal text scale, fit the full graph (including labels and controls) within the available handset viewport without scrolling the Home page.
 - [x] In list mode, make the activity results independently scrollable within remaining space; keep the upper cards, filters, graph/list toggle, bottom actions and navigation visible. All rows must remain reachable. Preserve an accessible fallback for large text or exceptionally small viewports.
@@ -19,7 +19,7 @@ Owner requested these changes after reviewing the handset layout. The [charter](
 
 ## UI/UX redesign proposal · 2026-12-28
 
-The [proposal](UI_UX_PROPOSAL.md) keeps the original URL and groups eight changes into five sections. The RPN walkthrough comes first. The [interaction reference](proposal/INTERACTION_SPEC.md) contains screen roles, type and touch guidance, and evaluation criteria. [Android notes](proposal/NATIVE_COMPATIBILITY.md) distinguish existing native behavior from proposed navigation, Wi-Fi, Home and request changes. On the existing Pages build, Chromium checks covered RPN resume and reselect, saving and reopening Lab, a failing tunnel, retaining 10m across Configure, and a Maps decision after changing access. Android reproduction and user testing remain open. Documentation only.
+The [proposal](UI_UX_PROPOSAL.md) keeps the original URL and groups eight changes into five sections. The RPN walkthrough comes first. The [interaction reference](proposal/INTERACTION_SPEC.md) contains screen roles, type and touch guidance, and evaluation criteria. [Android notes](proposal/NATIVE_COMPATIBILITY.md) distinguish existing native behavior from proposed navigation, Wi-Fi, Home and request changes. On the earlier Pages build, Chromium checks covered the then-current RPN resume and reselect behavior, saving and reopening Lab, a failing tunnel, retaining 10m across Configure, and a Maps decision after changing access. The newer root-tab contract is verified separately above. Android reproduction and user testing remain open. Documentation only.
 
 ## Maintainer proposal and historical decisions · 2026-12-28 · Verified
 
