@@ -1,10 +1,12 @@
 # Rethink UI · current handoff
 
-**Next — Reviewer verifies publication and the Maps decision after a mobile data policy change.**
+**Next — Owner reviews the [focused feedback draft](UPSTREAM_ISSUE_DRAFT.md) before any upstream contact.**
 
-## Historical decisions · 2026-12-28 · Pending CI
+## Maintainer proposal and historical decisions · 2026-12-28 · Verified
 
-The event keeps its original decision reason. Current settings are shown separately and a missing link disables navigation to the old rule. The Chromium regression changes Maps mobile access and returns to the recorded block. Android behavior and handset review remain open.
+The [illustrated proposal](UI_UX_PROPOSAL.md) keeps the existing Firewall Assist shortcuts and proposes a separate request action. [Android compatibility](proposal/NATIVE_COMPATIBILITY.md) covers the current source and data constraints. The [interaction reference](proposal/INTERACTION_SPEC.md) preserves the wider design and historical images. The diagram is illustrative. No upstream issue has been posted.
+
+[Source 31d0267](https://github.com/wenli767/rethink-ui-prototype/commit/31d026791cbf6af8c75a5f40aa8135843c5b382d) passed [CI](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52417617188) and [Pages deployment](https://github.com/wenli767/rethink-ui-prototype/actions/runs/52417889125). Bot commit 32b603c and Pages 519f8c0 share blob `b41f108aa5c8c4bb7adabc5139a8eab3fabf0d87`. The live response matched the tested build byte for byte. Chromium confirmed that enabling Maps mobile data leaves the recorded block intact and removes the stale navigation action. Physical handset acceptance and native Android verification remain pending.
 
 ## Activity investigation · 2026-12-28 · CI and Pages verified · Owner handset review pending
 

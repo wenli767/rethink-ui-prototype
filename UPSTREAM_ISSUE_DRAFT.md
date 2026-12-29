@@ -1,39 +1,13 @@
-# Copyable upstream design-feedback issue (not submitted)
+# Firewall Assist — view the requests behind a blocked app count
 
-**Suggested title:** RFC: clearer Home blocked-activity investigation and navigation (interactive UX proposal)
+Would you be interested in a **View requests** action for each blocked app in Firewall Assist?
 
-## Purpose
+Rethink already shows why individual connections and DNS queries were blocked. Today the blocked app row opens app details by UID. I’d like to keep that shortcut and add a way to see the records counted in the same 15-minute window, then open the existing DNS or connection details.
 
-I'd appreciate maintainer feedback on a UI/UX RFC before attempting native Android changes. The first proposed, **independently reviewable** improvement is a clear path from a recently blocked app/request to the **individual event's reason and applicable rule**, without losing the selected time range or filters.
+For example, if Maps shows three blocks, the list should contain those three records. Back should return to the same position. If logs were cleared, the list should explain what changed.
 
-**Links**
-- [Full UX Design RFC — annotated before/after prototype screenshots, navigation tree, user flows, tradeoffs and acceptance criteria](https://github.com/wenli767/rethink-ui-prototype/blob/main/UI_UX_PROPOSAL.md)
-- [Live interactive prototype (fictional data)](https://wenli767.github.io/rethink-ui-prototype/)
-- [Tested standalone HTML](https://github.com/wenli767/rethink-ui-prototype/blob/main/rethink-standalone.html)
-- [Preserved faithful recreation baseline](https://github.com/wenli767/rethink-ui-prototype/releases/tag/v0.1.0)
+[Illustrated proposal](https://github.com/wenli767/rethink-ui-prototype/blob/main/UI_UX_PROPOSAL.md) · [Android code and data considerations](https://github.com/wenli767/rethink-ui-prototype/blob/main/proposal/NATIVE_COMPATIBILITY.md) · [Interactive demo](https://wenli767.github.io/rethink-ui-prototype/)
 
-## Current problem and proposed first slice
+The demo uses fictional data and a broader Home layout. The proposed Android change only adds a path to existing logs. It keeps Allow, Revoke and logging preferences unchanged.
 
-Rethink provides rich logs, firewall and proxy settings, but understanding and acting on a *specific* blocked request may require moving between screens. The proposal places recent activity near the Home protection status and makes a single blocked event, its source and rule easier to reach.
-
-**Try the simulation.** In the running scenario, choose 1w, open Maps, select a blocked request and inspect its reason. Where a source is linked, Review current settings opens the corresponding settings. The native event-to-rule mapping still needs verification.
-
-A useful first implementation could focus only on a recent-block-to-decision-detail path, retaining full logs, Stats and existing settings. Other design ideas (a compact dashboard, list/graph choices and standardized Back/sheet behavior) are **optional separate steps**, not a demand for a full redesign.
-
-## Evidence and limitations
-
-The RFC compares screenshots of a faithful web recreation with screenshots of the proposed web design, pinned to their historical revisions. It includes navigation and SSID user-flow diagrams. The standalone simulates offline data; it has no real VPN/firewall, device access, payment or permission behavior. Chromium regression checks have passed, but **no controlled usability comparison or Android device validation** establishes a user benefit.
-
-## Questions
-
-1. Is the blocked-activity-to-specific-reason journey useful to pursue, or already covered by an issue/PR?
-2. Should a grouped app tap show a list of its requests, or should a separate event control handle that drill-down?
-3. What native log availability, rule-scope, lifecycle, entitlement or accessibility constraints should govern a focused implementation?
-
-## Related reports (separate issues, not part of this RFC's first patch)
-
-Two **owner-reported but not independently reproduced** UX bugs are documented as *separate draft reports*, to avoid merging unrelated triage into this design discussion:
-- [RPN SSID Add/Save actions hidden](https://github.com/wenli767/rethink-ui-prototype/blob/main/proposal/UPSTREAM_BUG_SSID_DRAFT.md)
-- [RPN bottom tab opens settings instead of dashboard](https://github.com/wenli767/rethink-ui-prototype/blob/main/proposal/UPSTREAM_BUG_RPN_DRAFT.md)
-
-**Status:** Draft only. No issue, pull request or maintainer contact has been initiated.
+Would you prefer the action on the Firewall Assist row or inside app details with the original time window preserved?

@@ -27,6 +27,6 @@ The [pinned Compose content](https://github.com/wenli767/rethink-ui-prototype/bl
 - Empty and duplicate validation, Cancel, Back and deletion confirmation behave safely.
 - No real SSID/account information is included in public regression fixtures.
 
-**Full design RFC and proposed flow:** https://github.com/wenli767/rethink-ui-prototype/blob/main/UI_UX_PROPOSAL.md#flow-c-add-a-wi-fi-ssid-identifier
+**Interaction reference:** https://github.com/wenli767/rethink-ui-prototype/blob/main/proposal/INTERACTION_SPEC.md#flow-c-add-a-wi-fi-ssid-identifier
 
 **Status:** Draft only; no upstream issue submitted.

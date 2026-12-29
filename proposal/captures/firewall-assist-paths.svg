@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 432" width="780" height="432" role="img" aria-labelledby="title desc">
+  <title id="title">Investigating a Maps block from Firewall Assist</title>
+  <desc id="desc">Today, tapping the Maps row opens app details. A proposed View requests action would keep the same 15-minute window and open the existing log explanation. The example is fictional.</desc>
+  <rect width="780" height="432" rx="18" fill="#13171d"/>
+  <g font-family="Arial, sans-serif" fill="#f5f7fb" font-size="19">
+    <text x="28" y="38" font-size="21" font-weight="bold">Firewall Assist</text>
+    <text x="752" y="37" text-anchor="end" font-size="15" fill="#c3cbd6">Illustrative flow · fictional data</text>
+    <rect x="24" y="59" width="732" height="60" rx="12" fill="#29313e"/>
+    <text x="44" y="96" font-weight="bold">Maps</text>
+    <text x="735" y="96" text-anchor="end" fill="#ffb6c7">3 blocked · last 15 minutes</text>
+    <g fill="none" stroke-width="2.5">
+      <path d="M202 119v21m-6-6 6 6 6-6M202 231v23m-6-6 6 6 6-6" stroke="#aab7c9"/>
+      <path d="M578 119v21m-6-6 6 6 6-6M578 231v23m-6-6 6 6 6-6M578 330v22m-6-6 6 6 6-6" stroke="#8cdbca"/>
+    </g>
+    <g fill="#222a35">
+      <rect x="24" y="147" width="356" height="84" rx="12"/>
+      <rect x="24" y="261" width="356" height="72" rx="12"/>
+    </g>
+    <g fill="#193531">
+      <rect x="400" y="147" width="356" height="84" rx="12"/>
+      <rect x="400" y="261" width="356" height="69" rx="12"/>
+      <rect x="400" y="359" width="356" height="54" rx="12"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="202" y="177" fill="#b9c9e4" font-size="15" font-weight="bold">EXISTING ROW TAP</text>
+      <text x="202" y="210">Open Maps details</text>
+      <text x="202" y="290">Blocked domains or IPs</text>
+      <text x="202" y="315" font-size="16" fill="#c3cbd6">Filtered by app</text>
+      <text x="202" y="381" font-size="16" fill="#c3cbd6">This route passes the UID</text>
+      <text x="202" y="403" font-size="16" fill="#c3cbd6">without the original time window.</text>
+      <text x="578" y="177" fill="#8cdbca" font-size="15" font-weight="bold">PROPOSED ACTION</text>
+      <text x="578" y="210">View requests</text>
+      <text x="578" y="290">2 connections + 1 DNS query</text>
+      <text x="578" y="315" font-size="16" fill="#a8e5d7">Same app, decision and window</text>
+      <text x="578" y="393" font-size="18">Open an existing log explanation</text>
+    </g>
+  </g>
+</svg>

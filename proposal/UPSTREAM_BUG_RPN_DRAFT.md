@@ -26,6 +26,6 @@ The [pinned Home bottom-navigation handler](https://github.com/wenli767/rethink-
 - Switching tabs and coming back does not trap the user in settings or duplicate dashboard/checkout routes.
 - Valid, expired, unavailable and inactive scenarios are exercised independently.
 
-**Full design RFC and proposed flow:** https://github.com/wenli767/rethink-ui-prototype/blob/main/UI_UX_PROPOSAL.md#flow-b-rpn-tab-and-location-navigation
+**Interaction reference:** https://github.com/wenli767/rethink-ui-prototype/blob/main/proposal/INTERACTION_SPEC.md#flow-b-rpn-tab-and-location-navigation
 
 **Status:** Draft only; no upstream issue submitted.

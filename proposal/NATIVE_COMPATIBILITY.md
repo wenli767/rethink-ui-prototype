@@ -1,0 +1,38 @@
+# Android compatibility for View requests
+
+[Proposal](../UI_UX_PROPOSAL.md) · [Web interaction reference](INTERACTION_SPEC.md)
+
+This review uses [celzero/rethink-app at 56a8d28](https://github.com/celzero/rethink-app/tree/56a8d28a393ab9aaac76433d9b4cecad248631be). The links identify reusable behavior and possible integration points. No Android build or device test was performed.
+
+## Existing Android path
+
+| Source | What it does | Implication |
+| --- | --- | --- |
+| [HomeScreenFragment](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/ui/fragment/HomeScreenFragment.kt#L500-L505) and [FirewallAssistBottomSheet](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/ui/bottomsheet/FirewallAssistBottomSheet.kt#L1315-L1331) | Home opens Firewall Assist. The app shortcut passes a UID to AppInfoActivity and dismisses the sheet. | Keep the shortcut. A second action must retain the parent state or restore it on return. |
+| [AppInfoActivity](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/ui/activity/AppInfoActivity.kt#L1032-L1054) | App-specific domain and IP routes accept UID and blocked filters. These calls carry no Firewall Assist cutoff. | Reuse an existing view if it can preserve the count’s source records and time bounds. |
+| [FirewallAssistSnapshot](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/data/FirewallAssistSnapshot.kt#L39-L42) and [snapshot loader](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/data/FirewallAssistSnapshot.kt#L571-L605) | Applies a 15-minute cutoff to both sources. Active temporary allowances affect which UIDs appear. Display caps apply to the summary. | Pass the summary window into the list. Keep exception handling and summary limits intact. Avoid truncating an individual app’s records to the summary cap. |
+| [Connection queries](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/database/ConnectionTrackerDAO.kt#L568-L571) and [DNS queries](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/database/DnsLogDAO.kt#L126-L129) | Count blocked rows by UID using a strict lower bound. | A detail query must select the same population. Treat a DNS row and a connection as two records even when their host matches. |
+| [Connection adapter](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/adapter/ConnectionTrackerAdapter.kt#L133-L153) and [DNS adapter](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/adapter/DnsLogAdapter.kt#L123-L136) | Each log opens its own sheet using the selected record. | Route by record type. Reuse the [connection rule explanation](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/ui/bottomsheet/ConnTrackerBottomSheet.kt#L399-L426) and [DNS reason and list details](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/ui/bottomsheet/DnsBlocklistBottomSheet.kt#L574-L635). |
+
+## Proposed data contract
+
+- **Scope.** Carry the selected UID, blocked decision, original cutoff and snapshot time. Use the same time bounds for counts and rows. The cited summary queries have a lower bound only. A fixed upper bound would require coordinating both queries. Alternatively, refresh count and rows together and indicate when they change.
+- **Identity.** Track source plus row ID within the current log store. [ConnectionTracker](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/database/ConnectionTracker.kt#L37-L51) and [DnsLog](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/database/DnsLog.kt#L47-L81) have separate keys. Do not match on hostname alone. Preserve shared UID labels, and never assign an unknown DNS UID to a guessed package.
+- **Attribution.** Show the recorded decision and available reason fields, including upstream or list evidence where available. A rule category does not establish a durable link to one editable rule. Label any live setting separately. If a rule changes, keep the original reason. If the link disappears, explain why settings cannot be opened. If no reason was recorded, say so.
+- **Privacy and retention.** Respect logging preferences. Never enable logging to populate this view. Distinguish disabled logging, partial history, an expired record and a valid empty result. Revalidate a selected record after a clear or restore. Refresh on mismatch.
+- **Cost.** Fetch details on demand, newest first, with deterministic ties by source and row ID. Check query plans and scrolling on a large history before committing to an index or migration. Avoid loading every log on Home.
+
+## Where the web demo differs
+
+| Web demonstration | Android scope proposed here |
+| --- | --- |
+| One hour by default, with four selectable ranges | Existing 15-minute Firewall Assist period |
+| App row opens requests and exposes settings inside | Keep app details on row tap. Trial a separate accessible action. |
+| Fictional app IDs and host-only grouping | Preserve Android UID semantics and [domain plus target UID grouping](https://github.com/celzero/rethink-app/blob/56a8d28a393ab9aaac76433d9b4cecad248631be/app/src/main/java/com/celzero/bravedns/data/FirewallAssistSnapshot.kt#L170-L177). Domain changes are outside this proposal. |
+| Simulated temporary allow and block, persistent domain controls | Leave native permissions, rule precedence, expiry and enforcement unchanged. |
+
+## Suggested device checks
+
+1. At snapshot time T, seed two blocked connections and one blocked DNS record for one UID, all newer than T minus 15 minutes. Include identical numeric IDs across the two stores. Add an allowed event, another UID and a block exactly at the cutoff. Expect three records, each opening the correct sheet.
+2. Receive another block while viewing details. Verify count and list remain consistent under the chosen refresh policy. Change a rule, delete a record and clear history in separate trials. Never attribute an old decision to a replacement rule.
+3. Check shared and unknown UIDs, disabled logging and an active temporary allowance. Confirm the existing actions still work. Exercise system Back, rotation, TalkBack and enlarged text. A request tap must never trigger Allow.
